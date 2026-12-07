@@ -15,69 +15,89 @@ SDK = TOOLS / "macos-sdk"
 VMA_PACKAGE = "mingw-w64-ucrt-x86_64-vulkan-memory-allocator-3.4.0-1-any.pkg.tar.zst"
 VMA_SHA256 = "44c81162337915afecda3185f66fd98268a54454580b2717080c9dfef57fe781"
 VMA_URL = "https://repo.msys2.org/mingw/ucrt64/" + VMA_PACKAGE
-BREW_PACKAGES = (
-    "sdl3",
-    "shaderc",
-    "ffmpeg",
-    "molten-vk",
-    "vulkan-loader",
-    "vulkan-headers",
+
+MICROMAMBA_URL = (
+    "https://github.com/mamba-org/micromamba-releases/releases/download/"
+    "2.10.0-0/micromamba-osx-arm64"
+)
+MICROMAMBA_SHA256 = "c547639f5caf742236641c362746abb4a3505774753ecd08fe341643670c4c01"
+MACOS_ENV = TOOLS / "macos-env"
+DOTNET = MACOS_ENV / "lib/dotnet"
+MICROMAMBA = TOOLS / "bin/micromamba"
+MICROMAMBA_ROOT = TOOLS / "micromamba-root"
+CONDA_PACKAGES = (
+    "python=3.12",
+    "dotnet-sdk=10.0.401",
+    "sdl3=3.4.18",
+    "shaderc=2026.5",
+    "ffmpeg=9.1.0=*_lgpl_*",
+    "libvulkan-loader=1.4.363.0",
+    "libvulkan-headers=1.4.363.0",
+    "moltenvk=1.4.2",
     "pkgconf",
     "zstd",
-    "python@3.12",
-    "dotnet@10",
 )
 PKG_CONFIG_PACKAGES = ("sdl3", "shaderc", "libavformat", "libavcodec", "libavutil", "libswscale")
-BREW_FORMULAE = ("sdl3", "shaderc", "ffmpeg", "vulkan-loader", "molten-vk")
 
 
-def brew():
-    configured = os.environ.get("MK8_BREW")
-    candidates = [configured, shutil.which("brew"), "/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
-    for candidate in candidates:
-        if candidate and Path(candidate).is_file():
-            return candidate
-    raise ValueError("Homebrew is required. Install Homebrew, reopen the launcher, then run Tools again.")
+def tool_environment():
+    """Build commands use only the private user-space prefix created by micromamba."""
+    env = dict(os.environ)
+    env["MK8_NATIVE_TOOLS"] = str(TOOLS)
+    env["MK8_MACOS_PREFIX"] = str(MACOS_ENV)
+    env["DOTNET_ROOT"] = str(DOTNET)
+    env["MAMBA_ROOT_PREFIX"] = str(MICROMAMBA_ROOT)
+    env["PATH"] = os.pathsep.join((str(MACOS_ENV / "bin"), str(DOTNET), env.get("PATH", "")))
+    paths = [MACOS_ENV / "lib/pkgconfig", MACOS_ENV / "share/pkgconfig"]
+    if env.get("PKG_CONFIG_PATH"):
+        paths.append(Path(env["PKG_CONFIG_PATH"]))
+    env["PKG_CONFIG_PATH"] = os.pathsep.join(map(str, paths))
+    env["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1"
+    env["DOTNET_SKIP_FIRST_TIME_EXPERIENCE"] = "1"
+    env["DOTNET_NOLOGO"] = "1"
+    return env
 
 
-def brew_prefix():
-    return Path(subprocess.check_output([brew(), "--prefix"], text=True).strip())
+def ensure_micromamba():
+    """Download the pinned standalone ARM64 executable; install nothing system-wide."""
+    MICROMAMBA.parent.mkdir(parents=True, exist_ok=True)
+    fetch(MICROMAMBA_URL, MICROMAMBA, sha256=MICROMAMBA_SHA256)
+    MICROMAMBA.chmod(0o755)
+    subprocess.run([MICROMAMBA, "--version"], check=True, capture_output=True, text=True)
+
+
+def ensure_package_environment():
+    """Create or repair all native dependencies under the user's writable data folder."""
+    ensure_micromamba()
+    TOOLS.mkdir(parents=True, exist_ok=True)
+    command = [
+        str(MICROMAMBA),
+        "install" if (MACOS_ENV / "conda-meta").is_dir() else "create",
+        "--yes", "--root-prefix", str(MICROMAMBA_ROOT),
+        "--prefix", str(MACOS_ENV), "--channel", "conda-forge",
+        "--strict-channel-priority", *CONDA_PACKAGES,
+    ]
+    print("Preparing the private Apple Silicon toolchain (no Homebrew or admin access required).", flush=True)
+    subprocess.run(command, cwd=ROOT, env=tool_environment(), check=True)
 
 
 def dotnet_root(prefix=None):
-    """Use the pinned .NET 10 Homebrew keg, not the unversioned .NET 11 formula."""
-    return (prefix or brew_prefix()) / "opt/dotnet@10/libexec"
+    """The conda-forge .NET 10 SDK installs its host, runtimes and SDK in lib/dotnet."""
+    return Path(prefix or MACOS_ENV) / "lib/dotnet"
 
 
 def python312():
-    candidates = [
-        Path(shutil.which("python3.12") or "/nonexistent"),
-        brew_prefix() / "opt/python@3.12/bin/python3.12",
-        brew_prefix() / "bin/python3.12",
-    ]
-    for candidate in candidates:
-        try:
-            result = subprocess.run(
-                [candidate, "-I", "-c", "import sys,struct; print(sys.version_info[:2],struct.calcsize('P'))"],
-                capture_output=True, text=True, check=True, timeout=10,
-            )
-            if "(3, 12) 8" in result.stdout:
-                return candidate
-        except (OSError, subprocess.SubprocessError):
-            pass
-    raise ValueError("CPython 3.12 arm64 was not found after installing python@3.12.")
-
-
-def ensure_brew_packages():
-    missing = []
-    for package in BREW_PACKAGES:
-        result = subprocess.run([brew(), "list", "--versions", package],
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if result.returncode:
-            missing.append(package)
-    if missing:
-        print("Installing macOS build dependencies: " + ", ".join(missing), flush=True)
-        subprocess.run([brew(), "install", *missing], check=True)
+    """Return the private CPython 3.12 ARM64 interpreter after checking it executes."""
+    candidate = MACOS_ENV / "bin/python3.12"
+    result = subprocess.run(
+        [candidate, "-I", "-c",
+         "import platform,struct,sys; print(sys.version_info[:2],struct.calcsize('P'),platform.machine())"],
+        capture_output=True, text=True, check=True, timeout=15, env=tool_environment(),
+    )
+    output = result.stdout.lower()
+    if "(3, 12) 8 arm64" not in output and "(3, 12) 8 aarch64" not in output:
+        raise ValueError(f"Private CPython 3.12 ARM64 is unavailable: {result.stdout.strip()}")
+    return candidate
 
 
 def install_vma_header():
@@ -117,38 +137,33 @@ def sdk_roots():
 
 
 def driver_candidates(prefix):
-    roots = sdk_roots()
     candidates = []
-    for root in roots:
+    for root in sdk_roots():
         candidates.append(root / "macOS/share/vulkan/icd.d/KosmicKrisp_icd.json")
-    candidates.extend((
-        Path("/usr/local/share/vulkan/icd.d/KosmicKrisp_icd.json"),
-        prefix / "etc/vulkan/icd.d/KosmicKrisp_icd.json",
-        prefix / "share/vulkan/icd.d/KosmicKrisp_icd.json",
-    ))
-    for root in roots:
+    candidates.append(Path("/usr/local/share/vulkan/icd.d/KosmicKrisp_icd.json"))
+    for name in ("KosmicKrisp_icd.json", "MoltenVK_icd.json"):
+        candidates.extend((
+            prefix / "share/vulkan/icd.d" / name,
+            prefix / "etc/vulkan/icd.d" / name,
+        ))
+    for root in sdk_roots():
         candidates.append(root / "macOS/share/vulkan/icd.d/MoltenVK_icd.json")
-    candidates.extend((
-        Path("/usr/local/share/vulkan/icd.d/MoltenVK_icd.json"),
-        prefix / "etc/vulkan/icd.d/MoltenVK_icd.json",
-        prefix / "share/vulkan/icd.d/MoltenVK_icd.json",
-    ))
+    candidates.append(Path("/usr/local/share/vulkan/icd.d/MoltenVK_icd.json"))
     return candidates
 
 
 def configure_sdk():
-    prefix = brew_prefix()
+    prefix = MACOS_ENV
     loader_candidates = []
     for root in sdk_roots():
-        loader_candidates.extend((root / "macOS/lib/libvulkan.1.dylib", root / "macOS/lib/libvulkan.dylib"))
-    loader_candidates.extend((
-        prefix / "lib/libvulkan.dylib",
-        Path("/usr/local/lib/libvulkan.1.dylib"),
-        Path("/usr/local/lib/libvulkan.dylib"),
-    ))
+        loader_candidates.extend((
+            root / "macOS/lib/libvulkan.1.dylib",
+            root / "macOS/lib/libvulkan.dylib",
+        ))
+    loader_candidates.extend(sorted((prefix / "lib").glob("libvulkan*.dylib")))
     loader = next((path for path in loader_candidates if path.is_file()), None)
     if loader is None:
-        raise ValueError("A Vulkan loader was not found. Install the LunarG Vulkan SDK or Homebrew vulkan-loader.")
+        raise ValueError("The private Vulkan loader is missing; rerun Tools to repair the macOS environment.")
     lib = SDK / "lib"
     lib.mkdir(parents=True, exist_ok=True)
     link_tool(loader, lib / "libvulkan.dylib")
@@ -158,31 +173,28 @@ def configure_sdk():
     if sdl is None:
         sdl = next(iter(sdl_candidates), None)
     if sdl is None:
-        raise ValueError("Homebrew SDL3 dylib was not found.")
+        raise ValueError("The private SDL3 dylib is missing; rerun Tools to repair the macOS environment.")
     link_tool(sdl, lib / "libSDL3.dylib")
 
     driver = next((path for path in driver_candidates(prefix) if path.is_file()), None)
     if driver is None:
         raise ValueError(
-            "No Vulkan driver ICD was found. Install the LunarG Vulkan SDK (KosmicKrisp is preferred) "
-            "or install Homebrew molten-vk for the MoltenVK fallback."
+            "No Vulkan driver ICD was found. The private MoltenVK package or the LunarG SDK's "
+            "KosmicKrisp driver is required."
         )
     (SDK / "vulkan-driver.path").write_text(str(driver.resolve()) + "\n", encoding="utf-8")
     (SDK / "vulkan-driver.name").write_text(
         "KosmicKrisp" if "KosmicKrisp" in driver.name else "MoltenVK", encoding="utf-8"
     )
-    (SDK / "homebrew-prefix.path").write_text(str(prefix.resolve()) + "\n", encoding="utf-8")
+    (SDK / "macos-prefix.path").write_text(str(prefix.resolve()) + "\n", encoding="utf-8")
 
 
 def check_dependencies():
     if sys.platform != "darwin" or platform.machine().lower() not in ("arm64", "aarch64"):
         raise ValueError("This target is native Apple Silicon only; build it on an arm64 macOS machine.")
-    prefix = brew_prefix()
-    os.environ["PATH"] = os.pathsep.join(
-        (str(prefix / "bin"), str(prefix / "sbin"), os.environ.get("PATH", ""))
-    )
+    env = tool_environment()
     for command in ("clang", "clang++", "pkg-config", "curl", "tar", "zstd"):
-        if not shutil.which(command):
+        if not shutil.which(command, path=env["PATH"]):
             raise ValueError(f"Required command is missing: {command}")
     if not (SDK / "include/vk_mem_alloc.h").is_file():
         raise ValueError("Vulkan Memory Allocator header is missing; run Tools again.")
@@ -191,58 +203,52 @@ def check_dependencies():
     driver_file = SDK / "vulkan-driver.path"
     driver = Path(driver_file.read_text(encoding="utf-8").strip()) if driver_file.is_file() else None
     if driver is None or not driver.is_file():
-        raise ValueError("Vulkan driver ICD is missing; rerun Tools and install KosmicKrisp or MoltenVK.")
-    env = dict(os.environ)
-    pkg_path = [prefix / "lib/pkgconfig", prefix / "share/pkgconfig"]
-    pkg_path.extend(
-        prefix / "opt" / name / "lib/pkgconfig"
-        for name in BREW_FORMULAE
-        if (prefix / "opt" / name / "lib/pkgconfig").is_dir()
+        raise ValueError("Vulkan driver ICD is missing; rerun Tools and repair the private toolchain.")
+    subprocess.run(
+        ["pkg-config", "--print-errors", "--exists", *PKG_CONFIG_PACKAGES],
+        env=env, check=True,
     )
-    if env.get("PKG_CONFIG_PATH"):
-        pkg_path.append(Path(env["PKG_CONFIG_PATH"]))
-    env["PKG_CONFIG_PATH"] = os.pathsep.join(str(path) for path in pkg_path)
-    subprocess.run(["pkg-config", "--print-errors", "--exists", *PKG_CONFIG_PACKAGES],
-                   env=env, check=True)
-    if not (prefix / "opt/python@3.12/bin/python3.12").is_file():
-        python312()
-    engine = dotnet_root(prefix)
+    python312()
+    engine = dotnet_root()
     dotnet = engine / "dotnet"
     if not dotnet.is_file():
-        raise ValueError(f"Homebrew .NET 10 host executable was not found: {dotnet}")
+        raise ValueError(f"Private .NET 10 host executable was not found: {dotnet}")
     if not (engine / "host/fxr").is_dir() or not (engine / "shared/Microsoft.NETCore.App").is_dir():
-        raise ValueError(f"Homebrew .NET 10 runtime files were not found under {engine}.")
-    os.environ["DOTNET_ROOT"] = str(engine)
+        raise ValueError(f"Private .NET runtime files were not found under {engine}.")
     runtimes = subprocess.check_output(
-        [str(dotnet), "--list-runtimes"], text=True, stderr=subprocess.STDOUT, env=os.environ.copy()
+        [str(dotnet), "--list-runtimes"], text=True, stderr=subprocess.STDOUT, env=env
     )
     if "Microsoft.NETCore.App 10.0." not in runtimes:
-        raise ValueError(".NET 10 arm64 runtime is required. Install the Homebrew dotnet formula.")
+        raise ValueError(".NET 10 ARM64 runtime is required in the private macOS toolchain.")
+    sdk = subprocess.check_output([str(dotnet), "--version"], text=True, env=env).strip()
+    if not sdk.startswith("10.0."):
+        raise ValueError(f".NET 10 SDK is required; the private environment reports {sdk}.")
 
 
 def setup():
-    ensure_brew_packages()
-    check_python = python312()
     TOOLS.mkdir(parents=True, exist_ok=True)
+    ensure_package_environment()
+    env = tool_environment()
+    check_python = python312()
     configure_sdk()
     install_vma_header()
-    prefix = brew_prefix()
-    engine = dotnet_root(prefix)
-    if not (engine / "dotnet").is_file():
-        raise ValueError(f"Homebrew .NET 10 host executable was not found: {engine / 'dotnet'}")
-    env = dict(os.environ, MK8_NATIVE_TOOLS=str(TOOLS), DOTNET_ROOT=str(engine))
-    python_env = TOOLS / "python-env"
-    del python_env  # The project's shared venv lives under local/python.
     local_python = ROOT / "local/python/bin/python"
     if not local_python.is_file():
-        subprocess.run([check_python, "-I", "-m", "venv", ROOT / "local/python"], check=True)
+        subprocess.run(
+            [check_python, "-I", "-m", "venv", ROOT / "local/python"],
+            cwd=ROOT, env=env, check=True,
+        )
+    env["PATH"] = os.pathsep.join((str(ROOT / "local/python/bin"), env["PATH"]))
     subprocess.run(
         [local_python, "-I", "-m", "pip", "--isolated", "install", "--only-binary=:all:",
          "--require-hashes", "-r", ROOT / "upstream/smm2recomp/recomp/tools/requirements-gen.txt",
          "-r", ROOT / "toolchain/requirements-host.txt"],
         cwd=ROOT, env=env, check=True,
     )
-    subprocess.run([local_python, ROOT / "scripts/setup-import-tool.py"], cwd=ROOT, env=env, check=True)
+    subprocess.run(
+        [local_python, ROOT / "scripts/setup-import-tool.py"],
+        cwd=ROOT, env=env, check=True,
+    )
     check_dependencies()
 
 
