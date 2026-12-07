@@ -105,6 +105,11 @@ def audit_release(app):
         raise SystemExit(f"Release blocked: {error}") from error
 
 
+def verify_arm64_launcher(binary):
+    """Use Apple's lipo command syntax: input file first, then the operation and architecture."""
+    subprocess.run(["lipo", str(binary), "-verify_arch", "arm64"], check=True)
+
+
 def build(tag=None, skip_package=False):
     if sys.platform != "darwin" or __import__("platform").machine().lower() not in ("arm64", "aarch64"):
         raise SystemExit("Build macOS packages on an Apple Silicon macOS runner.")
@@ -117,7 +122,7 @@ def build(tag=None, skip_package=False):
         subprocess.run([sys.executable, ROOT / "scripts/package-launcher.py"], cwd=ROOT, check=True)
     if not LAUNCHER.is_file():
         raise SystemExit(f"Packaged launcher is missing: {LAUNCHER}")
-    subprocess.run(["lipo", "-verify_arch", "arm64", str(LAUNCHER)], check=True)
+    verify_arm64_launcher(LAUNCHER)
     DIST.mkdir(parents=True, exist_ok=True)
     basename = f"MK8-online-{version}-macos-arm64"
     with tempfile.TemporaryDirectory(prefix="mk8-macos-", dir=DIST) as scratch:
