@@ -39,6 +39,7 @@ mod server;
 mod setup;
 mod startup;
 mod title_art;
+mod tauri_context;
 mod update;
 mod vulkan;
 
@@ -660,7 +661,7 @@ fn run_at(root: PathBuf, args: &[String], headless: bool) -> Result<(), Error> {
             let _ = parent.set(window);
             Ok(())
         })
-        .run(tauri::generate_context!())?;
+        .run(tauri_context::generate())?;
     Ok(())
 }
 
