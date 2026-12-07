@@ -692,8 +692,11 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
         boundary = '    const char *const *sdl_ext = SDL_Vulkan_GetInstanceExtensions(&n_sdl);'
         if text.count(boundary) != 1:
             raise ValueError('Vulkan instance extension boundary changed')
-        # MoltenVK hides its physical device unless portability enumeration is enabled.
-        # Only enable it when the active loader reports the extension (new Apple drivers may not).
+        # Opt into MoltenVK only when the active loader advertises the extension.
+        # KosmicKrisp deliberately does not advertise it, so it remains the default driver.
+        loop = '    for (Uint32 i = 0; i < n_sdl && n_ext < 14; i++) ext[n_ext++] = sdl_ext[i];'
+        if text.count(loop) != 1:
+            raise ValueError('Vulkan SDL extension loop changed upstream')
         portability = '''    bool portability = false;
 #ifdef __APPLE__
     {
@@ -702,7 +705,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
             VkExtensionProperties *available = calloc(available_count, sizeof *available);
             if (available && vkEnumerateInstanceExtensionProperties(NULL, &available_count, available) == VK_SUCCESS) {
                 for (uint32_t i = 0; i < available_count; i++) {
-                    if (strcmp(available[i].extensionName, VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME) == 0) {
+                    if (strcmp(available[i].extensionName, VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME) == 0 &&
+                        n_ext < 16) {
                         ext[n_ext++] = VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME;
                         portability = true;
                         break;
@@ -714,7 +718,7 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     }
 #endif
 '''
-        text = text.replace(boundary, boundary + '\n' + portability)
+        text = text.replace(loop, loop + '\\n' + portability)
         create_info = 'VkInstanceCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &app,'
         if text.count(create_info) != 1:
             raise ValueError('Vulkan instance create-info boundary changed')
