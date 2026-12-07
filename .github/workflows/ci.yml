@@ -6,6 +6,11 @@ on:
     branches: [master, main]
   pull_request:
 
+# A newer push to the same PR supersedes its previous validation run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   changes:
     if: github.event_name == 'pull_request'
