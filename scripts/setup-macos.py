@@ -102,7 +102,10 @@ def python312():
 
 def install_vma_header():
     archive = fetch(VMA_URL, TOOLS / VMA_PACKAGE, sha256=VMA_SHA256)
-    decompressed = subprocess.run(["zstd", "-dc", str(archive)], check=True, capture_output=True).stdout
+    decompressed = subprocess.run(
+        [MACOS_ENV / "bin/zstd", "-dc", str(archive)],
+        check=True, capture_output=True, env=tool_environment(),
+    ).stdout
     header = subprocess.run(
         ["tar", "-xOf", "-", "ucrt64/include/vma/vk_mem_alloc.h"],
         input=decompressed, check=True, capture_output=True,
