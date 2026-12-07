@@ -27,11 +27,11 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 
 - **Windows x64** com WebView2. O launcher instala sozinho um **Python 3.12 x64** privado.
 - **Linux amd64 (experimental):** o AppImage ou o tarball e os pacotes do [guia Linux](LINUX.md), incluindo o **Python 3.12**.
-- **macOS Apple Silicon (experimental):** macOS 14 ou mais recente, Xcode Command Line Tools, Homebrew para a primeira configuração de Ferramentas e driver Vulkan 1.3. Prefira macOS 26 com KosmicKrisp do SDK LunarG; MoltenVK do Homebrew é a alternativa.
+- **macOS Apple Silicon (experimental):** macOS 14 ou mais recente, Xcode Command Line Tools e driver Vulkan 1.3. A primeira configuração de Ferramentas baixa um ambiente ARM64 isolado para a pasta de dados do usuário; exige internet, mas não Homebrew nem privilégios de administrador. Prefira macOS 26 com KosmicKrisp do SDK LunarG; o pacote privado MoltenVK é a alternativa.
 - GPU e driver com **Vulkan 1.3 ou mais novo**. Não há especificação mínima geral de CPU/GPU qualificada.
 - Seu próprio jogo base, a **atualização 4.0.1** e o `prod.keys` do seu console, ou uma pasta do jogo já extraída e suportada.
 - Cerca de **28 GiB livres** para extração e preparação (incluindo 4 GiB de reserva de segurança), além de espaço para ferramentas e caches. SSD recomendado.
-- Internet para o primeiro download das ferramentas (cerca de 0,4 GiB) e para atualizações.
+- Internet para o primeiro download das ferramentas e para atualizações. O ambiente privado do macOS inclui Python 3.12, SDK .NET 10, SDL3, shaderc, FFmpeg LGPL e os pacotes Vulkan/MoltenVK.
 - **Para Miis:** o criador baixa `AFLResHigh_2_3.dat` no primeiro uso (veja [Mii](#mii)).
 - **Para salas Steam:** Steam conectada e uma DLL Steamworks compatível de 64 bits de um jogo instalado (veja [Salas Steam](#salas-steam-com-amigos)). Nenhum arquivo da Valve é distribuído.
 
@@ -50,7 +50,7 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 
 **Idioma:** o launcher e o instalador oferecem English, Português (Brasil) e Español (**Language / Idioma**). O idioma do jogo é escolhido à parte, em **Jogar → Idioma**.
 
-Em **Instalar → Preparar jogo → Ferramentas**, é possível acompanhar o progresso, consultar os logs e instalar as ferramentas separadamente. O CPython vem do pacote oficial NuGet fixado. No macOS, a primeira configuração exige Xcode Command Line Tools e usa Homebrew para instalar CPython 3.12, .NET 10, SDL3, FFmpeg, shaderc e o suporte Vulkan; KosmicKrisp é selecionado quando detectado, caso contrário usa MoltenVK. O launcher verifica os hashes dos downloads e das dependências.
+Em **Instalar → Preparar jogo → Ferramentas**, é possível acompanhar o progresso, consultar os logs e instalar as ferramentas separadamente. O CPython vem do pacote oficial NuGet fixado. No macOS, a primeira configuração usa o executável ARM64 standalone do micromamba para criar um ambiente conda-forge privado com CPython 3.12, SDK/runtime .NET 10, SDL3, shaderc, FFmpeg LGPL, headers/loader Vulkan e MoltenVK. O ambiente fica na pasta de dados gravável pelo usuário; não exige Homebrew nem acesso de administrador. O driver KosmicKrisp do SDK LunarG é selecionado quando detectado; caso contrário, usa-se o MoltenVK privado. O launcher verifica os hashes do executável de bootstrap e dos pacotes.
 
 ## Atualização, modo portátil e desinstalação
 
