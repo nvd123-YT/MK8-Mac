@@ -2,7 +2,11 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
-## Quit on the main F1 menu (#313) — 2026-12-06
+### macOS Tools bootstrap without Homebrew — 2026-12-07
+
+The previous 0.7.2 setup script called Homebrew to install Python, .NET, SDL3, FFmpeg, shaderc and Vulkan packages, while the native host linker searched Homebrew's prefix. That blocked first-run builds on managed Macs without Homebrew or administrator access. The new bootstrap downloads the standalone ARM64 micromamba 2.10.0-0 executable with a pinned SHA-256, creates a private conda-forge environment inside the user's writable native-tools directory, and directs CPython, .NET, pkg-config and the host linker to that prefix. The environment pins .NET 10, SDL3, shaderc, LGPL FFmpeg, Vulkan loader/headers and MoltenVK. An installed LunarG KosmicKrisp driver remains an optional preference. The shell wrapper uses Apple's existing `python3` from Command Line Tools; download hash verification is compatible with the system Python. Automated and physical-Mac validation are tracked separately; a green hosted build does not replace a first-run test on the user's Mac.
+
+# Quit on the main F1 menu (#313) — 2026-12-06
 
 Quit is below Settings in the native F1 menu and in the fallback sidebar. The three actions still require confirmation and save settings before exiting. In the Windows 4.0.1 runtime, scripted input opened the new row, cancelled the desktop confirmation and returned focus to Quit. With the private menu layout omitted from an isolated copy, the fallback also exposed the three actions. Ten compiled regressions passed, including confirmation, failed saves, and keyboard, controller and pointer navigation.
 
