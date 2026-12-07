@@ -133,6 +133,22 @@ pub fn run() -> Result<i32> {
     .map_err(|e| format!("validate game installation: {e}"))?;
     crate::vulkan::check(&request.install, &request.local)
         .map_err(|e| format!("check Vulkan: {e}"))?;
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(tools) = std::env::var_os("MK8_NATIVE_TOOLS").map(std::path::PathBuf::from) {
+            let sdk = tools.join("macos-sdk");
+            let loader = sdk.join("lib/libvulkan.dylib");
+            if loader.is_file() {
+                std::env::set_var("SDL_VULKAN_LIBRARY", loader);
+            }
+            if let Ok(icd) = std::fs::read_to_string(sdk.join("MoltenVK_icd.path")) {
+                let icd = icd.trim();
+                if !icd.is_empty() && std::path::Path::new(icd).is_file() {
+                    std::env::set_var("VK_ICD_FILENAMES", icd);
+                }
+            }
+        }
+    }
     std::env::set_var(
         "MK8_MANUAL_VIEWER",
         std::env::current_exe().map_err(|e| format!("locate launcher: {e}"))?,

@@ -15,7 +15,7 @@ mod installer;
 #[cfg(target_os = "linux")]
 #[path = "installer_linux.rs"]
 mod installer;
-#[cfg(any(windows, mk8_portable))]
+#[cfg(any(windows, all(target_os = "linux", mk8_portable)))]
 mod installer_ui;
 mod language;
 mod managed;
@@ -103,9 +103,13 @@ pub(crate) fn archive_command() -> mk8_manifest::Result<std::process::Command> {
         command.creation_flags(0x08000000);
         Ok(command)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     {
         Ok(std::process::Command::new("bsdtar"))
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Ok(std::process::Command::new("tar"))
     }
 }
 
@@ -357,6 +361,13 @@ fn project_root() -> Result<PathBuf, Error> {
     installer::project_root()
 }
 
+#[cfg(all(target_os = "macos", mk8_portable))]
+fn project_root() -> Result<PathBuf, Error> {
+    let home = PathBuf::from(std::env::var_os("HOME").ok_or("HOME is unavailable")?);
+    let base = home.join("Library/Application Support/MK8-online");
+    unpack_payload(&base)
+}
+
 /// This version's sources under `<base>/<payload id>` (unpacked once; the installer does it ahead of the first
 /// start), with the shared tool folder set up.
 #[cfg(all(windows, mk8_portable))]
@@ -381,6 +392,51 @@ pub(crate) fn unpack_payload(base: &Path) -> Result<PathBuf, Error> {
     publish_payload(&stage, &root, std::time::Duration::from_secs(15))?;
     std::env::set_var("MK8_NATIVE_TOOLS", share_tools(base, &root)?);
     Ok(root)
+}
+
+#[cfg(all(target_os = "macos", mk8_portable))]
+fn unpack_payload(base: &Path) -> Result<PathBuf, Error> {
+    const PAYLOAD: &[u8] = include_bytes!(env!("MK8_LAUNCHER_PAYLOAD"));
+    let root = base.join(&env!("MK8_LAUNCHER_PAYLOAD_ID")[..16]);
+    if root.is_dir() {
+        std::env::set_var("MK8_NATIVE_TOOLS", share_tools(base, &root)?);
+        return Ok(root);
+    }
+    fs::create_dir_all(base)?;
+    let attempt = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)?
+        .as_nanos();
+    let stage = base.join(format!("preparing-{}-{attempt}", std::process::id()));
+    fs::create_dir(&stage)?;
+    let archive = stage.join("payload.zip");
+    fs::write(&archive, PAYLOAD)?;
+    let output = std::process::Command::new("tar")
+        .args(["-xf"])
+        .arg(&archive)
+        .current_dir(&stage)
+        .output()?;
+    fs::remove_file(&archive)?;
+    if !output.status.success() {
+        return Err(format!("Could not unpack launcher sources: {}",
+            String::from_utf8_lossy(&output.stderr)).into());
+    }
+    publish_payload(&stage, &root, std::time::Duration::from_secs(15))?;
+    std::env::set_var("MK8_NATIVE_TOOLS", share_tools(base, &root)?);
+    Ok(root)
+}
+
+#[cfg(all(target_os = "macos", mk8_portable))]
+fn share_tools(base: &Path, root: &Path) -> Result<PathBuf, Error> {
+    fs::create_dir_all(base)?;
+    fs::create_dir_all(root.join("local"))?;
+    let shared = base.join("native-tools");
+    managed::direct(&shared)?;
+    managed::direct(&root.join("local"))?;
+    fs::create_dir_all(&shared)?;
+    if !shared.join(".mk8-managed-tools").is_file() {
+        fs::write(shared.join(".mk8-managed-tools"), b"MK8-online tools v1")?;
+    }
+    Ok(shared)
 }
 
 /// Extracts the payload ZIP into `stage` with Windows' tar. `-m` leaves the extraction time on
@@ -649,7 +705,7 @@ fn launcher_server(
     Ok((server, app, authority, url, token))
 }
 
-#[cfg(any(windows, mk8_portable))]
+#[cfg(any(windows, all(target_os = "linux", mk8_portable)))]
 fn launcher_after_setup(
     base: &Path,
     parent: Arc<OnceLock<tauri::WebviewWindow>>,

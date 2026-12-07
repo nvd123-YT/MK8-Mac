@@ -57,6 +57,15 @@ pub fn steps(root: &Path) -> Result<Vec<Step>, String> {
     ])
 }
 
+#[cfg(target_os = "macos")]
+pub fn steps(root: &Path) -> Result<Vec<Step>, String> {
+    Ok(vec![Step::new(
+        "Apple Silicon, Vulkan/MoltenVK, SDL3 and .NET tools",
+        "python3",
+        &[&"-u", &root.join("scripts/setup-macos.py")],
+    )])
+}
+
 /// True when `python` runs and reports CPython 3.12 on a 64-bit build.
 #[cfg(target_os = "linux")]
 fn is_python312(python: &Path) -> bool {
@@ -750,6 +759,28 @@ pub fn tool_checks(root: &Path) -> Vec<Value> {
                 "Dependências encontradas.".into()
             } else {
                 "Execute Ferramentas e confira as dependências Linux.".into()
+            },
+        ),
+    ]
+}
+
+#[cfg(target_os = "macos")]
+pub fn tool_checks(root: &Path) -> Vec<Value> {
+    let python = local_python(root);
+    let ready = Command::new(&python)
+        .arg(root.join("scripts/setup-macos.py"))
+        .arg("--check")
+        .output()
+        .is_ok_and(|output| output.status.success());
+    vec![
+        python_check(root),
+        check(
+            "Apple Silicon toolchain, Vulkan/MoltenVK, SDL3 and FFmpeg".into(),
+            ready,
+            if ready {
+                "Native Apple Silicon dependencies are ready.".into()
+            } else {
+                "Run Tools to install or repair the macOS dependencies.".into()
             },
         ),
     ]
