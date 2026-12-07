@@ -31,10 +31,12 @@ PKG_CONFIG_PACKAGES = ("sdl3", "shaderc", "libavformat", "libavcodec", "libavuti
 
 
 def brew():
-    path = shutil.which("brew")
-    if not path:
-        raise ValueError("Homebrew is required. Install Homebrew, reopen the launcher, then run Tools again.")
-    return path
+    configured = os.environ.get("MK8_BREW")
+    candidates = [configured, shutil.which("brew"), "/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
+    for candidate in candidates:
+        if candidate and Path(candidate).is_file():
+            return candidate
+    raise ValueError("Homebrew is required. Install Homebrew, reopen the launcher, then run Tools again.")
 
 
 def brew_prefix():
@@ -99,36 +101,52 @@ def link_tool(source, destination):
     destination.symlink_to(source.resolve())
 
 
+def sdk_roots():
+    roots = []
+    if os.environ.get("VULKAN_SDK"):
+        roots.append(Path(os.environ["VULKAN_SDK"]))
+    roots.extend(sorted(Path.home().glob("VulkanSDK/*"), reverse=True))
+    roots.append(Path("/nonexistent"))
+    return tuple(dict.fromkeys(roots))
+
+
 def driver_candidates(prefix):
-    sdk = Path(os.environ.get("VULKAN_SDK") or "/nonexistent")
-    return (
-        sdk / "macOS/share/vulkan/icd.d/KosmicKrisp_icd.json",
+    roots = sdk_roots()
+    candidates = []
+    for root in roots:
+        candidates.append(root / "macOS/share/vulkan/icd.d/KosmicKrisp_icd.json")
+    candidates.extend((
         Path("/usr/local/share/vulkan/icd.d/KosmicKrisp_icd.json"),
         prefix / "etc/vulkan/icd.d/KosmicKrisp_icd.json",
         prefix / "share/vulkan/icd.d/KosmicKrisp_icd.json",
-        sdk / "macOS/share/vulkan/icd.d/MoltenVK_icd.json",
+    ))
+    for root in roots:
+        candidates.append(root / "macOS/share/vulkan/icd.d/MoltenVK_icd.json")
+    candidates.extend((
         Path("/usr/local/share/vulkan/icd.d/MoltenVK_icd.json"),
         prefix / "etc/vulkan/icd.d/MoltenVK_icd.json",
         prefix / "share/vulkan/icd.d/MoltenVK_icd.json",
-    )
+    ))
+    return candidates
 
 
 def configure_sdk():
     prefix = brew_prefix()
-    sdk_root = Path(os.environ.get("VULKAN_SDK") or "/nonexistent")
-    loader_candidates = (
-        sdk_root / "macOS/lib/libvulkan.1.dylib",
-        sdk_root / "macOS/lib/libvulkan.dylib",
+    loader_candidates = []
+    for root in sdk_roots():
+        loader_candidates.extend((root / "macOS/lib/libvulkan.1.dylib", root / "macOS/lib/libvulkan.dylib"))
+    loader_candidates.extend((
         prefix / "lib/libvulkan.dylib",
         Path("/usr/local/lib/libvulkan.1.dylib"),
         Path("/usr/local/lib/libvulkan.dylib"),
-    )
+    ))
     loader = next((path for path in loader_candidates if path.is_file()), None)
     if loader is None:
         raise ValueError("A Vulkan loader was not found. Install the LunarG Vulkan SDK or Homebrew vulkan-loader.")
     lib = SDK / "lib"
     lib.mkdir(parents=True, exist_ok=True)
     link_tool(loader, lib / "libvulkan.dylib")
+
     sdl_candidates = sorted((prefix / "lib").glob("libSDL3*.dylib"))
     sdl = next((path for path in sdl_candidates if path.name == "libSDL3.dylib"), None)
     if sdl is None:
@@ -136,6 +154,7 @@ def configure_sdk():
     if sdl is None:
         raise ValueError("Homebrew SDL3 dylib was not found.")
     link_tool(sdl, lib / "libSDL3.dylib")
+
     driver = next((path for path in driver_candidates(prefix) if path.is_file()), None)
     if driver is None:
         raise ValueError(

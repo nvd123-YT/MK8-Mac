@@ -61,8 +61,8 @@ pub fn steps(root: &Path) -> Result<Vec<Step>, String> {
 pub fn steps(root: &Path) -> Result<Vec<Step>, String> {
     Ok(vec![Step::new(
         "Apple Silicon, Vulkan (KosmicKrisp/MoltenVK), SDL3 and .NET tools",
-        "python3",
-        &[&"-u", &root.join("scripts/setup-macos.py")],
+        "/bin/sh",
+        &[&"-u", &root.join("scripts/setup-macos.sh")],
     )])
 }
 
