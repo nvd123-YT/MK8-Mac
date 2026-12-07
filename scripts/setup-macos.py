@@ -206,8 +206,16 @@ def check_dependencies():
                    env=env, check=True)
     if not (prefix / "opt/python@3.12/bin/python3.12").is_file():
         python312()
-    runtimes = subprocess.check_output([shutil.which("dotnet") or "dotnet", "--list-runtimes"],
-                                       text=True, stderr=subprocess.STDOUT)
+    engine = dotnet_root(prefix)
+    if not (engine / "dotnet").is_file():
+        raise ValueError(f"Homebrew .NET host executable was not found: {engine / 'dotnet'}")
+    if not (engine / "host/fxr").is_dir() or not (engine / "shared/Microsoft.NETCore.App").is_dir():
+        raise ValueError(f"Homebrew .NET runtime files were not found under {engine}.")
+    os.environ["DOTNET_ROOT"] = str(engine)
+    dotnet = shutil.which("dotnet") or str(engine / "dotnet")
+    runtimes = subprocess.check_output(
+        [dotnet, "--list-runtimes"], text=True, stderr=subprocess.STDOUT, env=os.environ.copy()
+    )
     if "Microsoft.NETCore.App 10.0." not in runtimes:
         raise ValueError(".NET 10 arm64 runtime is required. Install the Homebrew dotnet formula.")
 
