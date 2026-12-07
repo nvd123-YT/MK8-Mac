@@ -554,7 +554,7 @@ fn check(name: String, ok: bool, detail: String) -> Value {
 }
 
 fn python_check(root: &Path) -> Value {
-    let name = "Ambiente Python local".to_string();
+    let name = "Local Python environment".to_string();
     let mut cmd = Command::new(local_python(root));
     cmd.args([
         "-I", "-c",

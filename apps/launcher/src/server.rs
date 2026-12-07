@@ -735,7 +735,7 @@ impl App {
             let log = fs::read_to_string(&generation.log).unwrap_or_default();
             let tail = log.lines().rev().take(3).collect::<Vec<_>>();
             Err(format!(
-                "Falha ao gerar recursos Mii ({exit}). {}",
+                "Failed to generate Mii resources ({exit}). {}",
                 tail.into_iter().rev().collect::<Vec<_>>().join("\n")
             ))
         };
@@ -1366,7 +1366,7 @@ impl App {
                         &request.source,
                         request.target,
                     )?;
-                    return Ok(json!({"backup":backup,"message":"Save importado."}));
+                    return Ok(json!({"backup":backup,"message":"Save imported."}));
                 }
                 if path == "/api/debug-options" {
                     let mut options: crate::debug_options::Options =
@@ -1406,8 +1406,8 @@ impl App {
                         crate::graphics::validate(&self.local, mode)?;
                     }
                     let build_options = [
-                        ("bloom", Self::bloom_supported as fn(&Self) -> bool, "Atualize o runtime do jogo para ajustar o bloom."),
-                        ("split_screen_60fps", Self::split_screen_60fps_supported, "Atualize a build usada para jogar para ajustar os 60 FPS em tela dividida."),
+                        ("bloom", Self::bloom_supported as fn(&Self) -> bool, "Update the game runtime to adjust bloom."),
+                        ("split_screen_60fps", Self::split_screen_60fps_supported, "Update the game build to adjust 60 FPS split-screen mode."),
                         ("rumble_intensity", Self::rumble_intensity_supported, "Update the game build to adjust vibration intensity."),
                         ("course_music", Self::course_music_supported, "Update the game build to turn off course music."),
                         ("stick_deadzone", Self::stick_deadzone_supported, "Update the game build to adjust the stick deadzone."),
@@ -1925,7 +1925,7 @@ impl App {
             ("POST", "/api/setup") => {
                 self.status();
                 if self.game.is_some() {
-                    return Err("Feche o jogo antes de instalar ferramentas.".into());
+                    return Err("Close the game before installing tools.".into());
                 }
                 if self.build.poll().state == "running" || self.imports_running() {
                     return Err(
@@ -2497,7 +2497,7 @@ impl App {
                 if path != "/api/support/github" {
                     return Ok(json!({}));
                 }
-                Ok(json!({"message":"Abrindo o GitHub no navegador. Revise antes de publicar."}))
+                Ok(json!({"message":"Opening GitHub in your browser. Review the report before posting."}))
             }
             ("POST", "/api/update/check") => update::check(self.portable_home.is_some()),
             ("POST", "/api/update/install" | "/api/update/portable") => {
@@ -2584,7 +2584,7 @@ fn browse(req: Request, body: &str, parent: &DialogParent) {
         Some("keys") => Some((
             crate::language::pick(
                 &language,
-                "Chaves do console",
+                "Console keys",
                 "Console keys",
                 "Claves de la consola",
             ),
@@ -2595,7 +2595,7 @@ fn browse(req: Request, body: &str, parent: &DialogParent) {
                 &language,
                 "Mii parts library",
                 "Mii parts library",
-                "Biblioteca de partes Mii",
+                "Mii parts library",
             ),
             &["dat"][..],
         )),
@@ -2650,9 +2650,9 @@ fn browse(req: Request, body: &str, parent: &DialogParent) {
                 .add_filter(
                     crate::language::pick(
                         &language,
-                        "Todos os arquivos",
                         "All files",
-                        "Todos los archivos",
+                        "All files",
+                        "All files",
                     ),
                     &["*"],
                 )
