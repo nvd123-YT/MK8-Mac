@@ -3,9 +3,6 @@ name: Cancel obsolete master Actions runs
 on:
   push:
     branches: [master]
-    paths:
-      - ".github/workflows/release.yml"
-      - ".github/workflows/cancel-obsolete-runs.yml"
   workflow_dispatch:
 
 permissions:
