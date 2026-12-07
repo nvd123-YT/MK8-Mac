@@ -359,8 +359,7 @@ mod tests {
 
     #[test]
     fn native_is_the_default_and_retired_styles_migrate_without_touching_other_settings() {
-        let local =
-            std::env::temp_dir()
+        let local = std::env::temp_dir()
             .canonicalize()
             .unwrap()
             .join(format!("mk8-native-palettes-{}", std::process::id()));
@@ -438,8 +437,7 @@ mod tests {
 
     #[test]
     fn camera_distance_accepts_custom_percentages_and_preserves_invalid_ini_on_read() {
-        let local =
-            std::env::temp_dir()
+        let local = std::env::temp_dir()
             .canonicalize()
             .unwrap()
             .join(format!("mk8-camera-distance-{}", std::process::id()));
@@ -615,8 +613,7 @@ mod tests {
 
     #[test]
     fn defaults_do_not_create_an_ini_and_external_edits_are_read_back() {
-        let local =
-            std::env::temp_dir()
+        let local = std::env::temp_dir()
             .canonicalize()
             .unwrap()
             .join(format!("mk8-settings-default-{}", std::process::id()));
@@ -632,8 +629,7 @@ mod tests {
 
     #[test]
     fn aspect_modes_round_trip_with_original_as_default() {
-        let local =
-            std::env::temp_dir()
+        let local = std::env::temp_dir()
             .canonicalize()
             .unwrap()
             .join(format!("mk8-settings-aspect-{}", std::process::id()));
