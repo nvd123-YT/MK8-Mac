@@ -186,19 +186,29 @@ def default_workers():
     return max(1, min(16, logical - 2, budget))
 
 
+def activate_macos_toolchain():
+    """Make the private native tools visible to the full build process and all child processes."""
+    if not MACOS:
+        return
+    prefix = TOOLS / 'macos-env'
+    if not (prefix / 'conda-meta').is_dir():
+        return
+    os.environ['MK8_MACOS_PREFIX'] = str(prefix)
+    os.environ['DOTNET_ROOT'] = str(prefix / 'lib/dotnet')
+    entries = [str(prefix / 'bin')]
+    entries.extend(item for item in os.environ.get('PATH', '').split(os.pathsep)
+                   if item and item != entries[0])
+    os.environ['PATH'] = os.pathsep.join(entries)
+    pkg_paths = [prefix / 'lib/pkgconfig', prefix / 'share/pkgconfig']
+    if os.environ.get('PKG_CONFIG_PATH'):
+        pkg_paths.append(Path(os.environ['PKG_CONFIG_PATH']))
+    os.environ['PKG_CONFIG_PATH'] = os.pathsep.join(map(str, pkg_paths))
+
+
 def compiler_env():
     """Pass the isolated macOS compiler, linker and SDK tools to every native subprocess."""
+    activate_macos_toolchain()
     env = dict(os.environ)
-    if MACOS:
-        prefix = TOOLS / 'macos-env'
-        if (prefix / 'conda-meta').is_dir():
-            env['MK8_MACOS_PREFIX'] = str(prefix)
-            env['DOTNET_ROOT'] = str(prefix / 'lib/dotnet')
-            env['PATH'] = os.pathsep.join((str(prefix / 'bin'), env.get('PATH', '')))
-            pkg_paths = [prefix / 'lib/pkgconfig', prefix / 'share/pkgconfig']
-            if env.get('PKG_CONFIG_PATH'):
-                pkg_paths.append(Path(env['PKG_CONFIG_PATH']))
-            env['PKG_CONFIG_PATH'] = os.pathsep.join(map(str, pkg_paths))
     env['ZIG_GLOBAL_CACHE_DIR'] = str(TOOLS / 'cache')
     return env
 
