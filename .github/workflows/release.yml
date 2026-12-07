@@ -5,7 +5,8 @@ name: release
 on:
   # A published GitHub Release is the canonical release trigger.
   release:
-    types: [published]
+    # `edited` also lets an already-published release be retriggered after workflow fixes.
+    types: [published, edited]
   workflow_dispatch:
 
 concurrency:
