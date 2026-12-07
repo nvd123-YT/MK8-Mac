@@ -26,6 +26,19 @@ def dotnet_engine(dotnet):
     return Path(configured).expanduser().resolve() if configured else Path(dotnet).resolve().parent
 
 
+def dotnet_license(engine, name, *, macos=MACOS, windows=WINDOWS):
+    """Find the .NET license files in the SDK root or the package manager's documentation folder."""
+    candidates = [engine / name]
+    if macos:
+        candidates.append(engine.parent / "share/doc/dotnet" / name)
+    elif not windows:
+        candidates.append(Path("/usr/share/licenses/dotnet-host") / name)
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    raise ValueError(f"The .NET license file is missing: {name}")
+
+
 def main():
     dll = DEST / "mk8-import.dll"
     receipt = DEST / "build-sha256.txt"
@@ -78,9 +91,7 @@ def main():
         bundle = DEST / "dotnet"
         bundle.mkdir(exist_ok=True)
         for name in (DOTNET, "LICENSE.txt", "ThirdPartyNotices.txt"):
-            source = engine / name
-            if not WINDOWS and not source.is_file():
-                source = Path("/usr/share/licenses/dotnet-host") / name
+            source = engine / name if name == DOTNET else dotnet_license(engine, name)
             shutil.copy2(source, bundle / name)
         for folder in (runtime, engine / "host/fxr" / runtime.name):
             shutil.copytree(folder, bundle / folder.relative_to(engine), dirs_exist_ok=True)

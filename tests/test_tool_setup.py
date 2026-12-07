@@ -152,6 +152,16 @@ class DotnetRuntimeLayoutTests(unittest.TestCase):
                 os.environ.pop("DOTNET_ROOT", None)
                 self.assertEqual(self.dotnet_engine(executable), executable.resolve().parent)
 
+    def test_homebrew_license_files_are_read_from_share_doc_dotnet(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
+            engine = Path(folder) / "Cellar/dotnet/10.0/libexec"
+            license_dir = engine.parent / "share/doc/dotnet"
+            expected = touch(license_dir / "LICENSE.txt")
+            actual = runpy.run_path(str(ROOT / "scripts/setup-import-tool.py"))["dotnet_license"](
+                engine, "LICENSE.txt", macos=True, windows=False
+            )
+            self.assertEqual(actual, expected)
+
 
 if __name__ == '__main__':
     unittest.main()
