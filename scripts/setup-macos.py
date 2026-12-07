@@ -28,6 +28,7 @@ BREW_PACKAGES = (
     "dotnet",
 )
 PKG_CONFIG_PACKAGES = ("sdl3", "shaderc", "libavformat", "libavcodec", "libavutil", "libswscale")
+BREW_FORMULAE = ("sdl3", "shaderc", "ffmpeg", "vulkan-loader", "molten-vk")
 
 
 def brew():
@@ -187,7 +188,7 @@ def check_dependencies():
     pkg_path = [prefix / "lib/pkgconfig", prefix / "share/pkgconfig"]
     pkg_path.extend(
         prefix / "opt" / name / "lib/pkgconfig"
-        for name in PKG_CONFIG_PACKAGES
+        for name in BREW_FORMULAE
         if (prefix / "opt" / name / "lib/pkgconfig").is_dir()
     )
     if env.get("PKG_CONFIG_PATH"):

@@ -10,7 +10,7 @@ from package_guard import audit_archive
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "upstream/manifests/smm2recomp.json"
-SOURCE_EXTENSIONS = {".c", ".cpp", ".h", ".hpp", ".inc", ".glsl", ".json", ".mk", ".ps1", ".py", ".txt", ".cs"}
+SOURCE_EXTENSIONS = {".c", ".cpp", ".h", ".hpp", ".inc", ".glsl", ".json", ".mk", ".ps1", ".py", ".sh", ".txt", ".cs"}
 PROVIDER_SOURCES = ("tools/build_fg_provider.py", "tools/gen_fg_blobs.py", "tools/build_upscaler_provider.py",
                     "tools/gen_upscaler_blobs.py", "tools/fetch_vendor_sdk.py", "tools/build_fsr4_provider.py",
                     "tools/fg-linux", "tools/fg-linux-upscaler", "tools/fsr4-linux")

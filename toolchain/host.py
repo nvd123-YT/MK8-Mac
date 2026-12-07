@@ -19,6 +19,7 @@ LINUX_SDK = TOOLS/'linux-sdk'
 MACOS_SDK = TOOLS/'macos-sdk'
 LINUX_PACKAGES = ['sdl3', 'vulkan', 'shaderc', 'libavformat', 'libavcodec', 'libavutil', 'libswscale']
 MACOS_PACKAGES = ['sdl3', 'shaderc', 'libavformat', 'libavcodec', 'libavutil', 'libswscale']
+MACOS_FORMULAE = ['sdl3', 'shaderc', 'ffmpeg', 'vulkan-loader', 'molten-vk']
 
 
 def linux_pkg_config(*options):
@@ -52,7 +53,7 @@ def macos_pkg_config(*options):
     env = dict(os.environ)
     prefix = macos_prefix()
     paths = [prefix / "lib/pkgconfig", prefix / "share/pkgconfig"]
-    for name in MACOS_PACKAGES:
+    for name in MACOS_FORMULAE:
         formula = prefix / "opt" / name / "lib/pkgconfig"
         if formula.is_dir():
             paths.append(formula)
@@ -71,7 +72,8 @@ def macos_libraries():
         "CoreMedia", "CoreServices",
     ]
     prefix = macos_prefix()
-    return ["-L" + str(prefix / "lib"), "-Wl,-rpath," + str(prefix / "lib"),
+    return ["-L" + str(MACOS_SDK / "lib"), "-Wl,-rpath," + str(MACOS_SDK / "lib"),
+            "-L" + str(prefix / "lib"), "-Wl,-rpath," + str(prefix / "lib"),
             *macos_pkg_config("--libs"), "-lvulkan",
             *sum((["-framework", name] for name in frameworks), [])]
 
