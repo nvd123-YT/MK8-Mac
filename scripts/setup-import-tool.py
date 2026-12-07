@@ -20,6 +20,12 @@ LIBHAC_SHA256 = "bbbdba4ed64bd117e3f2631d0e33ebf9b6d6ae518d4a800a180768ce1a76a5a
 LIBHAC_URL = "https://api.nuget.org/v3-flatcontainer/libhac/0.18.0/libhac.0.18.0.nupkg"
 
 
+def dotnet_engine(dotnet):
+    """Return the actual .NET installation root, not Homebrew's `bin/dotnet` shim folder."""
+    configured = os.environ.get("DOTNET_ROOT")
+    return Path(configured).expanduser().resolve() if configured else Path(dotnet).resolve().parent
+
+
 def main():
     dll = DEST / "mk8-import.dll"
     receipt = DEST / "build-sha256.txt"
@@ -32,7 +38,7 @@ def main():
     dotnet = shutil.which("dotnet")
     if not dotnet or (WINDOWS and not pwsh):
         raise ValueError("A .NET 10 SDK/runtime is required (PowerShell 7 on Windows).")
-    engine = Path(os.environ.get("DOTNET_ROOT") or Path(dotnet).resolve().parent).expanduser().resolve()
+    engine = dotnet_engine(dotnet)
     if not (engine / "shared/Microsoft.NETCore.App").is_dir():
         raise ValueError(f"The .NET runtime root is missing or incomplete: {engine}")
     if not (engine / DOTNET).is_file():
