@@ -8,6 +8,10 @@ on:
     # `edited` also lets an already-published release be retriggered after workflow fixes.
     types: [published, edited]
   workflow_dispatch:
+  # One-shot package retry for the existing v1.0 release.
+  push:
+    branches: [v1.0]
+    paths: [.release-trigger-v1.0]
 
 concurrency:
   group: release-${{ github.ref }}
