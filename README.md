@@ -10,9 +10,9 @@
 
 **English** · [Português (Brasil)](README.pt-BR.md)
 
-![Release](https://img.shields.io/badge/Release-0.7.0-ef795d)
+![Release](https://img.shields.io/badge/Release-0.7.2-ef795d)
 ![Status](https://img.shields.io/badge/Status-Public_test-e6a23c)
-![Platforms](https://img.shields.io/badge/Windows_x64-Linux_amd64_%28experimental%29-0078D6)
+![Platforms](https://img.shields.io/badge/Windows_x64-Linux_amd64-macOS_arm64_%28experimental%29-0078D6)
 ![Graphics](https://img.shields.io/badge/Graphics-Vulkan-AC162C)
 [![License](https://img.shields.io/badge/License-GPL--3.0--or--later-blue)](LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/Ge6uuhhd7s)
@@ -21,14 +21,14 @@
 
 </div>
 
-MK8-online is an experimental static recompilation of **Mario Kart 8 Deluxe 4.0.1** for Windows x64 and Linux amd64. The game's AArch64 executable is translated to C and compiled on your PC. A Vulkan runtime supplies graphics, audio, input and system services. A Rust/Tauri launcher handles preparation, builds, updates, Miis and online play.
+MK8-online is an experimental static recompilation of **Mario Kart 8 Deluxe 4.0.1** for Windows x64, Linux amd64 and Apple Silicon macOS (experimental). The game's AArch64 executable is translated to C and compiled on your PC. A Vulkan runtime supplies graphics, audio, input and system services. A Rust/Tauri launcher handles preparation, builds, updates, Miis and online play.
 
 > [!IMPORTANT]
 > Bring your own game files and console keys. This repository and its releases contain no ROMs, game assets, keys, saves or recompiled game code. The game is compiled locally from your own files.
 
 ## Features
 
-- **Native build:** the game runs as a native Windows or Linux executable, with no emulator.
+- **Native build:** the game runs as a native Windows, Linux or Apple Silicon macOS executable, with no emulator.
 - **Guided launcher:** installation, game build, updates, uninstall and diagnostic reports, in English, Brazilian Portuguese and Spanish.
 - **Mii creator:** your Mii appears in game portraits, suits, the driver and the minimap.
 - **Online play:** native matchmaking through [Nextendo](https://nextendo.network/) shows your account's country flag in the race roster. With the updated runtime, Nextendo sign-in survives a launcher restart on Windows and [Linux with a desktop keyring](docs/en/LINUX.md#nextendo-sign-in). Steam rooms support friend invites.
@@ -48,21 +48,22 @@ The native **Online → Friends** menu can read the signed-in Nextendo friend li
 | --- | --- |
 | Windows x64 | [Installer](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.0/MK8-online-0.7.0-setup.exe) · [Portable ZIP](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.0/MK8-online-0.7.0-windows-x64-portable.zip) |
 | Linux amd64 (experimental) | [AppImage](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.0/MK8-online-0.7.0-linux-x86_64.AppImage) · [tar.gz](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.0/MK8-online-0.7.0-linux-x86_64.tar.gz) · [Linux guide](docs/en/LINUX.md) |
+| macOS Apple Silicon (experimental) | [DMG](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.2/MK8-online-0.7.2-macos-arm64.dmg) |
 
-[Public release 0.7.0](https://github.com/Vnnc1/MK8-online/releases/tag/v0.7.0) · [0.7.0 release notes](docs/releases/0.7.0.md) · [All releases](https://github.com/Vnnc1/MK8-online/releases)
+[Release 0.7.2](https://github.com/Vnnc1/MK8-online/releases/tag/v0.7.2) · [0.7.2 release notes](docs/releases/0.7.2.md) · [All releases](https://github.com/Vnnc1/MK8-online/releases)
 
 To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](docs/en/LINUX.md#steam-deck-ubuntu-via-distrobox).
 
 ## Requirements
 
-- Windows x64 with WebView2, or Linux amd64 ([details](docs/en/LINUX.md))
-- A GPU and driver with **Vulkan 1.3** or newer
+- Windows x64 with WebView2, Linux amd64 ([details](docs/en/LINUX.md)), or Apple Silicon macOS 14+ (experimental)
+- A GPU and driver with **Vulkan 1.3** or newer; macOS 26 with LunarG KosmicKrisp is preferred, with Homebrew MoltenVK as a fallback
 - Your own base game, **4.0.1 update** and `prod.keys`
 - About **28 GiB** of free disk space (SSD recommended) and an internet connection for the first setup
 
 ## Quick start
 
-The launcher saves your package and key paths automatically in **Game files**.
+On Apple Silicon, open the DMG, drag **MK8-online.app** into Applications, then open it. The first Tools setup requires Homebrew; macOS 26 with the LunarG Vulkan SDK and KosmicKrisp is preferred, while Homebrew MoltenVK is the fallback.\n\nThe launcher saves your package and key paths automatically in **Game files**.
 
 1. Run the installer and choose the application and data folders. No administrator rights are needed.
 2. In **Install → Game files**, choose **Game packages** to extract your base game and 4.0.1 update with your console keys, or **Already extracted folder** to use a folder the launcher checks for the executable, assets and 4.0.1 metadata.
