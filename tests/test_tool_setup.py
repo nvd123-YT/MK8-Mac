@@ -133,7 +133,16 @@ class DllCacheTests(unittest.TestCase):
 class DotnetRuntimeLayoutTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.dotnet_engine = runpy.run_path(str(ROOT / "scripts/setup-import-tool.py"))["dotnet_engine"]
+        cls.dotnet_module = runpy.run_path(str(ROOT / "scripts/setup-import-tool.py"))
+        cls.dotnet_engine = cls.dotnet_module["dotnet_engine"]
+        cls.macos_setup = runpy.run_path(str(ROOT / "scripts/setup-macos.py"))
+
+    def test_macos_uses_the_versioned_dotnet_10_formula(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
+            self.assertEqual(
+                self.macos_setup["dotnet_root"](Path(folder)),
+                Path(folder) / "opt/dotnet@10/libexec"
+            )
 
     def test_homebrew_dotnet_root_is_not_the_bin_shim_directory(self):
         with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:

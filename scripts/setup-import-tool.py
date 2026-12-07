@@ -48,7 +48,8 @@ def main():
     ] and (DEST / "dotnet" / DOTNET).is_file():
         return
     pwsh = os.environ.get("MK8_IMPORT_PWSH") or shutil.which("pwsh")
-    dotnet = shutil.which("dotnet")
+    configured_root = os.environ.get("DOTNET_ROOT")
+    dotnet = str(Path(configured_root).expanduser() / DOTNET) if configured_root else shutil.which("dotnet")
     if not dotnet or (WINDOWS and not pwsh):
         raise ValueError("A .NET 10 SDK/runtime is required (PowerShell 7 on Windows).")
     engine = dotnet_engine(dotnet)

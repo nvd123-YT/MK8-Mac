@@ -25,7 +25,7 @@ BREW_PACKAGES = (
     "pkgconf",
     "zstd",
     "python@3.12",
-    "dotnet",
+    "dotnet@10",
 )
 PKG_CONFIG_PACKAGES = ("sdl3", "shaderc", "libavformat", "libavcodec", "libavutil", "libswscale")
 BREW_FORMULAE = ("sdl3", "shaderc", "ffmpeg", "vulkan-loader", "molten-vk")
@@ -45,8 +45,8 @@ def brew_prefix():
 
 
 def dotnet_root(prefix=None):
-    """Homebrew's command shim is in bin; the SDK/runtime live under opt/dotnet/libexec."""
-    return (prefix or brew_prefix()) / "opt/dotnet/libexec"
+    """Use the pinned .NET 10 Homebrew keg, not the unversioned .NET 11 formula."""
+    return (prefix or brew_prefix()) / "opt/dotnet@10/libexec"
 
 
 def python312():
@@ -207,14 +207,14 @@ def check_dependencies():
     if not (prefix / "opt/python@3.12/bin/python3.12").is_file():
         python312()
     engine = dotnet_root(prefix)
-    if not (engine / "dotnet").is_file():
-        raise ValueError(f"Homebrew .NET host executable was not found: {engine / 'dotnet'}")
+    dotnet = engine / "dotnet"
+    if not dotnet.is_file():
+        raise ValueError(f"Homebrew .NET 10 host executable was not found: {dotnet}")
     if not (engine / "host/fxr").is_dir() or not (engine / "shared/Microsoft.NETCore.App").is_dir():
-        raise ValueError(f"Homebrew .NET runtime files were not found under {engine}.")
+        raise ValueError(f"Homebrew .NET 10 runtime files were not found under {engine}.")
     os.environ["DOTNET_ROOT"] = str(engine)
-    dotnet = shutil.which("dotnet") or str(engine / "dotnet")
     runtimes = subprocess.check_output(
-        [dotnet, "--list-runtimes"], text=True, stderr=subprocess.STDOUT, env=os.environ.copy()
+        [str(dotnet), "--list-runtimes"], text=True, stderr=subprocess.STDOUT, env=os.environ.copy()
     )
     if "Microsoft.NETCore.App 10.0." not in runtimes:
         raise ValueError(".NET 10 arm64 runtime is required. Install the Homebrew dotnet formula.")
@@ -229,7 +229,7 @@ def setup():
     prefix = brew_prefix()
     engine = dotnet_root(prefix)
     if not (engine / "dotnet").is_file():
-        raise ValueError(f"Homebrew .NET host executable was not found: {engine / 'dotnet'}")
+        raise ValueError(f"Homebrew .NET 10 host executable was not found: {engine / 'dotnet'}")
     env = dict(os.environ, MK8_NATIVE_TOOLS=str(TOOLS), DOTNET_ROOT=str(engine))
     python_env = TOOLS / "python-env"
     del python_env  # The project's shared venv lives under local/python.
