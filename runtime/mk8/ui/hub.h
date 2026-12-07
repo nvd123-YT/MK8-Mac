@@ -172,7 +172,7 @@ static void mk8_hub_draw(float scale) {
     ImGui::PushTextWrapPos(0);
     ImGui::TextColored(connected ? online : muted,"%s",play_text(PLAY_SESSION));
     ImGui::PopTextWrapPos();
-    ImGui::TextWrapped("%s",session.signed_in ? session.username : tr("Your racer", "Seu piloto", "Tu piloto"));
+    ImGui::TextWrapped("%s",session.signed_in ? session.username : tr("Your racer", "Tu piloto"));
     ImGui::PushTextWrapPos(0);
         const char *version=play_text(PLAY_VERSION), *number=strrchr(version,' ');
         if (number && ImGui::CalcTextSize(version).x>ImGui::GetContentRegionAvail().x)
@@ -204,7 +204,7 @@ static void mk8_hub_draw(float scale) {
             open_home_page(MENU_NEXTENDO); nextendo_from_play=true;
         }
         ImGui::Spacing(); ImGui::Separator();
-        ImGui::TextColored(muted,"%s",tr("This session", "Nesta sessão", "Esta sesión"));
+        ImGui::TextColored(muted,"%s",tr("This session", "Esta sesión"));
         ImGui::Text("%s: %s",mk8_menu_label(language,mk8_play_account_label),play_text(PLAY_ACCOUNT));
         ImGui::Text("%s: %s",mk8_menu_label(language,mk8_play_content_label),play_text(PLAY_CONTENT));
         mk8_draw_launcher_actions(language);
@@ -225,7 +225,7 @@ static void mk8_hub_draw(float scale) {
         if (page == MENU_NEXTENDO && connected) {
             if (!social_state.listings_ok) ImGui::TextWrapped("%s",social_state.listings_error);
             else {
-                ImGui::Text(tr("%d players online   |   %d rooms", "%d jogadores online   |   %d salas", "%d jugadores en línea   |   %d salas"),social_state.online_players,social_state.lobby_count);
+                ImGui::Text(tr("%d players online   |   %d rooms", "%d jugadores en línea   |   %d salas"),social_state.online_players,social_state.lobby_count);
                 if (!social_state.lobby_count) ImGui::TextUnformatted(mk8_menu_label(language,mk8_nx_empty));
                 static Mk8Lobby selected_room;
                 bool details=false;
@@ -255,9 +255,9 @@ static void mk8_hub_draw(float scale) {
                 if (details) ImGui::OpenPopup(room_title);
                 if (ImGui::BeginPopupModal(room_title,nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
                     ImGui::TextUnformatted(selected_room.mode);
-                    ImGui::Text(tr("%d / %d players", "%d / %d jogadores", "%d / %d jugadores"),selected_room.count,selected_room.capacity);
+                    ImGui::Text(tr("%d / %d players", "%d / %d jugadores"),selected_room.count,selected_room.capacity);
                     ImGui::TextUnformatted(mk8_menu_label(language,mk8_nx_online_play));
-                    if (ImGui::Button(tr("Close", "Fechar", "Cerrar")) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight,false) || ImGui::IsKeyPressed(ImGuiKey_Escape,false)) ImGui::CloseCurrentPopup();
+                    if (ImGui::Button(tr("Close", "Cerrar")) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight,false) || ImGui::IsKeyPressed(ImGuiKey_Escape,false)) ImGui::CloseCurrentPopup();
                     ImGui::EndPopup();
                 }
             }
@@ -266,24 +266,24 @@ static void mk8_hub_draw(float scale) {
             else if (!social_state.in_lobby) ImGui::TextUnformatted(mk8_menu_label(language,mk8_nx_no_current_room));
             else {
                 ImGui::TextColored(accent,"%s",mk8_menu_label(language,mk8_nx_current_room));
-                ImGui::Text(tr("Room %s", "Sala %s", "Sala %s"),social_state.lobby_id);
+                ImGui::Text(tr("Room %s", "Sala %s"),social_state.lobby_id);
                 ImGui::Text("%s",social_state.lobby_mode);
-                ImGui::Text(tr("Players: %d / %d", "Jogadores: %d / %d", "Jugadores: %d / %d"),social_state.players,social_state.capacity);
+                ImGui::Text(tr("Players: %d / %d", "Jugadores: %d / %d"),social_state.players,social_state.capacity);
                 ImGui::PushStyleColor(ImGuiCol_PlotHistogram,accent);
                 ImGui::ProgressBar((float)social_state.players/social_state.capacity,ImVec2(360*scale,8*scale),"");
                 ImGui::PopStyleColor();
             }
             ImGui::Spacing(); ImGui::Separator();
-            ImGui::TextWrapped("%s",tr("Nextendo is connected. Return to the game and select Online Play to find a race. You can browse rooms and check your account here.", "Nextendo conectado: volte ao jogo e escolha Online Play para encontrar uma corrida. Este painel permite consultar as salas e sua conta.", "Nextendo está conectado. Vuelve al juego y selecciona Juego en línea para buscar una carrera. Aquí puedes consultar las salas y tu cuenta."));
+            ImGui::TextWrapped("%s",tr("Nextendo is connected. Return to the game and select Online Play to find a race. You can browse rooms and check your account here.", "Nextendo está conectado. Vuelve al juego y selecciona Juego en línea para buscar una carrera. Aquí puedes consultar las salas y tu cuenta."));
         } else if (page == MENU_SOCIAL && connected) {
             if (!social_state.friends_ok) ImGui::TextWrapped("%s",social_state.friends_error);
             else {
-                ImGui::Text(tr("%d friends   |   %d incoming requests   |   %d sent", "%d amigos   |   %d pedidos recebidos   |   %d enviados", "%d amigos   |   %d solicitudes recibidas   |   %d enviadas"),social_state.count,social_state.requests,social_state.sent);
+                ImGui::Text(tr("%d friends   |   %d incoming requests   |   %d sent", "%d amigos   |   %d solicitudes recibidas   |   %d enviadas"),social_state.count,social_state.requests,social_state.sent);
                 if (!social_state.count) ImGui::TextUnformatted(mk8_menu_label(language,mk8_nx_friends_empty));
                 if (reset_friend_scroll) { ImGui::SetNextWindowScroll(ImVec2(0,0)); reset_friend_scroll=false; }
                 if (ImGui::BeginTable("friends",2,ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY,ImVec2(0,300*scale))) {
-                    ImGui::TableSetupColumn(tr("Racer", "Piloto", "Piloto"),ImGuiTableColumnFlags_WidthStretch);
-                    ImGui::TableSetupColumn(tr("Presence", "Presença", "Presencia"),ImGuiTableColumnFlags_WidthFixed,260*scale);
+                    ImGui::TableSetupColumn(tr("Racer", "Piloto"),ImGuiTableColumnFlags_WidthStretch);
+                    ImGui::TableSetupColumn(tr("Presence", "Presencia"),ImGuiTableColumnFlags_WidthFixed,260*scale);
                     ImGui::TableHeadersRow();
                     for (int i=0;i<social_state.count;++i) {
                         const Mk8Friend &f=social_state.friends[i];
@@ -295,7 +295,7 @@ static void mk8_hub_draw(float scale) {
                     }
                     ImGui::EndTable();
                 }
-                ImGui::TextWrapped("%s",tr("Race invites and joining a friend's game are currently unavailable in MK8.", "Convites de corrida e entrada na partida de um amigo ainda não estão integrados ao MK8.", "Las invitaciones a carreras y la opción de unirte a la partida de un amigo todavía no están disponibles en MK8."));
+                ImGui::TextWrapped("%s",tr("Race invites and joining a friend's game are currently unavailable in MK8.", "Las invitaciones a carreras y la opción de unirte a la partida de un amigo todavía no están disponibles en MK8."));
             }
         }
         ImGui::Spacing();
@@ -323,7 +323,7 @@ static void mk8_hub_draw(float scale) {
             ImGui::PopID();
         }
         ImGui::Separator();
-        ImGui::TextColored(muted,"%s",tr("Settings are saved when you close the menu.", "Ajustes reais · salvos ao fechar o painel", "Los ajustes se guardan al cerrar el menú."));
+        ImGui::TextColored(muted,"%s",tr("Settings are saved when you close the menu.", "Los ajustes se guardan al cerrar el menú."));
         if (settings_page == MENU_QUICK) {
             for (const auto &row : mk8_menu_quick) {
                 const Mk8MenuOption *o=mk8_menu_option(row.id);
@@ -336,19 +336,19 @@ static void mk8_hub_draw(float scale) {
                 } else if (ImGui::Checkbox(label,o->toggle) && row.id==MK8_MENU_FULLSCREEN)
                     g_want_fullscreen_apply=true;
             }
-            ImGui::TextWrapped("%s",tr("Open Video, Audio or Controls for more settings.", "Vídeo, áudio e controle preservam os ajustes completos do menu atual.", "Abre Vídeo, Audio o Controles para ver más ajustes."));
+            ImGui::TextWrapped("%s",tr("Open Video, Audio or Controls for more settings.", "Abre Vídeo, Audio o Controles para ver más ajustes."));
         } else if (settings_page == MENU_VIDEO) tab_display();
         else if (settings_page == MENU_AUDIO) tab_audio();
         else if (settings_page == MENU_CONTROLS) tab_about();
         else if (settings_page == MENU_MODS) tab_mods();
         else if (online_rows_available()) tab_online();
-        else ImGui::TextWrapped("%s",tr("Choose Play on Nextendo in the launcher, then sign in through your browser.", "No launcher, selecione Jogar no Nextendo e faça login pelo navegador.", "Selecciona Jugar en Nextendo en el lanzador e inicia sesión en el navegador."));
+        else ImGui::TextWrapped("%s",tr("Choose Play on Nextendo in the launcher, then sign in through your browser.", "Selecciona Jugar en Nextendo en el lanzador e inicia sesión en el navegador."));
     }
     ImGui::PopStyleVar();
     ImGui::EndChild();
     ImGui::Separator();
     ImGui::PushTextWrapPos(0);
-    ImGui::TextColored(muted,"%s",tr("LB / RB or Q / E: switch tabs     A: select     B / Esc: back to game", "LB / RB ou Q / E: abas     A: selecionar     B / Esc: voltar ao jogo", "LB / RB o Q / E: cambiar pestaña     A: seleccionar     B / Esc: volver al juego"));
+    ImGui::TextColored(muted,"%s",tr("LB / RB or Q / E: switch tabs     A: select     B / Esc: back to game", "LB / RB o Q / E: cambiar pestaña     A: seleccionar     B / Esc: volver al juego"));
     ImGui::PopTextWrapPos();
     const bool back_used = mods_page_used_back() ||
         (page==MENU_EXIT && mk8_quit_consumed_back);
