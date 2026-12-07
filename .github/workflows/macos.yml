@@ -1,0 +1,53 @@
+name: macOS Apple Silicon packages
+
+on:
+  workflow_call:
+    inputs:
+      docs_only:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: ${{ !inputs.docs_only }}
+    runs-on: macos-26
+    env:
+      MK8_UPDATE_REPO: ${{ github.repository }}
+      MK8_RELAY_URL: ${{ vars.MK8_RELAY_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+      - name: Rust formatting, lint and tests
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --workspace --locked
+      - name: Fetch pinned source and prepare Apple Silicon dependencies
+        run: |
+          python scripts/fetch-upstream.py
+          python scripts/setup-macos.py
+      - name: Python pipeline and package regressions
+        run: |
+          local/python/bin/python -m unittest tests.test_pipeline tests.test_import_mk8 \
+            tests.test_dlc tests.test_import_mod tests.test_package_payload tests.test_package_guard
+          local/python/bin/python -m unittest tests.test_linux_arch
+      - name: Build Apple Silicon app and DMG
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
+          python scripts/release-macos.py --tag "v$version"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-packages
+          path: |
+            target/dist/*-macos-arm64.dmg
+            target/dist/*-macos-arm64.dmg.sha256
+          if-no-files-found: error

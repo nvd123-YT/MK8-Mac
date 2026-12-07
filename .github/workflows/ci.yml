@@ -105,3 +105,10 @@ jobs:
     uses: ./.github/workflows/linux.yml
     with:
       docs_only: ${{ needs.changes.outputs.docs_only == 'true' }}
+
+  macos:
+    needs: changes
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/macos.yml
+    with:
+      docs_only: ${{ needs.changes.outputs.docs_only == 'true' }}

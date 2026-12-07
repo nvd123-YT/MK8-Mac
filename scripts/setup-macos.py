@@ -172,10 +172,13 @@ def configure_sdk():
 def check_dependencies():
     if sys.platform != "darwin" or platform.machine().lower() not in ("arm64", "aarch64"):
         raise ValueError("This target is native Apple Silicon only; build it on an arm64 macOS machine.")
+    prefix = brew_prefix()
+    os.environ["PATH"] = os.pathsep.join(
+        (str(prefix / "bin"), str(prefix / "sbin"), os.environ.get("PATH", ""))
+    )
     for command in ("clang", "clang++", "pkg-config", "curl", "tar", "zstd"):
         if not shutil.which(command):
             raise ValueError(f"Required command is missing: {command}")
-    prefix = brew_prefix()
     if not (SDK / "include/vk_mem_alloc.h").is_file():
         raise ValueError("Vulkan Memory Allocator header is missing; run Tools again.")
     if not (SDK / "lib/libvulkan.dylib").is_file() or not (SDK / "lib/libSDL3.dylib").is_file():
