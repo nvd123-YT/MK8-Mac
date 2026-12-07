@@ -6,9 +6,9 @@
   install.classList.add('installation-wizard');
   const root = document.createElement('div'); root.id = 'install-flow';
   i18n.html(root, `<div class="flow-shell">
-    <nav class="flow-steps" aria-label="Etapas da instalação">${pages.map((label, i) => `<button type="button" id="flow-step-${i}" data-flow-step="${i}" aria-controls="flow-panel-${i}"><b aria-hidden="true"></b><span>${label}<small></small></span></button>`).join('')}</nav>
+    <nav class="flow-steps" aria-label="Installation steps">${pages.map((label, i) => `<button type="button" id="flow-step-${i}" data-flow-step="${i}" aria-controls="flow-panel-${i}"><b aria-hidden="true"></b><span>${label}<small></small></span></button>`).join('')}</nav>
     <div class="flow-window"><div class="flow-track">${pages.map((label, i) => `<section class="flow-page" id="flow-panel-${i}" aria-labelledby="flow-heading-${i}"><header class="flow-page-head"><h2 tabindex="-1" id="flow-heading-${i}">${label}</h2></header></section>`).join('')}</div></div>
-    <footer class="flow-footer"><button type="button" class="ghost" id="flow-back">← Voltar</button><p id="flow-guidance" role="status"></p><button type="button" class="primary" id="flow-next">Preparar jogo</button></footer>
+    <footer class="flow-footer"><button type="button" class="ghost" id="flow-back">← Back</button><p id="flow-guidance" role="status"></p><button type="button" class="primary" id="flow-next">Prepare game</button></footer>
   </div>`);
   install.append(root);
   get('flow-panel-0').append(get('step-files'));

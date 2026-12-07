@@ -6,16 +6,16 @@
   root.id = 'install-flow';
   root.innerHTML = `
     <div class="flow-lab">
-      <div><span class="flow-demo-badge">Simulação do fluxo</span><p>Experimente as etapas com arquivos de exemplo. Nada será instalado ou recompilado.</p></div>
-      <label>Cenário<select id="flow-scenario"><option value="new">Nova instalação</option><option value="reuse">Ferramentas já instaladas</option><option value="rebuild">Jogo pronto / recompilar</option><option value="update">Atualização disponível</option></select></label>
+      <div><span class="flow-demo-badge">Yesulação do fluxo</span><p>Experimente as etapas com arquivos de exemplo. Nada será instalado ou recompilado.</p></div>
+      <label>Cenário<select id="flow-scenario"><option value="new">Nova instalação</option><option value="reuse">Tools já instaladas</option><option value="rebuild">Jogo pronto / recompilar</option><option value="update">Update available</option></select></label>
       <button id="flow-reset" class="ghost">Reiniciar prévia</button>
     </div>
     <div class="flow-shell">
-      <nav class="flow-steps" aria-label="Etapas da instalação">
-        <button id="flow-step-0" data-flow-step="0"><b>1</b><span>Ferramentas<small></small></span><i aria-hidden="true"></i></button>
-        <button id="flow-step-1" data-flow-step="1"><b>2</b><span>Arquivos do jogo<small></small></span><i aria-hidden="true"></i></button>
-        <button id="flow-step-2" data-flow-step="2"><b>3</b><span>Build do jogo<small></small></span><i aria-hidden="true"></i></button>
-        <button id="flow-step-3" data-flow-step="3"><b>4</b><span>Conteúdo adicional<small></small></span><i aria-hidden="true"></i></button>
+      <nav class="flow-steps" aria-label="Installation steps">
+        <button id="flow-step-0" data-flow-step="0"><b>1</b><span>Tools<small></small></span><i aria-hidden="true"></i></button>
+        <button id="flow-step-1" data-flow-step="1"><b>2</b><span>Game files<small></small></span><i aria-hidden="true"></i></button>
+        <button id="flow-step-2" data-flow-step="2"><b>3</b><span>Build the game<small></small></span><i aria-hidden="true"></i></button>
+        <button id="flow-step-3" data-flow-step="3"><b>4</b><span>Additional content<small></small></span><i aria-hidden="true"></i></button>
       </nav>
       <div class="flow-window"><div class="flow-track">
         <section id="flow-panel-0" class="flow-page" aria-labelledby="flow-heading-0"></section>
@@ -25,7 +25,7 @@
       </div></div>
       <div class="flow-footer"><button id="flow-back" class="ghost">← Anterior</button><p id="flow-guidance" role="status"></p><button id="flow-next" class="primary">Continuar →</button></div>
     </div>
-    <div class="flow-debug-actions"><span id="flow-position" aria-live="polite"></span><button id="flow-fail" class="link" disabled>Simular falha na operação</button></div>`;
+    <div class="flow-debug-actions"><span id="flow-position" aria-live="polite"></span><button id="flow-fail" class="link" disabled>Yesular falha na operação</button></div>`;
   install.append(root);
   const byId = id => document.getElementById(id);
   let state, timer = null, gesture = null;
@@ -61,12 +61,12 @@
             return `<div><span class="flow-tool-mark ${done ? 'ready' : ''}" aria-hidden="true">${done ? '✓' : '·'}</span><span><strong>${title}</strong><small>${description}</small></span><em>${done ? 'Verificado' : running ? 'Verificando' : 'Pending'}</em></div>`;
           }).join('')}
         </div>
-        ${ready ? message('success', state.reused ? 'Ferramentas existentes verificadas e reaproveitadas.' : 'Ferramentas instaladas e verificadas. Podemos continuar.') : ''}
+        ${ready ? message('success', state.reused ? 'Tools existentes verificadas e reaproveitadas.' : 'Tools instaladas e verificadas. Podemos continuar.') : ''}
         ${state.tools === 'failed' ? message('failure', 'A verificação não terminou. Tente novamente; os arquivos já obtidos serão reaproveitados.') : ''}
-        ${running ? meter(state.toolsPercent, state.reused ? 'Verificando instalação existente' : 'Preparando as ferramentas') : ''}
-        <div class="row">${!ready ? button('flow-tools-start', running ? 'Preparando…' : state.tools === 'failed' ? 'Tentar novamente' : state.reused ? 'Verificar e reutilizar' : 'Instalar ferramentas', running, 'primary') : ''}
-        ${running ? button('flow-tools-cancel', 'Cancelar') : ''}${button('flow-tools-log', state.toolLog ? 'Ocultar log' : 'Ver log')}</div>
-        ${state.toolLog ? `<pre class="flow-log">[SIMULAÇÃO] ${ready ? 'Ambiente verificado.' : running ? 'Conferindo downloads e dependências…' : 'Aguardando preparação.'}\nNenhum arquivo foi baixado ou executado nesta prévia.</pre>` : ''}
+        ${running ? meter(state.toolsPercent, state.reused ? 'Verificando instalação existente' : 'Preparing as ferramentas') : ''}
+        <div class="row">${!ready ? button('flow-tools-start', running ? 'Preparing…' : state.tools === 'failed' ? 'Tentar novamente' : state.reused ? 'Verificar e reutilizar' : 'Instalar ferramentas', running, 'primary') : ''}
+        ${running ? button('flow-tools-cancel', 'Cancelar') : ''}${button('flow-tools-log', state.toolLog ? 'Hide log' : 'Ver log')}</div>
+        ${state.toolLog ? `<pre class="flow-log">[SIMULAÇÃO] ${ready ? 'Ambiente verificado.' : running ? 'Conferindo downloads e dependências…' : 'Waiting preparação.'}\nNenhum arquivo foi baixado ou executado nesta prévia.</pre>` : ''}
       </div><aside class="flow-aside"><span class="flow-aside-symbol" aria-hidden="true">↻</span><h3>Já instalou antes?</h3><p>Reaproveite as ferramentas disponíveis no computador. A verificação confirma o que está pronto e prepara apenas o que falta.</p>
         <label class="flow-check"><input id="flow-reuse" type="checkbox" ${state.reused ? 'checked' : ''} ${running || ready ? 'disabled' : ''}>Usar instalação existente (exemplo)</label>
         <p class="hint">A próxima etapa fica bloqueada até a verificação terminar.</p></aside></div>`;
@@ -76,7 +76,7 @@
     const locked = operating();
     const rows = [
       ['base', 'Base game', 'Arquivo .nsp ou .nsz', 'Mario Kart 8 Deluxe.nsp'],
-      ['update', '4.0.1 update', 'Versão necessária para esta build', 'Atualização 4.0.1.nsp'],
+      ['update', '4.0.1 update', 'Versão necessária para esta build', '4.0.1 update.nsp'],
       ['dlc', 'Optional DLC', 'Booster Course Pass — pode adicionar depois', 'Booster Course Pass.nsp'],
       ['keys', 'prod.keys', 'Chaves do seu próprio console', state.automaticKeys ? 'Detectado ao lado do jogo base' : 'prod.keys'],
     ];
@@ -88,8 +88,8 @@
         ${button(`flow-pick-${key}`, state.files[key] ? 'Remover' : 'Selecionar exemplo', locked || state.folder)}
       </div>`).join('')}</div>
       <div class="flow-file-bottom"><label class="flow-check"><input id="flow-auto-keys" type="checkbox" ${state.automaticKeys ? 'checked' : ''} ${locked || state.folder ? 'disabled' : ''}>Localizar prod.keys automaticamente</label>
-      ${button('flow-folder', state.folder ? 'Voltar aos arquivos NSP / NSZ' : 'Usar pasta já extraída (exemplo)', locked)}</div>
-      ${state.folder ? message('success', 'Pasta extraída 4.0.1 verificada. O jogo está pronto para a build.') : filesReady() ? message('success', 'Jogo base, atualização e chaves disponíveis. A DLC não é obrigatória.') : message('neutral', 'A build será liberada quando o jogo base, a atualização e prod.keys estiverem disponíveis.')}
+      ${button('flow-folder', state.folder ? 'Back aos arquivos NSP / NSZ' : 'Usar pasta já extraída (exemplo)', locked)}</div>
+      ${state.folder ? message('success', 'Pasta extraída 4.0.1 verificada. O jogo está pronto para a build.') : filesReady() ? message('success', 'Base game, atualização e chaves disponíveis. A DLC não é obrigatória.') : message('neutral', 'A build será liberada quando o jogo base, a atualização e prod.keys estiverem disponíveis.')}
       <p class="hint">A DLC selecionada aqui será importada após a build. Deixar vazio mantém uma DLC já instalada.</p>`;
   }
 
@@ -107,15 +107,15 @@
     const title = state.stale ? 'Atualize sua build' : state.hasBuild ? 'Seu jogo, pronto para a próxima corrida' : 'Agora, prepare o jogo para este PC';
     return heading(2, title, state.hasBuild ? 'A recompilação reaproveita o que já está pronto e aplica as mudanças do launcher.' : 'A primeira preparação leva mais tempo. Nas próximas, o que já foi feito é reaproveitado.') + `
       <div class="flow-build-layout"><div>
-        <div class="flow-build-summary"><span>Ferramentas<strong>${state.reused ? 'Reaproveitadas' : 'Verificadas'}</strong></span><span>Jogo<strong>MK8 · 4.0.1</strong></span><span>DLC opcional<strong>${state.files.dlc ? 'Selecionada' : state.dlc.installed ? 'Mantida' : 'Não selecionada'}</strong></span></div>
+        <div class="flow-build-summary"><span>Tools<strong>${state.reused ? 'Reaproveitadas' : 'Verificadas'}</strong></span><span>Game<strong>MK8 · 4.0.1</strong></span><span>Optional DLC<strong>${state.files.dlc ? 'Selecionada' : state.dlc.installed ? 'Mantida' : 'No selecionada'}</strong></span></div>
         ${state.stale && !running ? message('neutral', 'Há mudanças do launcher para aplicar ao jogo. Recompile para atualizar.') : ''}
         ${ready ? message('success', 'Build concluída. Você já pode seguir para o conteúdo adicional.') : ''}
         ${running ? meter(state.buildPercent, buildPhase()) : ''}
         ${state.build === 'failed' ? message('failure', 'A build foi interrompida por uma falha simulada. Os arquivos preparados foram mantidos. Tente novamente para retomar.') : ''}
         ${state.build === 'cancelled' ? message('neutral', 'Build cancelada. Seus arquivos permanecem guardados para a próxima tentativa.') : ''}
-        <div class="row">${running ? button('flow-build-cancel', 'Cancelar build') : button('flow-build-start', ['failed', 'cancelled'].includes(state.build) ? 'Retomar build' : state.stale ? 'Atualizar a build' : state.hasBuild ? 'Recompilar jogo' : 'Iniciar build', false, 'primary')}
-        ${button('flow-build-log', state.buildLog ? 'Ocultar log' : 'Ver log')}</div>
-        ${state.buildLog ? `<pre class="flow-log">[SIMULAÇÃO] ${running ? buildPhase() : ready ? 'Preparação concluída.' : state.build === 'failed' ? 'Falha de teste. A operação pode ser retomada.' : 'Aguardando início.'}\nProgresso: ${state.buildPercent}%\nNenhum compilador é executado pelo protótipo.</pre>` : ''}
+        <div class="row">${running ? button('flow-build-cancel', 'Cancel build') : button('flow-build-start', ['failed', 'cancelled'].includes(state.build) ? 'Retomar build' : state.stale ? 'Update build' : state.hasBuild ? 'Rebuild game' : 'Start build', false, 'primary')}
+        ${button('flow-build-log', state.buildLog ? 'Hide log' : 'Ver log')}</div>
+        ${state.buildLog ? `<pre class="flow-log">[SIMULAÇÃO] ${running ? buildPhase() : ready ? 'Preparação concluída.' : state.build === 'failed' ? 'Falha de teste. A operação pode ser retomada.' : 'Waiting início.'}\nProgresso: ${state.buildPercent}%\nNenhum compilador é executado pelo protótipo.</pre>` : ''}
         <p class="hint">Nesta prévia, o progresso é acelerado. Uma build real pode levar de 15 a 40 minutos.</p>
       </div><aside class="flow-aside"><span class="flow-aside-symbol" aria-hidden="true">✓</span><h3>Seu progresso fica com você</h3><p>Recompilar atualiza o jogo. Seus saves, perfis e Miis permanecem guardados.</p><p class="hint">A etapa seguinte é opcional: você pode adicionar pistas agora ou voltar depois.</p></aside></div>`;
   }
@@ -125,19 +125,19 @@
     const dlc = key === 'dlc';
     return heading(3, 'Mais pistas, quando você quiser', 'DLC e CTGP Deluxe são opcionais. Você pode concluir e voltar aqui depois.') + `
       ${state.finished ? message('success', 'Prévia concluída. Em uma instalação real, você seguiria para escolher seu Mii e jogar.') : ''}
-      <div class="flow-addon-tabs" role="tablist" aria-label="Conteúdo adicional">
-        <button id="flow-addon-dlc" role="tab" aria-selected="${dlc}" aria-controls="flow-addon-content">Booster Course Pass<span>${state.dlc.installed ? state.dlc.enabled ? 'Ativado' : 'Desativado' : 'Opcional'}</span></button>
-        <button id="flow-addon-ctgp" role="tab" aria-selected="${!dlc}" aria-controls="flow-addon-content">CTGP Deluxe<span>${state.ctgp.installed ? state.ctgp.enabled ? 'Ativado' : 'Desativado' : 'Opcional'}</span></button>
+      <div class="flow-addon-tabs" role="tablist" aria-label="Additional content">
+        <button id="flow-addon-dlc" role="tab" aria-selected="${dlc}" aria-controls="flow-addon-content">Booster Course Pass<span>${state.dlc.installed ? state.dlc.enabled ? 'Ativado' : 'Disabled' : 'Opcional'}</span></button>
+        <button id="flow-addon-ctgp" role="tab" aria-selected="${!dlc}" aria-controls="flow-addon-content">CTGP Deluxe<span>${state.ctgp.installed ? state.ctgp.enabled ? 'Ativado' : 'Disabled' : 'Opcional'}</span></button>
       </div>
       <div id="flow-addon-content" role="tabpanel" aria-labelledby="flow-addon-${key}">
-        <p class="flow-addon-description">${dlc ? 'Adicione o Booster Course Pass a partir do NSP do seu console. Não precisa recompilar o jogo.' : 'Importe sua cópia do pacote e escolha onde colocar as pistas. Em copas novas, as pistas originais continuam no lugar.'}</p>
+        <p class="flow-addon-description">${dlc ? 'Adicione o Booster Course Pass a partir do NSP do seu console. No precisa recompilar o jogo.' : 'Importe sua cópia do pacote e escolha onde colocar as pistas. Em copas novas, as pistas originais continuam no lugar.'}</p>
         ${item.installed ? `<label class="flow-check flow-enable"><input id="flow-addon-enable" type="checkbox" ${item.enabled ? 'checked' : ''} ${working ? 'disabled' : ''}>Ativar ${dlc ? 'Booster Course Pass' : 'CTGP Deluxe'}</label>` : ''}
-        <div class="flow-addon-source"><div><strong>${dlc ? 'NSP do DLC' : 'Pasta do CTGP Deluxe'}</strong><small>${item.selected ? dlc ? 'Booster Course Pass.nsp' : 'CTGP Deluxe / atmosphere' : item.installed ? 'Conteúdo importado e disponível neste computador' : 'Nenhum arquivo selecionado'}</small></div>${button('flow-addon-pick', item.selected ? 'Remover seleção' : 'Selecionar exemplo', working)}</div>
+        <div class="flow-addon-source"><div><strong>${dlc ? 'NSP do DLC' : 'CTGP Deluxe folder'}</strong><small>${item.selected ? dlc ? 'Booster Course Pass.nsp' : 'CTGP Deluxe / atmosphere' : item.installed ? 'Conteúdo importado e disponível neste computador' : 'Nenhum arquivo selecionado'}</small></div>${button('flow-addon-pick', item.selected ? 'Remover seleção' : 'Selecionar exemplo', working)}</div>
         ${!dlc ? `<label class="flow-layout-label">Onde colocar as pistas<select id="flow-ctgp-layout" ${working ? 'disabled' : ''}>${[['added','Em 16 copas novas, preservando as originais'],['base','No lugar das copas do jogo base'],['dlc','No lugar das copas do DLC'],['dlc-late','No lugar das copas do DLC, copas 5–16 do CTGP']].map(([value, label]) => `<option value="${value}" ${state.layout === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>` : ''}
         ${!dlc && state.layout.startsWith('dlc') && !state.dlc.enabled ? message('neutral', 'Para ver essas copas no jogo, importe e ative também o Booster Course Pass.') : ''}
-        <div class="row">${button('flow-addon-import', working ? 'Importando…' : item.installed ? 'Importar novamente' : dlc ? 'Importar DLC' : 'Importar CTGP', working || !item.selected, 'primary')}</div>
+        <div class="row">${button('flow-addon-import', working ? 'Importing…' : item.installed ? 'Importar novamente' : dlc ? 'Import DLC' : 'Importar CTGP', working || !item.selected, 'primary')}</div>
         ${state.error ? message('failure', state.error) : ''}
-        <p class="hint">${dlc ? 'Desativar mantém os arquivos e os saves. Nas salas Steam, todos precisam usar o mesmo estado de DLC.' : 'CTGP usa saves próprios, iniciados como cópia dos seus. Desativar volta ao jogo original. Nas salas Steam, todos precisam do mesmo pacote.'}</p>
+        <p class="hint">${dlc ? 'Disabling keeps installed files and saves. Nas salas Steam, todos precisam usar o mesmo estado de DLC.' : 'CTGP usa saves próprios, iniciados como cópia dos seus. Desativar volta ao jogo original. Nas salas Steam, todos precisam do mesmo pacote.'}</p>
       </div>`;
   }
 
@@ -164,7 +164,7 @@
     byId('flow-back').disabled = state.step === 0;
     byId('flow-next').disabled = state.step < 3 ? !access[state.step + 1] : operating();
     byId('flow-next').textContent = ['Continue to files →', 'Continue to build →', 'Additional content →', state.finished ? 'Recomeçar prévia' : 'Concluir'][state.step];
-    byId('flow-guidance').textContent = state.step === 0 ? state.tools === 'ready' ? 'Tudo pronto. Avance quando quiser.' : 'Conclua a preparação das ferramentas para continuar.'
+    byId('flow-guidance').textContent = state.step === 0 ? state.tools === 'ready' ? 'All set. Avance quando quiser.' : 'Conclua a preparação das ferramentas para continuar.'
       : state.step === 1 ? filesReady() ? 'Arquivos prontos. A DLC é opcional.' : 'Selecione o jogo, a atualização e as chaves.'
       : state.step === 2 ? state.build === 'ready' ? 'Build pronta. O próximo passo é opcional.' : 'Finish the build to unlock additional content.'
       : state.finished ? 'Você pode rever qualquer etapa.' : 'Você pode concluir sem instalar conteúdo adicional.';

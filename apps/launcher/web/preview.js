@@ -28,14 +28,14 @@
   panel.setAttribute('aria-labelledby', 'design-title');
   panel.innerHTML = `
     <header><h2 id="design-title">Seu launcher</h2><button id="design-close" class="ghost" aria-label="Fechar ajustes">×</button></header>
-    <p class="hint">Prévia debug · dados separados</p>
-    <label>Fundo<select id="design-palette"><option value="graphite">Grafite</option><option value="black">Preto</option><option value="slate">Ardósia</option></select></label>
-    <label>Cor de destaque<input id="design-accent" type="color"></label>
-    <label>Espaçamento <output id="design-space-value"></output><input id="design-space" type="range" min="16" max="32" step="2"></label>
+    <p class="hint">Debug preview · separate data</p>
+    <label>Background<select id="design-palette"><option value="graphite">Grafite</option><option value="black">Black</option><option value="slate">Slate</option></select></label>
+    <label>Accent color<input id="design-accent" type="color"></label>
+    <label>Spacing <output id="design-space-value"></output><input id="design-space" type="range" min="16" max="32" step="2"></label>
     <label>Cantos <output id="design-radius-value"></output><input id="design-radius" type="range" min="0" max="24" step="2"></label>
     <label>Tamanho do texto <output id="design-size-value"></output><input id="design-size" type="range" min="14" max="18" step="1"></label>
     <div class="row"><button id="design-reset">Restaurar</button><button id="design-export" class="primary">Exportar CSS</button></div>
-    <p class="fine">As escolhas ficam neste navegador. Para editar a estrutura, altere HTML/CSS/JS e recarregue a página. Não precisa recompilar.</p>`;
+    <p class="fine">As escolhas ficam neste navegador. Para editar a estrutura, altere HTML/CSS/JS e recarregue a página. No precisa recompilar.</p>`;
   const badge = document.createElement('span');
   badge.className = 'design-badge';
   badge.textContent = 'Design debug';

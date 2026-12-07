@@ -65,7 +65,7 @@
     fsr4Option.title = fsr4.blocked ? fsr4Reason(fsr4) : '';
     get('fsr-fsr4-gate').hidden = !fsr4.blocked;
     text('fsr-fsr4-gate', fsr4.blocked
-      ? (fsr4Override ? `${fsr4Reason(fsr4)} O provedor manual continua valendo.` : fsr4Reason(fsr4))
+      ? (fsr4Override ? `${fsr4Reason(fsr4)} The manual provider still applies.` : fsr4Reason(fsr4))
       : '');
     const mlfiOption = get('fsr-fg').querySelector('option[value="fsr4"]');
     if (fsr4.blocked) {
@@ -140,12 +140,12 @@
     else if (dxc.found)
       text('fsr-dxc-detail', `DXC encontrado em ${dxc.path}.`);
     else if (dxc.source === 'configured-missing')
-      text('fsr-dxc-detail', `O DXC configurado não existe em ${dxc.path}. Corrija o caminho ou deixe o campo vazio para baixar a versão oficial.`);
+      text('fsr-dxc-detail', `The configured DXC path does not exist: ${dxc.path}. Correct the path or leave it blank to download the official version.`);
     else
       text('fsr-dxc-detail', `Sem DXC configurado: o instalador baixa o DirectXShaderCompiler ${dxc.version} da release oficial da Microsoft (${pinned.bytes || 0} bytes) e confere o SHA-256 ${String(pinned.sha256 || '').slice(0, 16)}…`);
 
     const versions = [];
-    if (data.upscaler?.version) versions.push(`Ampliação: FSR ${data.upscaler.version}`);
+    if (data.upscaler?.version) versions.push(`Upscaling: FSR ${data.upscaler.version}`);
     else if (data.upscaler?.present) versions.push('Upscaling: DLL installed, version not reported');
     if (data.framegeneration?.version) versions.push(`Frame generation: FSR ${data.framegeneration.version}`);
     else if (data.framegeneration?.present) versions.push('Frame generation: component installed, version not reported');

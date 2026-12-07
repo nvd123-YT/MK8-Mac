@@ -168,7 +168,7 @@ function setValue(offset,value){
   data[offset]=value;dirty=true;
   for(const b of el('mii-options').querySelectorAll(`[data-offset="${offset}"][data-value]`))b.setAttribute('aria-pressed',String(Number(b.dataset.value)===value));
   scheduleStage();
-  status('Alterações não salvas.');
+  status('Unsaved changes.');
 }
 function choice(offset,value,label){
   const b=document.createElement('button');b.type='button';b.className='mii-choice';
@@ -183,7 +183,7 @@ function openTab(key){
   for(const t of el('mii-tabs').children)t.setAttribute('aria-selected',String(t.dataset.part===key));
   const box=el('mii-options');box.replaceChildren();
   if(stage)frame(key==='body'?'body':'face');
-  if(!data){const p=document.createElement('p');i18n.text(p,'Dê um nome ao Mii e toque em Criar Mii para começar.');box.append(p);return;}
+  if(!data){const p=document.createElement('p');i18n.text(p,'Name your Mii and select Create Mii to begin.');box.append(p);return;}
   for(const [offset,label,kind,view] of TABS.find(t=>t[0]===key)[2]){
     const field=schema.get(offset);if(!field)continue;
     const section=document.createElement('section');section.className='mii-field';
@@ -205,7 +205,7 @@ function openTab(key){
       for(let v=field.min;v<=field.max;v++){
         let text=`${i18n.t(label)} ${v+1}`;
         if(kind==='gender')text=i18n.t(v?'Feminino':'Masculino');
-        if(kind==='toggle')text=i18n.t(v?'Sim':'Não');
+        if(kind==='toggle')text=i18n.t(v?'Yes':'No');
         const b=choice(offset,v,text);
         if(kind==='gender'||kind==='toggle'){b.classList.add('mii-word');b.textContent=text;}
         else if(kind==='skin'||kind==='favorite'){
@@ -268,14 +268,14 @@ async function load(){
   dirty=false;
   updateSaveLabel();
   editorLoaded=true;listProfiles();openTab(tab);scheduleStage();
-  if(creating)status('Dê um nome ao Mii e toque em Criar Mii para começar.');
+  if(creating)status('Name your Mii and select Create Mii to begin.');
 }
 function updateSaveLabel(){
-  i18n.text(el('mii-save'),creating?'Criar Mii':el('mii-play-prompt').hidden?'Salvar Mii':'Salvar e continuar');
+  i18n.text(el('mii-save'),creating?'Create Mii':el('mii-play-prompt').hidden?'Save Mii':'Save and continue');
 }
 new MutationObserver(updateSaveLabel).observe(el('mii-play-prompt'),{attributes:true,attributeFilter:['hidden']});
 async function switchTo(p){
-  if(dirty&&!confirm(i18n.t('Descartar as alterações não salvas?')))return;
+  if(dirty&&!confirm(i18n.t('Discard unsaved changes?')))return;
   try{await api('mii/select',{id:hex(p.id)});await load();status('');}catch(e){status(e.message);}
 }
 const deleteDialog=el('mii-delete-dialog'), confirmDelete=el('mii-delete-confirm');
@@ -283,7 +283,7 @@ el('mii-delete').onclick=()=>{
   const selected=profiles.find(profile=>hex(profile.id)===el('mii-saved').value);
   if(!selected||el('mii-save').disabled)return;
   deleteDialog.dataset.profileId=hex(selected.id);
-  i18n.text(el('mii-delete-warning'), `Tem certeza de que deseja excluir ${selected.appearance.name}? Isso não pode ser desfeito.`);
+  i18n.text(el('mii-delete-warning'), `Are you sure you want to delete ${selected.appearance.name}? This cannot be undone.`);
   deleteDialog.showModal();
 };
 deleteDialog.addEventListener('cancel', event=>{if(confirmDelete.disabled)event.preventDefault();});
@@ -294,7 +294,7 @@ confirmDelete.onclick=async()=>{
   try{
     const result=await api('mii/delete',{id:deleteDialog.dataset.profileId});
     await load();
-    status(result.files_removed?'Mii excluído.':'Mii excluído da lista. Não foi possível limpar todos os arquivos do perfil.');
+    status(result.files_removed?'Mii deleted.':'Mii removed from the list. Some profile files could not be deleted.');
   }catch(e){status(e.message);}
   finally{
     deleteDialog.close();
@@ -314,8 +314,8 @@ el('mii-import-file').onchange=async event=>{
   const file=event.target.files[0];
   event.target.value='';
   if(!file)return;
-  if(file.size!==88){status('Importe um arquivo Switch .charinfo de exatamente 88 bytes.');return;}
-  if((dirty||(creating&&el('mii-name').value.trim()))&&!confirm(i18n.t('Descartar as alterações não salvas?')))return;
+  if(file.size!==88){status('Import a Switch .charinfo file that is exactly 88 bytes.');return;}
+  if((dirty||(creating&&el('mii-name').value.trim()))&&!confirm(i18n.t('Discard unsaved changes?')))return;
   try{
     await api('mii/import',Array.from(new Uint8Array(await file.arrayBuffer())));
     await load();
@@ -324,10 +324,10 @@ el('mii-import-file').onchange=async event=>{
   }catch(e){status(e.message);}
 };
 el('mii-new').onclick=()=>{
-  if(dirty&&!confirm(i18n.t('Descartar as alterações não salvas?')))return;
+  if(dirty&&!confirm(i18n.t('Discard unsaved changes?')))return;
   creating=true;data=null;dirty=false;el('mii-name').value='';el('mii-name').focus();
-  i18n.text(el('mii-save'),'Criar Mii');listProfiles();openTab('body');scheduleStage();
-  status('Dê um nome ao Mii e toque em Criar Mii para começar.');
+  i18n.text(el('mii-save'),'Create Mii');listProfiles();openTab('body');scheduleStage();
+  status('Name your Mii and select Create Mii to begin.');
 };
 el('mii-save').onclick=async()=>{
   const name=el('mii-name').value.trim();
@@ -341,14 +341,14 @@ el('mii-save').onclick=async()=>{
     }else{
       const bytes=data.slice();setName(bytes,name);
       await api('mii/data',Array.from(bytes));
-      await load();status('Mii salvo. O jogo usa este Mii na próxima vez que abrir.');
+      await load();status('Mii saved. The game will use this Mii the next time it starts.');
       await libraryDownload;
       await prepareForGame();
       window.dispatchEvent(new Event('miireadytoplay'));
     }
   }catch(e){status(e.message);}finally{el('mii-save').disabled=false;}
 };
-el('mii-name').oninput=()=>{if(!creating){dirty=true;status('Alterações não salvas.');}};
+el('mii-name').oninput=()=>{if(!creating){dirty=true;status('Unsaved changes.');}};
 for(const b of document.querySelectorAll('.mii-view [data-view]'))b.onclick=()=>stage&&frame(b.dataset.view);
 
 // ---- parts library and the game's Mii resources ------------------------------------------------------
@@ -441,9 +441,7 @@ for(const [key,label] of TABS){
     creatorReady=true;autoLibrary();
   }catch(e){status(e.message);}
 })();
-// The game's Mii editor (its applet, or Perfil Mii in the F1 menu) opens this screen.
-setInterval(async()=>{
-  try{const r=await api('mii/menu');if(r.menu!==menu){menu=r.menu;window.showTab?.('miis');}}catch(_){}
+// The game's Mii editor (its applet, or Mii profile in the F1 menu) opens this screen.\nsetInterval(async()=>{\n  try{const r=await api('mii/menu');if(r.menu!==menu){menu=r.menu;window.showTab?.('miis');}}catch(_){}
 },2000);
 window.addEventListener('languagechange',()=>openTab(tab));
 // The active Mii's face, for the Multiplayer tab.
