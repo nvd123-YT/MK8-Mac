@@ -63,7 +63,9 @@ To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](doc
 
 ## Quick start
 
-On Apple Silicon, open the DMG, drag **MK8-online.app** into Applications, then open it. The first Tools setup requires Homebrew; macOS 26 with the LunarG Vulkan SDK and KosmicKrisp is preferred, while Homebrew MoltenVK is the fallback. Steam friend-invite rooms are not supported in this initial macOS build.\n\nThe launcher saves your package and key paths automatically in **Game files**.
+On Apple Silicon, open the DMG, drag **MK8-online.app** into Applications, then open it. The first Tools setup requires Homebrew; macOS 26 with the LunarG Vulkan SDK and KosmicKrisp is preferred, while Homebrew MoltenVK is the fallback. Steam friend-invite rooms are not supported in this initial macOS build.
+
+The launcher saves your package and key paths automatically in **Game files**.
 
 1. Run the installer and choose the application and data folders. No administrator rights are needed.
 2. In **Install → Game files**, choose **Game packages** to extract your base game and 4.0.1 update with your console keys, or **Already extracted folder** to use a folder the launcher checks for the executable, assets and 4.0.1 metadata.
