@@ -126,7 +126,7 @@
     text('fsr-license-load', !get('fsr-license-box').hidden ? 'Hide license'
       : accepted ? 'View AMD license' : 'Read and accept AMD terms');
     text('fsr-license-source', license.verified
-      ? `Texto oficial de docs/license.md (tag v2.4.0), ${license.bytes} bytes, SHA-256 ${license.sha256.slice(0, 16)}…`
+      ? `Official text from docs/license.md (tag v2.4.0), ${license.bytes} bytes, SHA-256 ${license.sha256.slice(0, 16)}…`
       : 'Official text from docs/license.md, tag v2.4.0, verified by size and SHA-256.');
 
     const dxcNeeded = !windows && (settings.upscaling === '3.1.6' || settings.frame_generation === 'fsr3');
@@ -136,13 +136,13 @@
     text('fsr-dxc-source', 'DXC: DirectXShaderCompiler (LLVM/Apache-2.0 with LLVM exceptions), downloaded from Microsoft\'s official release, outside the FSR folder. It is not an AMD/FSR artifact and the launcher does not bundle it.');
     if (windows || !dxcNeeded) text('fsr-dxc-detail', '');
     else if (dxc.found && dxc.source === 'archive')
-      text('fsr-dxc-detail', `DXC ${dxc.version} em cache em ${dxc.path}; verificado por tamanho e SHA-256.`);
+      text('fsr-dxc-detail', `DXC ${dxc.version} is cached at ${dxc.path}; verified by size and SHA-256.`);
     else if (dxc.found)
-      text('fsr-dxc-detail', `DXC encontrado em ${dxc.path}.`);
+      text('fsr-dxc-detail', `DXC found at ${dxc.path}.`);
     else if (dxc.source === 'configured-missing')
       text('fsr-dxc-detail', `The configured DXC path does not exist: ${dxc.path}. Correct the path or leave it blank to download the official version.`);
     else
-      text('fsr-dxc-detail', `Sem DXC configurado: o instalador baixa o DirectXShaderCompiler ${dxc.version} da release oficial da Microsoft (${pinned.bytes || 0} bytes) e confere o SHA-256 ${String(pinned.sha256 || '').slice(0, 16)}…`);
+      text('fsr-dxc-detail', `No DXC is configured: the installer downloads DirectXShaderCompiler ${dxc.version} from Microsoft's official release (${pinned.bytes || 0} bytes) and verifies SHA-256 ${String(pinned.sha256 || '').slice(0, 16)}…`);
 
     const versions = [];
     if (data.upscaler?.version) versions.push(`Upscaling: FSR ${data.upscaler.version}`);

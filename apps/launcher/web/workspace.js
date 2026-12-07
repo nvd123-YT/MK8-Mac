@@ -106,7 +106,7 @@
     show_memory: 'Shows how much memory the game is using.',
     resolution: 'Balances detail against rendering cost.',
     upscaler: 'FSR 3, FSR 4, and DLSS are experimental.',
-    antialias: 'Suaviza contornos serrilhados na imagem.',
+    antialias: 'Smooths jagged edges in the image.',
     anisotropy: 'Sharpens textures viewed at an angle, such as the track ahead. Takes effect on the next game launch.',
     frame_gen: 'Adds frames to the image without speeding up game simulation.',
     skip_intro: 'Skips logos on the next launch.',

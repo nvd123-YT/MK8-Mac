@@ -149,7 +149,7 @@ window.i18n = (() => {
       window.dispatchEvent(new Event("languagechange"));
     } catch (error) {
       picker.value = language;
-      window.alert(t("Falha ao salvar o idioma.") + " " + error.message);
+      window.alert(t("Could not save the language setting.") + " " + error.message);
     } finally {
       picker.disabled = false;
     }
