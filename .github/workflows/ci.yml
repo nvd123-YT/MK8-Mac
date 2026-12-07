@@ -12,8 +12,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # This job must run on pushes too: downstream jobs require its success.
   changes:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
