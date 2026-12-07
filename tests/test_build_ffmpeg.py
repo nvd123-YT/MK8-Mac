@@ -68,6 +68,13 @@ class BuildFfmpegTests(unittest.TestCase):
             FFMPEG.main()
         run.assert_called_once()
 
+    def test_nasm_download_has_hash_checked_mirrors(self):
+        script = (SCRIPT.parent / "build-ffmpeg.sh").read_text(encoding="utf-8")
+        self.assertIn("1412a1c760bbd05db026b6c0d1657affd6631cd0a63cddb6f73cc6d4aa616148", script)
+        self.assertIn("mirror.sobukus.de/files/src/nasm/nasm-2.16.03.tar.xz", script)
+        self.assertIn("sources.voidlinux.org/nasm-2.16.03/nasm-2.16.03.tar.xz", script)
+        self.assertIn('echo "$sha  $file.part" | sha256sum -c --quiet', script)
+
     def test_changed_dll_or_bad_manifest_invalidates_the_cache(self):
         path = self.output / FFMPEG.DLLS[0]
         contents = path.read_bytes()
