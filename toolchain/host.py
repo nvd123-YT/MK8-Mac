@@ -19,7 +19,7 @@ LINUX_SDK = TOOLS/'linux-sdk'
 MACOS_SDK = TOOLS/'macos-sdk'
 LINUX_PACKAGES = ['sdl3', 'vulkan', 'shaderc', 'libavformat', 'libavcodec', 'libavutil', 'libswscale']
 MACOS_PACKAGES = ['sdl3', 'shaderc', 'libavformat', 'libavcodec', 'libavutil', 'libswscale']
-MACOS_FORMULAE = ['sdl3', 'shaderc', 'ffmpeg', 'vulkan-loader', 'molten-vk']
+MACOS_ENV = TOOLS / 'macos-env'
 
 
 def linux_pkg_config(*options):
@@ -41,22 +41,19 @@ def linux_libraries():
 
 
 def macos_prefix():
-    brew = shutil.which("brew")
-    if not brew:
-        raise ValueError("Homebrew is required for the macOS Vulkan/SDL/FFmpeg toolchain.")
-    return Path(subprocess.check_output([brew, "--prefix"], text=True).strip())
+    """Use the private, user-writable environment created by scripts/setup-macos.py."""
+    prefix = Path(os.environ.get("MK8_MACOS_PREFIX") or MACOS_ENV)
+    if not (prefix / "conda-meta").is_dir():
+        raise ValueError("The private macOS toolchain is missing. Open Tools in the launcher to install or repair it.")
+    return prefix
 
 
 def macos_pkg_config(*options):
-    """Resolve the ARM64 Homebrew libraries without embedding the build machine's path in source."""
+    """Resolve libraries from the private ARM64 prefix without embedding machine-specific paths."""
     import shlex
     env = dict(os.environ)
     prefix = macos_prefix()
     paths = [prefix / "lib/pkgconfig", prefix / "share/pkgconfig"]
-    for name in MACOS_FORMULAE:
-        formula = prefix / "opt" / name / "lib/pkgconfig"
-        if formula.is_dir():
-            paths.append(formula)
     if env.get("PKG_CONFIG_PATH"):
         paths.append(Path(env["PKG_CONFIG_PATH"]))
     env["PKG_CONFIG_PATH"] = os.pathsep.join(str(path) for path in paths)
