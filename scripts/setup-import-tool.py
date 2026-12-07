@@ -21,7 +21,7 @@ LIBHAC_URL = "https://api.nuget.org/v3-flatcontainer/libhac/0.18.0/libhac.0.18.0
 
 
 def dotnet_engine(dotnet):
-    """Return the actual .NET installation root, not Homebrew's `bin/dotnet` shim folder."""
+    """Return the actual .NET installation root, not a package manager's command shim folder."""
     configured = os.environ.get("DOTNET_ROOT")
     return Path(configured).expanduser().resolve() if configured else Path(dotnet).resolve().parent
 
@@ -30,7 +30,14 @@ def dotnet_license(engine, name, *, macos=MACOS, windows=WINDOWS):
     """Find the .NET license files in the SDK root or the package manager's documentation folder."""
     candidates = [engine / name]
     if macos:
-        candidates.append(engine.parent / "share/doc/dotnet@10" / name)
+        prefix = engine.parent.parent
+        for package in ("dotnet-sdk", "dotnet-runtime", "dotnet"):
+            candidates.append(prefix / "info/licenses" / package / name)
+        candidates.extend((
+            prefix / "share/licenses/dotnet" / name,
+            prefix / "share/doc/dotnet" / name,
+            engine.parent / "share/doc/dotnet@10" / name,  # Existing Homebrew installations remain supported.
+        ))
     elif not windows:
         candidates.append(Path("/usr/share/licenses/dotnet-host") / name)
     for candidate in candidates:
