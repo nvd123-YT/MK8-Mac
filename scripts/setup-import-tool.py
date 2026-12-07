@@ -13,7 +13,8 @@ SOURCE = ROOT / "toolchain/import-native/Program.cs"
 COMPILE = ROOT / "scripts/compile-import-tool.ps1"
 DEST = ROOT / "tools/mk8-import"
 WINDOWS = os.name == "nt"
-MACOS = sys_platform_is_macos = __import__("sys").platform == "darwin"
+import sys
+MACOS = sys.platform == "darwin"
 DOTNET = "dotnet.exe" if WINDOWS else "dotnet"
 LIBHAC_SHA256 = "bbbdba4ed64bd117e3f2631d0e33ebf9b6d6ae518d4a800a180768ce1a76a5a5"
 LIBHAC_URL = "https://api.nuget.org/v3-flatcontainer/libhac/0.18.0/libhac.0.18.0.nupkg"
@@ -79,7 +80,7 @@ def main():
             "tfm": "net10.0", "rollForward": "Disable",
             "framework": {"name": "Microsoft.NETCore.App", "version": runtime.name}
         }}), encoding="utf-8")
-        receipt.write_text(identity + "\\n" + hashlib.sha256(dll.read_bytes()).hexdigest() + "\\n")
+        receipt.write_text(identity + "\n" + hashlib.sha256(dll.read_bytes()).hexdigest() + "\n")
     print("Package importer is ready.", flush=True)
 
 

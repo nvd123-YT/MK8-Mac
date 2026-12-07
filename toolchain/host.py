@@ -826,7 +826,7 @@ def build_host(source, output, workers=None, game_library=None):
               *('-ffile-prefix-map='+str(path)+'='+name for path, name in
                 ((ROOT, 'mk8-online'), (DEPS, 'deps'), (source, 'runtime'), (output, 'host')))]
     dep_include = DEPS/'include' if WINDOWS else MACOS_SDK/'include' if MACOS else TOOLS/'deps/linux/include'
-    extra_includes = [MACOS_SDK/'include'] if MACOS else [LINUX_SDK/'include'] if not WINDOWS else []
+    extra_includes = [MACOS_SDK/'include', macos_prefix()/'include'] if MACOS else [LINUX_SDK/'include'] if not WINDOWS else []
     for p in [runtime, runtime/'nvn', runtime/'net', dep_include,
               source/'third_party/mbedtls/include', source/'third_party/imgui', source/'third_party/imgui/backends',
               source/'third_party/smaa/Textures', inc, *extra_includes]:
@@ -1166,7 +1166,7 @@ def link_macos_game(archive, output, source, library, env):
          '-Wl,-all_load', archive, diagnostic_obj, '-o', pending],
         output/'game-link.log', env)
     pending.replace(library)
-    library.with_suffix('.dylib.id').write_text(GAME_ABI_ID+' '+CPU_LEVEL+'\\n', encoding='utf-8')
+    library.with_suffix('.dylib.id').write_text(GAME_ABI_ID+' '+CPU_LEVEL+'\n', encoding='utf-8')
     return library
 
 

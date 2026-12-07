@@ -114,8 +114,8 @@ def configure_sdk():
     icd = prefix / "etc/vulkan/icd.d/MoltenVK_icd.json"
     if not icd.is_file():
         raise ValueError(f"MoltenVK ICD manifest is missing: {icd}")
-    (SDK / "MoltenVK_icd.path").write_text(str(icd.resolve()) + "\\n", encoding="utf-8")
-    (SDK / "homebrew-prefix.path").write_text(str(prefix.resolve()) + "\\n", encoding="utf-8")
+    (SDK / "MoltenVK_icd.path").write_text(str(icd.resolve()) + "\n", encoding="utf-8")
+    (SDK / "homebrew-prefix.path").write_text(str(prefix.resolve()) + "\n", encoding="utf-8")
 
 
 def check_dependencies():

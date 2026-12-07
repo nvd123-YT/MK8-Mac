@@ -24,7 +24,7 @@ def tracked(*folders):
     return (ROOT / name.decode("utf-8") for name in output.split(b"\\0") if name)
 
 
-def payload_files(windows, importer, host, host_manifest, ffmpeg):
+def payload_files(windows, importer, host, host_manifest, ffmpeg, macos=False):
     yield ROOT / "LICENSE", "LICENSE"
     yield MANIFEST, MANIFEST.relative_to(ROOT).as_posix()
     for path in (ROOT / "toolchain/mii_assembly.html", ROOT / "runtime/mk8/graphics/ffx/LICENSE",
@@ -37,7 +37,7 @@ def payload_files(windows, importer, host, host_manifest, ffmpeg):
     for name in ("mk8-import.dll", "mk8-import.runtimeconfig.json", "LibHac.dll", "build-sha256.txt",
                  "dotnet/dotnet.exe" if windows else "dotnet/dotnet"):
         yield importer / name, f"tools/mk8-import/{name}"
-    runtime_extensions = {".dll", ".json", ".txt"} if windows else {".dll", ".json", ".txt", ".so", ".dylib"}
+    runtime_extensions = {".dll", ".json", ".txt"} if windows else ({".dll", ".json", ".txt", ".dylib"} if macos else {".dll", ".json", ".txt", ".so"})
     for path in sorted((importer / "dotnet").rglob("*")):
         if path.is_file() and path.suffix in runtime_extensions:
             yield path, "tools/mk8-import/" + path.relative_to(importer).as_posix()
@@ -54,7 +54,7 @@ def payload_files(windows, importer, host, host_manifest, ffmpeg):
         yield path, path.relative_to(ROOT).as_posix()
 
 
-def write_payload(payload, windows, *, importer=None, host=None, host_manifest=None, ffmpeg=None):
+def write_payload(payload, windows, *, macos=False, importer=None, host=None, host_manifest=None, ffmpeg=None):
     importer = importer or ROOT / "tools/mk8-import"
     host = host or ROOT / "prebuilt/host"
     host_manifest = host_manifest or host / "manifest.json"
@@ -62,7 +62,7 @@ def write_payload(payload, windows, *, importer=None, host=None, host_manifest=N
     pending = payload.with_suffix(".pending.zip")
     try:
         with ZipFile(pending, "w", ZIP_DEFLATED) as archive:
-            for path, name in payload_files(windows, importer, host, host_manifest, ffmpeg):
+            for path, name in payload_files(windows, importer, host, host_manifest, ffmpeg, macos):
                 if path.is_symlink():
                     raise ValueError(f"Symbolic link in source payload: {path}")
                 entry = ZipInfo(name)

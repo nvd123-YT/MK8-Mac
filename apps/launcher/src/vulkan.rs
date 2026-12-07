@@ -242,7 +242,7 @@ pub(crate) fn with_best_device<T>(
                 *mut VkExtensionPropertiesRaw,
             ) -> i32;
             let enumerate_extensions: libloading::Symbol<EnumerateExtensions> = loader
-                .get(b"vkEnumerateInstanceExtensionProperties\\0")
+                .get(b"vkEnumerateInstanceExtensionProperties\0")
                 .map_err(|error| error.to_string())?;
             let mut count = 0u32;
             if enumerate_extensions(std::ptr::null(), &mut count, std::ptr::null_mut()) == 0
@@ -477,16 +477,16 @@ pub fn probe(_: &Path) -> Result<()> {
         );
         let vk = libloading::Library::new(&vk_path).map_err(|e| e.to_string())?;
         let enumerate = vk
-            .get::<unsafe extern "system" fn(*mut u32) -> i32>(b"vkEnumerateInstanceVersion\\0")
+            .get::<unsafe extern "system" fn(*mut u32) -> i32>(b"vkEnumerateInstanceVersion\0")
             .map_err(|e| e.to_string())?;
         let mut version = 0;
         if enumerate(&mut version) != 0 || version < ((1 << 22) | (3 << 12)) {
             return Err("Vulkan 1.3 or newer is required.".into());
         }
         let sdl = libloading::Library::new(&sdl_path).map_err(|e| e.to_string())?;
-        sdl.get::<unsafe extern "C" fn(*const std::ffi::c_char) -> bool>(b"SDL_Vulkan_LoadLibrary\\0")
+        sdl.get::<unsafe extern "C" fn(*const std::ffi::c_char) -> bool>(b"SDL_Vulkan_LoadLibrary\0")
             .map_err(|e| e.to_string())?;
-        sdl.get::<unsafe extern "C" fn()>(b"SDL_CreateWindow\\0")
+        sdl.get::<unsafe extern "C" fn()>(b"SDL_CreateWindow\0")
             .map_err(|e| e.to_string())?;
     }
     Ok(())
