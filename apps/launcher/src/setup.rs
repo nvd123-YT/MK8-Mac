@@ -175,14 +175,14 @@ pub fn steps(root: &Path) -> Result<Vec<Step>, String> {
         // (#298) Debian 13 and others ship only a newer Python: fetch the pinned standalone 3.12.
         Err(_) => {
             steps.push(Step::new(
-                "Python 3.12 local (python-build-standalone verificado)",
+                "Local Python 3.12 (verified python-build-standalone)",
                 std::env::current_exe().map_err(|e| e.to_string())?,
                 &[&"--setup-python", &root],
             ));
             standalone
         }
     };
-    steps.push(Step::new("Ferramentas Linux", python, &[&"-u", &script]));
+    steps.push(Step::new("Linux tools", python, &[&"-u", &script]));
     Ok(steps)
 }
 
@@ -326,7 +326,7 @@ impl Setup {
     ) -> Result<(), String> {
         let python = local_python(root);
         if !python.is_file() {
-            return Err("Prepare as ferramentas antes de instalar um mod.".into());
+            return Err("Prepare the tools before installing a mod.".into());
         }
         let step = Step::new(
             "RomFS mod installation",
@@ -848,7 +848,7 @@ mod tests {
                         "cmd.exe",
                         &[&"/D", &"/C", &"ping -n 61 127.0.0.1 >nul"],
                     ),
-                    cmd("nao-executar", 0),
+                    cmd("do-not-run", 0),
                 ],
                 &log,
             )
@@ -859,7 +859,7 @@ mod tests {
         assert!(locked);
         assert_eq!(setup.status()["state"], "cancelled");
         assert!(!setup.poll());
-        assert!(!fs::read_to_string(&log).unwrap().contains("nao-executar"));
+        assert!(!fs::read_to_string(&log).unwrap().contains("do-not-run"));
         assert!(mk8_build_manager::acquire_operation(&root, local).is_ok());
         setup.start(vec![cmd("retomada", 0)], &log).unwrap();
         wait(&mut setup);
@@ -872,7 +872,7 @@ mod tests {
         let log = temp("fail");
         let mut setup = Setup::default();
         setup
-            .start(vec![cmd("um", 0), cmd("dois", 3), cmd("tres", 0)], &log)
+            .start(vec![cmd("one", 0), cmd("two", 3), cmd("three", 0)], &log)
             .unwrap();
         wait(&mut setup);
         let status = setup.status();
@@ -881,7 +881,7 @@ mod tests {
         assert_eq!(status["steps"][1]["state"], "failed");
         assert_eq!(status["steps"][2]["state"], "pending");
         assert!(status["detail"].as_str().unwrap().contains("2/3"));
-        assert!(!fs::read_to_string(&log).unwrap().contains("tres"));
+        assert!(!fs::read_to_string(&log).unwrap().contains("three"));
     }
 
     #[cfg(windows)]
@@ -900,13 +900,13 @@ mod tests {
         setup.start(vec![step], &log).unwrap();
         wait(&mut setup);
         let detail = setup.status()["detail"].as_str().unwrap().to_owned();
-        assert!(detail.contains("DLC: ticket ausente"), "{detail}");
+        assert!(detail.contains("DLC: ticket is missing"), "{detail}");
         assert!(!detail.contains("ValueError"), "{detail}");
         assert_eq!(
             python_error("x\nsubprocess.CalledProcessError: Command 'a' returned 1.\n").as_deref(),
             Some("Command 'a' returned 1.")
         );
-        assert_eq!(python_error("== Etapa 1/1: dlc ==\nexit: 1\n"), None);
+        assert_eq!(python_error("== Step 1/1: dlc ==\nexit: 1\n"), None);
     }
 
     #[test]
@@ -915,7 +915,7 @@ mod tests {
         let mut setup = Setup::default();
         setup
             .start(
-                vec![Step::new("ausente", "mk8-no-such-program.exe", &[])],
+                vec![Step::new("missing", "mk8-no-such-program.exe", &[])],
                 &log,
             )
             .unwrap();

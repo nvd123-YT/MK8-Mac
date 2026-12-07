@@ -341,7 +341,7 @@ fn project_root() -> Result<PathBuf, Error> {
     Ok(Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .and_then(Path::parent)
-        .ok_or("raiz do projeto")?
+        .ok_or("project root")?
         .to_path_buf())
 }
 
@@ -386,7 +386,7 @@ pub(crate) fn unpack_payload(base: &Path) -> Result<PathBuf, Error> {
     let attempt = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)?
         .as_nanos();
-    let stage = base.join(format!("preparando-{}-{attempt}", std::process::id()));
+    let stage = base.join(format!("preparing-{}-{attempt}", std::process::id()));
     fs::create_dir(&stage)?;
     let archive = stage.join("payload.zip");
     fs::write(&archive, PAYLOAD)?;
@@ -464,7 +464,7 @@ fn extract_payload(archive: &Path, stage: &Path) -> Result<(), Error> {
         .output()?;
     if !output.status.success() {
         return Err(format!(
-            "Falha ao preparar o launcher: {}",
+            "Failed to prepare the launcher: {}",
             String::from_utf8_lossy(&output.stderr)
         )
         .into());
@@ -556,7 +556,7 @@ fn home_from_setup() -> Result<Option<PathBuf>, Error> {
         .as_str()
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
-        .ok_or_else(|| format!("{}: \"home\" deve ser um caminho absoluto", file.display()))?;
+        .ok_or_else(|| format!("{}: \"home\" must be an absolute path", file.display()))?;
     Ok(Some(home))
 }
 

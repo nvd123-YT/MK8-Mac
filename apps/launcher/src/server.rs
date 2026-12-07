@@ -211,7 +211,7 @@ impl App {
         let username = load(&local.join("username.json"))
             .ok()
             .filter(|name: &String| valid_username(name))
-            .unwrap_or_else(|| "Jogador".into());
+            .unwrap_or_else(|| "Player".into());
         Self {
             root,
             local,
@@ -485,7 +485,7 @@ impl App {
         let shown = self.finish_game(status);
         if !status.success() {
             return Err(format!(
-                "O jogo encerrou com erro: {shown}. Consulte game.log na pasta de dados."
+                "The game exited with an error: {shown}. Check game.log in the data folder."
             ));
         }
         Ok(())
@@ -881,7 +881,7 @@ impl App {
                 "",
             )
             .filter(|p| p.is_file())
-            .ok_or("Selecione as chaves do seu console para importar o DLC.")?;
+            .ok_or("Select your console keys to import DLC.")?;
             self.dlc_import
                 .start_dlc(&self.root, &self.local, &package, &keys, false)
         })();
@@ -894,7 +894,7 @@ impl App {
     fn start_build(&mut self, prefer_runtime_update: bool) -> Result<()> {
         self.tools = setup::tool_checks(&self.root);
         if !self.tools.iter().all(|check| check["ok"] == true) {
-            return Err("Instale as ferramentas antes de iniciar a build.".into());
+            return Err("Install the tools before starting a build.".into());
         }
         if self.imports_running() {
             return Err("Wait for DLC or CTGP import to finish.".into());
@@ -1441,9 +1441,9 @@ impl App {
                 }
                 let install = self.installation().or_else(|| self.candidate()).ok_or(
                     if path.starts_with("/api/ctgp/") {
-                        "Prepare o jogo antes de importar o CTGP."
+                        "Prepare the game before importing CTGP."
                     } else {
-                        "Prepare o jogo antes de importar DLC."
+                        "Prepare the game before importing DLC."
                     },
                 )?;
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
@@ -1456,7 +1456,7 @@ impl App {
                 }
                 if path == "/api/ctgp/import" {
                     if !install.pack_supported {
-                        return Err("Atualize a build para usar o CTGP.".into());
+                        return Err("Update the build to use CTGP.".into());
                     }
                     let source = value["source"]
                         .as_str()
@@ -1466,7 +1466,7 @@ impl App {
                         .ok_or("Select the extracted CTGP Deluxe folder.")?;
                     let romfs = install.data_root.join("extracted/romfs");
                     if !romfs.join("Course").is_dir() {
-                        return Err("Prepare o jogo antes de importar o CTGP.".into());
+                        return Err("Prepare the game before importing CTGP.".into());
                     }
                     let reinstall = value
                         .get("reinstall")
@@ -1509,13 +1509,13 @@ impl App {
                 let package = value["package"]
                     .as_str()
                     .filter(|s| !s.is_empty())
-                    .ok_or("Selecione o NSP/NSZ do DLC.")?;
+                    .ok_or("Select the DLC NSP/NSZ.")?;
                 if !install.dlc_supported {
-                    return Err("Atualize a build para usar DLC.".into());
+                    return Err("Update the build to use DLC.".into());
                 }
                 let package = Path::new(package);
                 if !is_dlc_package(package) {
-                    return Err("Selecione o NSP/NSZ do DLC.".into());
+                    return Err("Select the DLC NSP/NSZ.".into());
                 }
                 let keys = dlc_keys(
                     &self.config,
@@ -1523,7 +1523,7 @@ impl App {
                     value["keys"].as_str().unwrap_or(""),
                 )
                 .filter(|p| p.is_file())
-                .ok_or("Selecione as chaves do seu console para importar o DLC.")?;
+                .ok_or("Select your console keys to import DLC.")?;
                 let reinstall = value
                     .get("reinstall")
                     .map(|value| value.as_bool().ok_or("Invalid reinstall option."))
@@ -1583,7 +1583,7 @@ impl App {
                     && settings.frame_generation != "fsr3"
                 {
                     return Err(
-                        "Nada para instalar: selecione FSR 3.1.6, FSR 4.1.2 ou FSR 3 nos componentes locais."
+                        "Nothing to install: select FSR 3.1.6, FSR 4.1.2, or FSR 3 from the local components."
                             .into(),
                     );
                 }
@@ -1622,7 +1622,7 @@ impl App {
             ("POST", "/api/nextendo/login" | "/api/nextendo/logout") => {
                 self.poll_game();
                 if self.game.is_some() {
-                    return Err("Feche o jogo para trocar a conta Nextendo.".into());
+                    return Err("Close the game to switch the Nextendo account.".into());
                 }
                 if path == "/api/nextendo/logout" {
                     let install = self.installation().or_else(|| self.candidate());
@@ -1636,7 +1636,7 @@ impl App {
                 let install = self
                     .installation()
                     .or_else(|| self.candidate())
-                    .ok_or("Prepare o jogo para entrar no Nextendo.")?;
+                    .ok_or("Prepare the game before signing in to Nextendo.")?;
                 self.nextendo_session
                     .start(&install, &self.root, &self.local, true)?;
                 Ok(json!({}))
@@ -1654,7 +1654,7 @@ impl App {
             ("POST", "/api/mii/native/prepare") => {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 let expected: Vec<u8> = serde_json::from_value(value["expected"].clone())
-                    .map_err(|_| "Reabra o editor Mii antes de preparar.")?;
+                    .map_err(|_| "Reopen the Mii editor before preparing.")?;
                 mk8_installer::mii_native::check_profile(&self.local, &expected)?;
                 self.status();
                 self.poll_native();
@@ -1683,7 +1683,7 @@ impl App {
             ("POST", "/api/mii/native/enabled") => {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 let expected: Vec<u8> = serde_json::from_value(value["expected"].clone())
-                    .map_err(|_| "Reabra o editor Mii antes de ativar.")?;
+                    .map_err(|_| "Reopen the Mii editor before enabling.")?;
                 mk8_installer::mii_native::check_profile(&self.local, &expected)?;
                 if self.native_job.is_some() {
                     return Err("Wait for Mii conversion to finish.".into());
@@ -1722,7 +1722,7 @@ impl App {
             }
             ("GET", "/api/mii/export") => {
                 let profile = mk8_installer::mii::read(&self.local)?
-                    .ok_or("Crie ou importe um Mii primeiro.")?;
+                    .ok_or("Create or import a Mii first.")?;
                 Ok(json!({"data":profile.data()?}))
             }
             ("GET", "/api/mii/resources") => {
@@ -1754,7 +1754,7 @@ impl App {
                 )?;
                 self.resources_job = Some((child, generation));
                 self.resources_state = "running";
-                self.resources_detail = "Gerando recursos Mii a partir da biblioteca local…".into();
+                self.resources_detail = "Generating Mii resources from the local library…".into();
                 self.resources_status()
             }
             ("POST", "/api/mii/resources") => {
@@ -1817,21 +1817,21 @@ impl App {
                     return Err("Enter a name of up to 24 characters and 32 bytes.".into());
                 }
                 if self.host.is_some() {
-                    return Err("Encerre sua sala antes de alterar o nome.".into());
+                    return Err("Leave your room before changing your name.".into());
                 }
                 save(&self.local.join("username.json"), &name)?;
                 self.username = name.into();
-                Ok(json!({"message":"Nome salvo neste computador."}))
+                Ok(json!({"message":"Name saved on this computer."}))
             }
             ("POST", "/api/game-folder") => {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 let path = value["path"]
                     .as_str()
                     .filter(|p| !p.is_empty())
-                    .ok_or("Escolha uma pasta")?;
+                    .ok_or("Choose a folder")?;
                 let root = crate::canonical(Path::new(path)).map_err(|e| e.to_string())?;
                 if !root.is_dir() {
-                    return Err("Escolha uma pasta".into());
+                    return Err("Choose a folder".into());
                 }
                 let nacp = root.join("control.nacp");
                 let nested_nacp = root.join("control/control.nacp");
@@ -1907,7 +1907,7 @@ impl App {
                     }
                     dlc_keys(&self.config, package, "")
                         .filter(|p| p.is_file())
-                        .ok_or("Selecione as chaves do seu console para importar o DLC.")?;
+                        .ok_or("Select your console keys to import DLC.")?;
                     Some(PathBuf::from(package))
                 };
                 self.tools = setup::tool_checks(&self.root);
@@ -1949,9 +1949,9 @@ impl App {
                 self.tools = setup::tool_checks(&self.root);
                 let missing = self.tools.iter().filter(|c| c["ok"] != true).count();
                 Ok(json!({"message": if missing == 0 {
-                    "Ferramentas encontradas.".to_string()
+                    "Tools found.".to_string()
                 } else {
-                    format!("{missing} item(ns) de ferramentas ausente(s) ou incompleto(s).")
+                    format!("{missing} tool item(s) missing or incomplete.")
                 }}))
             }
             ("GET", "/api/setup/log") => Ok(json!({"text":self.log_tail("setup.log")?})),
@@ -2098,13 +2098,13 @@ impl App {
                     .steam_room
                     .as_ref()
                     .filter(|_| self.host.is_some())
-                    .ok_or("Crie sua sala antes de convidar.")?;
+                    .ok_or("Create your room before inviting someone.")?;
                 let friend = value["friend"]
                     .as_str()
                     .and_then(|v| v.parse::<u64>().ok())
                     .ok_or("Invalid friend.")?;
                 steam::invite(&self.local, room.lobby_id, friend)?;
-                Ok(json!({"message":"Convite enviado pela Steam."}))
+                Ok(json!({"message":"Invite sent through Steam."}))
             }
             ("POST", "/api/steam/claim-join") => {
                 if self.offline_play {
@@ -2121,14 +2121,14 @@ impl App {
                 let two_player_guest = match value.get("players").map(Value::as_u64) {
                     None | Some(Some(1)) => false,
                     Some(Some(2)) => true,
-                    _ => return Err("Escolha 1 ou 2 jogadores neste PC.".into()),
+                    _ => return Err("Choose 1 or 2 players on this PC.".into()),
                 };
                 self.steam_join(&lobby, two_player_guest)?;
                 Ok(
                     json!({"message": if self.pending_play.is_some_and(|play| play.automatic) {
                         "Connected through Steam. Select the host's room from the LAN list."
                     } else {
-                        "Conectado pela Steam. No jogo, escolha seu Mii e abra LAN Play → Lobby para entrar na sala do amigo."
+                        "Connected through Steam. In the game, select your Mii and open LAN Play → Lobby to join your friend's room."
                     }}),
                 )
             }
@@ -2142,13 +2142,13 @@ impl App {
                 let room = self
                     .steam_room
                     .as_ref()
-                    .ok_or("Crie ou entre em uma sala Steam primeiro.")?;
+                    .ok_or("Create or join a Steam room first.")?;
                 room.open_invite_overlay()?;
                 Ok(json!({"message":"Lista de convites da Steam solicitada (Shift+Tab)."}))
             }
             ("POST", "/api/session/invite") => {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
-                let host = self.host.as_ref().ok_or("Crie uma sala primeiro")?;
+                let host = self.host.as_ref().ok_or("Create a room first")?;
                 let endpoint = match value["endpoint"].as_str().filter(|s| !s.is_empty()) {
                     Some(value) => value.parse::<SocketAddr>().map_err(|e| e.to_string())?,
                     None => host.invite_endpoint().ok_or(
@@ -2186,7 +2186,7 @@ impl App {
                     self.steam_room = Some(room);
                     self.gateway = Some(gateway);
                     return Ok(
-                        json!({"message":"Conectado via Steam Relay! Use Jogar na sala para entrar no lobby."}),
+                        json!({"message":"Connected through Steam Relay! Select Play in Room to join the lobby."}),
                     );
                 }
                 if text.starts_with("MK8P-") {
@@ -2207,7 +2207,7 @@ impl App {
             }
             ("POST", "/api/session/stop") => {
                 if self.game.is_some() {
-                    return Err("Feche o jogo antes de encerrar seu transporte.".into());
+                    return Err("Close the game before ending your transport session.".into());
                 }
                 self.gateway = None;
                 self.host = None;
@@ -2250,7 +2250,7 @@ impl App {
                         .as_str()
                         .filter(|path| !path.is_empty())
                         .map(PathBuf::from)
-                        .ok_or("Selecione um arquivo ZIP do mod.")?;
+                        .ok_or("Select a mod ZIP file.")?;
                     let target = romfs_mods::prepare_import(&self.local, name()?)?;
                     drop(guards);
                     self.mod_import
@@ -2319,7 +2319,7 @@ impl App {
                 let ctgp = mk8_installer::ctgp::enabled(&self.local)?;
                 let offline = startup == Some("offline") || (ctgp && startup == Some("auto"));
                 if offline && self.session_busy() {
-                    return Err("Feche o jogo e encerre a sala antes de jogar offline.".into());
+                    return Err("Close the game and leave the room before playing offline.".into());
                 }
                 let (online, nextendo) = match startup {
                     Some("auto" | "offline") if offline => (false, false),
@@ -2351,7 +2351,7 @@ impl App {
                     if let Some(load) = requested.or(saved) {
                         if load && !supported {
                             return Err(
-                                "Atualize a build do jogo para usar mods no Nextendo.".into()
+                                "Update the game build to use mods with Nextendo.".into()
                             );
                         }
                         if requested.is_some() && value["remember_mods"] == true {
@@ -2376,10 +2376,10 @@ impl App {
                     }
                 }
                 let message = match (ctgp, dlc) {
-                    (true, true) => "Iniciando o jogo com CTGP Deluxe e DLC ativado. Aguarde…",
-                    (true, false) => "Iniciando o jogo com CTGP Deluxe e DLC desativado. Aguarde…",
-                    (false, true) => "Iniciando o jogo com DLC ativado. Aguarde…",
-                    (false, false) => "Iniciando o jogo com DLC desativado. Aguarde…",
+                    (true, true) => "Starting the game with CTGP Deluxe and DLC enabled. Please wait…",
+                    (true, false) => "Starting the game with CTGP Deluxe and DLC disabled. Please wait…",
+                    (false, true) => "Starting the game with DLC enabled. Please wait…",
+                    (false, false) => "Starting the game with DLC disabled. Please wait…",
                 };
                 Ok(json!({"message":message}))
             }
@@ -2433,7 +2433,7 @@ impl App {
                 .arg(&folder)
                 .spawn()
                 .map_err(|e| e.to_string())?;
-                Ok(json!({"message":"Pasta aberta."}))
+                Ok(json!({"message":"Folder opened."}))
             }
             ("POST", "/api/support/github" | "/api/nextendo/account" | "/api/community/link") => {
                 if self.window.is_none() {
@@ -3090,7 +3090,7 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
                 // The game's own body, read from the prepared game (never copied out of it).
                 app.installation()
                     .or_else(|| app.candidate())
-                    .ok_or_else(|| "Prepare o jogo para ver o corpo do Mii.".to_string())
+                    .ok_or_else(|| "Prepare the game to view the Mii body.".to_string())
                     .and_then(|install| {
                         mk8_installer::mii_body::glb(&install.data_root.join("extracted"))
                     })
