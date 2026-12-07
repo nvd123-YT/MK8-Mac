@@ -7,10 +7,10 @@ W=/tmp/mk8-ffmpeg
 FFMPEG_SHA=8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e
 mkdir -p "$W/src" && cd "$W/src"
 fetch() { # url sha file [fallback-url...]
-  local sha="$2" file="$3" url
+  local primary="$1" sha="$2" file="$3" url
   shift 3
   if [ -f "$file" ] && echo "$sha  $file" | sha256sum -c --quiet 2>/dev/null; then return; fi
-  for url in "$@"; do
+  for url in "$primary" "$@"; do
     if curl -L --fail --silent --show-error -o "$file.part" "$url"; then
       if echo "$sha  $file.part" | sha256sum -c --quiet; then
         mv "$file.part" "$file"

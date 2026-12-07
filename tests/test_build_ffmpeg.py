@@ -83,6 +83,12 @@ class BuildFfmpegTests(unittest.TestCase):
         self.assertIn("zigmirror.hryx.net/zig/zig-x86_64-linux-0.17.0.tar.xz", script)
         self.assertIn('echo "$sha  $file.part" | sha256sum -c --quiet', script)
 
+    def test_download_helper_tries_primary_before_fallback_mirrors(self):
+        script = (SCRIPT.parent / "build-ffmpeg.sh").read_text(encoding="utf-8")
+        self.assertIn('local primary="$1" sha="$2" file="$3" url', script)
+        self.assertIn('for url in "$primary" "$@"; do', script)
+        self.assertIn('echo "$sha  $file.part" | sha256sum -c --quiet', script)
+
     def test_ffmpeg_source_download_has_checksum_verified_mirrors(self):
         script = (SCRIPT.parent / "build-ffmpeg.sh").read_text(encoding="utf-8")
         self.assertIn("8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e", script)
