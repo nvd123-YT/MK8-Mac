@@ -30,7 +30,7 @@ CONDA_PACKAGES = (
     "dotnet-sdk=10.0.401",
     "sdl3=3.4.18",
     "shaderc=2026.3",
-    "ffmpeg=8.1.2=*_lgpl_*",
+    "ffmpeg=8.1.2=lgpl_*",
     "libvulkan-loader=1.4.357.0",
     "libvulkan-headers=1.4.357.0",
     "moltenvk=1.4.2",
