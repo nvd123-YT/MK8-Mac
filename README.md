@@ -46,8 +46,8 @@ The native **Online → Friends** menu can read the signed-in Nextendo friend li
 
 | Platform | Package |
 | --- | --- |
-| Windows x64 | [Installer](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.0/MK8-online-0.7.2-setup.exe) · [Portable ZIP](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.0/MK8-online-0.7.2-windows-x64-portable.zip) |
-| Linux amd64 (experimental) | [AppImage](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.0/MK8-online-0.7.2-linux-x86_64.AppImage) · [tar.gz](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.0/MK8-online-0.7.2-linux-x86_64.tar.gz) · [Linux guide](docs/en/LINUX.md) |
+| Windows x64 | [Installer](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.2/MK8-online-0.7.2-setup.exe) · [Portable ZIP](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.2/MK8-online-0.7.2-windows-x64-portable.zip) |
+| Linux amd64 (experimental) | [AppImage](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.2/MK8-online-0.7.2-linux-x86_64.AppImage) · [tar.gz](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.2/MK8-online-0.7.2-linux-x86_64.tar.gz) · [Linux guide](docs/en/LINUX.md) |
 | macOS Apple Silicon (experimental) | [DMG](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.2/MK8-online-0.7.2-macos-arm64.dmg) |
 
 [Release 0.7.2](https://github.com/Vnnc1/MK8-online/releases/tag/v0.7.2) · [0.7.2 release notes](docs/releases/0.7.2.md) · [All releases](https://github.com/Vnnc1/MK8-online/releases)
