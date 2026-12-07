@@ -53,12 +53,15 @@ def macos_pkg_config(*options):
     import shlex
     env = dict(os.environ)
     prefix = macos_prefix()
+    env["PATH"] = os.pathsep.join((str(prefix / "bin"), env.get("PATH", "")))
     paths = [prefix / "lib/pkgconfig", prefix / "share/pkgconfig"]
     if env.get("PKG_CONFIG_PATH"):
         paths.append(Path(env["PKG_CONFIG_PATH"]))
     env["PKG_CONFIG_PATH"] = os.pathsep.join(str(path) for path in paths)
+    pkg_config = prefix / "bin/pkg-config"
+    command = pkg_config if pkg_config.is_file() else "pkg-config"
     return shlex.split(subprocess.check_output(
-        ["pkg-config", *options, *MACOS_PACKAGES], text=True, env=env))
+        [str(command), *options, *MACOS_PACKAGES], text=True, env=env))
 
 
 def macos_libraries():
