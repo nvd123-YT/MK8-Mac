@@ -88,11 +88,11 @@ fn regular(path: &Path) -> Result<(), Error> {
             {
                 use std::os::windows::fs::MetadataExt;
                 if info.file_attributes() & 0x400 != 0 {
-                    return Err("Link recusado na realocação portátil".into());
+                    return Err("Symlink rejected during portable relocation".into());
                 }
             }
             if info.file_type().is_symlink() {
-                return Err("Link recusado na realocação portátil".into());
+                return Err("Symlink rejected during portable relocation".into());
             }
         }
     }
@@ -162,7 +162,7 @@ pub fn relocate(home: &Path, root: &Path, local: &Path) -> Result<(), Error> {
     };
     if let Some(previous) = &previous {
         if previous.schema != 1 || !previous.home.is_absolute() {
-            return Err("Registro portátil inválido".into());
+            return Err("Invalid portable configuration".into());
         }
         if previous.home == home {
             return Ok(());
@@ -236,7 +236,7 @@ pub fn relocate(home: &Path, root: &Path, local: &Path) -> Result<(), Error> {
         regular(&backup)?;
         for (path, original, next) in changes {
             let saved = backup.join(path.strip_prefix(&home)?);
-            fs::create_dir_all(saved.parent().ok_or("Backup sem pasta")?)?;
+            fs::create_dir_all(saved.parent().ok_or("Backup path has no parent folder")?)?;
             fs::write(saved, original)?;
             let temp = path.with_extension("relocating");
             regular(&temp)?;

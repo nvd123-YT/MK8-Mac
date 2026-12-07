@@ -47,7 +47,7 @@ fn run(cmd: &mut Command) -> Result<()> {
     if exit.success() {
         Ok(())
     } else {
-        Err(format!("Preparação do Python falhou ({exit}). Consulte o log; os arquivos anteriores foram preservados."))
+        Err(format!("Python setup failed ({exit}). Check the log; previous files were preserved."))
     }
 }
 
@@ -92,7 +92,7 @@ pub(crate) fn idle(path: &Path) -> Result<()> {
                         let error = GetLastError();
                         if error != ERROR_INVALID_PARAMETER {
                             return Err(
-                                "Não foi possível verificar se o Python está em uso.".into()
+                                "Could not check whether Python is running.".into()
                             );
                         }
                     } else {
@@ -103,7 +103,7 @@ pub(crate) fn idle(path: &Path) -> Result<()> {
                         CloseHandle(process);
                         if ok == 0 {
                             return Err(
-                                "Não foi possível verificar o caminho do Python em execução."
+                                "Could not check the path of the running Python process."
                                     .into(),
                             );
                         }
@@ -113,7 +113,7 @@ pub(crate) fn idle(path: &Path) -> Result<()> {
                             .starts_with(&prefix)
                         {
                             return Err(
-                                "Ambiente Python em uso; feche a tarefa antes de reparar.".into()
+                                "The Python environment is in use; close the process before repairing it.".into()
                             );
                         }
                     }
@@ -121,7 +121,7 @@ pub(crate) fn idle(path: &Path) -> Result<()> {
                 more = Process32NextW(snapshot, &mut entry);
             }
             if GetLastError() != ERROR_NO_MORE_FILES {
-                return Err("Não foi possível concluir a verificação dos processos Python.".into());
+                return Err("Could not complete the Python process check.".into());
             }
             Ok(())
         })();
@@ -140,7 +140,7 @@ fn backup(path: &Path, local: &Path) -> Result<()> {
     let saved = local.join(format!(
         "{}-backup-{}",
         path.file_name()
-            .ok_or("Pasta Python inválida")?
+            .ok_or("Invalid Python folder")?
             .to_string_lossy(),
         id()
     ));
@@ -153,7 +153,7 @@ fn backup(path: &Path, local: &Path) -> Result<()> {
 fn verify(archive: &Path) -> Result<()> {
     let actual = hash_file(archive)?;
     if actual.bytes != BYTES || actual.sha256 != SHA256 {
-        return Err("Python: tamanho ou SHA-256 divergente; arquivo recusado.".into());
+        return Err("Python: size or SHA-256 mismatch; file rejected.".into());
     }
     Ok(())
 }
@@ -202,12 +202,12 @@ pub fn install(root: &Path) -> Result<()> {
             println!("Extraindo CPython com SHA-256 verificado…");
             let stage = local.join(format!("cpython-staging-{}", id()));
             fs::create_dir(&stage).map_err(|e| e.to_string())?;
-            let tar = PathBuf::from(std::env::var_os("SystemRoot").ok_or("SystemRoot ausente")?)
+            let tar = PathBuf::from(std::env::var_os("SystemRoot").ok_or("SystemRoot is missing")?)
                 .join("System32/tar.exe");
             run(command(&tar).arg("-xf").arg(&archive).arg("-C").arg(&stage))?;
             checked_tree(&stage, &local)?;
             if !ready(&stage.join("tools/python.exe")) {
-                return Err("CPython extraído não passou na verificação de versão/pip.".into());
+                return Err("Extracted CPython did not pass the version/pip check.".into());
             }
             backup(&base, &local)?;
             crate::publish_payload(&stage, &base, std::time::Duration::from_secs(15))
@@ -217,14 +217,14 @@ pub fn install(root: &Path) -> Result<()> {
         println!("Configurando ambiente Python 3.12 x64…");
         run(command(&exe).args(["-I", "-m", "venv"]).arg(&environment))?;
         if !ready(&python) {
-            return Err("Ambiente Python criado não passou na verificação.".into());
+            return Err("The created Python environment did not pass verification.".into());
         }
     }
     for requirements in [
         "upstream/smm2recomp/recomp/tools/requirements-gen.txt",
         "toolchain/requirements-host.txt",
     ] {
-        println!("Instalando pacotes binários com hashes fixados: {requirements}");
+        println!("Installing binary packages with pinned hashes: {requirements}");
         run(command(&python)
             .args([
                 "-I",

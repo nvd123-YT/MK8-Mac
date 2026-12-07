@@ -24,7 +24,7 @@ pub fn url() -> Option<String> {
 }
 
 fn request(route: &str, body: Value) -> Result<Value> {
-    let base = url().ok_or("Relay pela internet ainda não configurado nesta edição.")?;
+    let base = url().ok_or("Internet relay is not configured in this edition yet.")?;
     let mut cmd = Command::new("curl");
     #[cfg(windows)]
     {
@@ -51,7 +51,7 @@ fn request(route: &str, body: Value) -> Result<Value> {
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|_| "Não foi possível iniciar o cliente HTTPS (curl).")?;
+        .map_err(|_| "Could not start the HTTPS client (curl).")?;
     let sent = child
         .stdin
         .take()
@@ -59,16 +59,16 @@ fn request(route: &str, body: Value) -> Result<Value> {
         .write_all(body.to_string().as_bytes());
     let output = child
         .wait_with_output()
-        .map_err(|_| "Falha consultando o relay.")?;
+        .map_err(|_| "Relay request failed.")?;
     if sent.is_err() || !output.status.success() {
-        return Err("Relay indisponível. Verifique a conexão.".into());
+        return Err("Relay is unavailable. Check your connection.".into());
     }
     let value: Value =
-        serde_json::from_slice(&output.stdout).map_err(|_| "Resposta inválida do relay.")?;
+        serde_json::from_slice(&output.stdout).map_err(|_| "Invalid response from the relay.")?;
     if value["ok"] != true {
         return Err(value["error"]
             .as_str()
-            .unwrap_or("Relay recusou a operação.")
+            .unwrap_or("Relay rejected the operation.")
             .to_owned());
     }
     Ok(value["data"].clone())
@@ -78,7 +78,7 @@ fn read_invite(value: &Value, identity: &str) -> Result<Invite> {
     Invite::decode(
         value["invite"]
             .as_str()
-            .ok_or("Relay não entregou o convite.")?,
+            .ok_or("Relay did not provide an invite.")?,
         identity,
     )
 }
@@ -89,11 +89,11 @@ impl InternetRoom {
         let room = Self {
             code: value["code"]
                 .as_str()
-                .ok_or("Relay não entregou o código.")?
+                .ok_or("Relay did not provide a code.")?
                 .into(),
             owner: value["owner"]
                 .as_str()
-                .ok_or("Relay não entregou a credencial.")?
+                .ok_or("Relay did not provide credentials.")?
                 .into(),
         };
         let invite = read_invite(&value, identity)?;

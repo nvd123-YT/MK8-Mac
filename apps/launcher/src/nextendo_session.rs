@@ -43,7 +43,7 @@ fn lock_profile(local: &Path) -> Result<std::fs::File> {
         .open(local.join(".nextendo-session.lock"))
         .map_err(|error| error.to_string())?;
     lock.try_lock()
-        .map_err(|error| format!("Outra instância está usando esta sessão Nextendo: {error}"))?;
+        .map_err(|error| format!("Another instance is using this Nextendo session: {error}"))?;
     Ok(lock)
 }
 
@@ -61,7 +61,7 @@ fn forget_saved_account(_install: Option<&Installation>, local: &Path) -> Result
         let error = std::io::Error::last_os_error();
         if error.raw_os_error() != Some(ERROR_NOT_FOUND as i32) {
             return Err(format!(
-                "Não foi possível apagar a credencial do Nextendo: {error}"
+                "Could not delete the Nextendo credential: {error}"
             ));
         }
     }
@@ -98,7 +98,7 @@ fn forget_saved_account(install: Option<&Installation>, local: &Path) -> Result<
         .status()
         .map_err(|error| error.to_string())?;
     if !status.success() {
-        return Err("Não foi possível remover o login do Nextendo. Desbloqueie o chaveiro e tente novamente.".into());
+        return Err("Could not remove the Nextendo sign-in. Unlock the keychain and try again.".into());
     }
     Ok(())
 }
@@ -131,7 +131,7 @@ impl Slot {
         let existed = unsafe { GetLastError() == ERROR_ALREADY_EXISTS };
         let owner = unsafe { OwnedHandle::from_raw_handle(handle) };
         if existed {
-            return Err("Não foi possível criar a sessão privada do Nextendo.".into());
+            return Err("Could not create a private Nextendo session.".into());
         }
         Ok(Self {
             name,
@@ -268,14 +268,14 @@ impl Session {
         login: bool,
     ) -> Result<()> {
         if self.busy() {
-            return Err("Aguarde a consulta ao Nextendo.".into());
+            return Err("Wait for the Nextendo check to finish.".into());
         }
         if !install.nextendo_launcher_supported {
-            return Err("Atualize a build para entrar no Nextendo pelo launcher.".into());
+            return Err("Update the build to sign in to Nextendo through the launcher.".into());
         }
         verify(&install.executable)?;
         let operation = mk8_build_manager::acquire_operation(root, local)?;
-        let name = self.name(local)?.ok_or("Sessão privada indisponível.")?;
+        let name = self.name(local)?.ok_or("Private session is unavailable.")?;
         let mut command = Command::new(&install.executable.path);
         command
             .arg(if login {

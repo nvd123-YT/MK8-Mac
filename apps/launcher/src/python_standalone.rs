@@ -62,7 +62,7 @@ pub fn ready(python: &Path) -> bool {
 fn verify(archive: &Path) -> Result<()> {
     let actual = hash_file(archive)?;
     if actual.bytes != BYTES || actual.sha256 != SHA256 {
-        return Err("Python: tamanho ou SHA-256 divergente; arquivo recusado.".into());
+        return Err("Python: size or SHA-256 mismatch; file rejected.".into());
     }
     Ok(())
 }
@@ -73,7 +73,7 @@ fn run(cmd: &mut Command) -> Result<()> {
         Ok(())
     } else {
         Err(format!(
-            "Preparação do Python falhou ({exit}). Consulte o log."
+            "Python setup failed ({exit}). Check the log."
         ))
     }
 }
@@ -138,7 +138,7 @@ pub fn install(root: &Path) -> Result<PathBuf> {
         if ready(&stage.join("python/bin/python3.12")) {
             Ok(())
         } else {
-            Err("CPython extraído não passou na verificação de versão.".into())
+            Err("Extracted CPython did not pass the version check.".into())
         }
     });
     if let Err(error) = extracted {
