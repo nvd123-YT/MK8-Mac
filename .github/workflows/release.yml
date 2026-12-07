@@ -64,11 +64,23 @@ jobs:
               core.warning(
                 `Cancelling obsolete run ${run.id}: ${run.name}, event=${run.event}, ref=${run.head_branch}, status=${run.status}`
               );
-              await github.rest.actions.cancelWorkflowRun({
-                owner,
-                repo,
-                run_id: run.id,
-              });
+              try {
+                await github.rest.actions.cancelWorkflowRun({
+                  owner,
+                  repo,
+                  run_id: run.id,
+                });
+              } catch (error) {
+                // GitHub can report a run as queued before it is cancellable.
+                // A 409 here is a harmless race; do not abort the release preflight.
+                if (error.status === 409) {
+                  core.warning(
+                    `Could not cancel run ${run.id} yet (HTTP 409); continuing preflight.`
+                  );
+                  continue;
+                }
+                throw error;
+              }
             }
 
             core.notice("Obsolete queued runs cleared; current tag release preserved.");
