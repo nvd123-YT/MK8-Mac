@@ -209,6 +209,8 @@ class DotnetRuntimeLayoutTests(unittest.TestCase):
         self.assertIn("ffmpeg=8.1.2=*_lgpl_*", source)
         self.assertIn('"cmake"', source)
         self.assertIn('"ninja"', source)
+        self.assertIn('"cmake"', source)
+        self.assertIn('"ninja"', source)
         self.assertEqual(
             self.macos_setup["dotnet_root"](),
             self.macos_setup["MACOS_ENV"] / "lib/dotnet"
