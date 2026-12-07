@@ -1,4 +1,4 @@
-"""Importação local do Booster Course Pass verificado para o perfil MK8 4.0.1."""
+"""Local import of the verified Booster Course Pass for the MK8 4.0.1 profile."""
 import argparse
 import hashlib
 import os
@@ -36,13 +36,13 @@ MANIFEST = struct.Struct("<8sQQIIQQ32s32s")
 REPACK_NAME = re.compile(rb"[0-9a-f]{32}(\.cnmt)?\.nc[az]")
 REPACK_LIMIT = 16
 REPACK_MAX = 64 * 1024**2  # (the Booster Course Pass contents are ~100 KiB; game and update NCAs are far larger)
-KNOWN_TITLES = {"0100152000022000": "jogo base", "0100152000022800": "atualização",
+KNOWN_TITLES = {"0100152000022000": "base game", "0100152000022800": "update",
                 "0100152000023001": "Booster Course Pass"}
 TOOL_ERRORS = {
-    21: "DLC: o pacote não tem os metadados do Booster Course Pass 0100152000023001. Confira se o arquivo é a DLC "
-        "e se o prod.keys é do mesmo console.",
-    22: "DLC: o Booster Course Pass do pacote não é a versão v65536 suportada.",
-    23: "DLC: o conteúdo do Booster Course Pass não foi encontrado ou está incompleto no pacote.",
+    21: "DLC: package is missing the Booster Course Pass 0100152000023001 metadata. Check that the file is the DLC "
+        "and that prod.keys is from the same console.",
+    22: "DLC: the package's Booster Course Pass is not the supported v65536 version.",
+    23: "DLC: Booster Course Pass content was not found or is incomplete in the package.",
 }
 
 
@@ -70,18 +70,18 @@ def regular_path(path):
     path = Path(path)
     for parent in (path, *path.parents):
         if is_link(parent) and not _is_macos_system_alias(parent):
-            raise ValueError(f"DLC: caminho com link recusado: {parent}")
+            raise ValueError(f"DLC: refusing a path containing a symlink: {parent}")
 
 
 def validate_files(folder):
     regular_path(folder)
     if {p.name for p in folder.iterdir()} != set(FILES):
-        raise ValueError("DLC: conjunto de arquivos inesperado.")
+        raise ValueError("DLC: unexpected file set.")
     for name, (size, expected) in FILES.items():
         path = folder / name
         regular_path(path)
         if not path.is_file() or path.stat().st_size != size or sha(path) != expected:
-            raise ValueError(f"DLC: arquivo não corresponde ao perfil: {name}")
+            raise ValueError(f"DLC: file does not match the profile: {name}")
 
 
 def manifest_bytes():
@@ -94,14 +94,14 @@ def validate_installation(folder):
     regular_path(folder / "installed.bin")
     if {p.name for p in folder.iterdir()} != {"installed.bin", f"{TITLE:016x}"} or \
             {p.name for p in (folder / f"{TITLE:016x}").iterdir()} != {"romfs"}:
-        raise ValueError("DLC: estrutura de instalação inesperada.")
+        raise ValueError("DLC: unexpected installation structure.")
     if (folder / "installed.bin").read_bytes() != manifest_bytes():
-        raise ValueError("DLC: manifesto inválido.")
+        raise ValueError("DLC: invalid manifest.")
     validate_files(folder / f"{TITLE:016x}/romfs")
 
 
 def attach(candidate, local):
-    """Reaproveita a instalação independente da identidade da build."""
+    """Reuses the installation regardless of build identity."""
     stable = local / "dlc"
     regular_path(stable)
     legacy = Path(candidate["data_root"]) / "extracted/dlc"
@@ -110,7 +110,7 @@ def attach(candidate, local):
         legacy = Path(previous["data_root"]) / "extracted/dlc"
     regular_path(legacy)
     if not legacy.resolve().is_relative_to(local.resolve()):
-        raise ValueError("DLC: instalação anterior fora da pasta selecionada.")
+        raise ValueError("DLC: previous installation is outside the selected folder.")
     if not stable.exists() and legacy.exists():
         validate_installation(legacy)
         require_space(local, 4 * GIB + 2 * 1024**2)
@@ -150,12 +150,12 @@ def unpacked_size(entry, name):
 def package_titles(index):
     titles = sorted({name[:16].decode() for name in index
                      if name.endswith(b".tik") and re.fullmatch(rb"[0-9a-fA-F]{32}\.tik", name)})
-    return ", ".join(f"{title} ({KNOWN_TITLES.get(title.lower(), 'outro título')})" for title in titles)
+    return ", ".join(f"{title} ({KNOWN_TITLES.get(title.lower(), 'other title')})" for title in titles)
 
 
 def log_package_members(index):
     members = sorted((entry.decode("ascii"), index[entry][1]) for entry in index if REPACK_NAME.fullmatch(entry.lower()))
-    listing = ", ".join(f"{name} ({size} bytes)" for name, size in members[:32]) or "nenhum"
+    listing = ", ".join(f"{name} ({size} bytes)" for name, size in members[:32]) or "none"
     if len(members) > 32:
         listing += f" (+{len(members) - 32} omitidos)"
     print(f"DLC: entradas NCA/NCZ no pacote ({len(members)}): {listing}", flush=True)
@@ -164,14 +164,14 @@ def log_package_members(index):
 def stage_member(stream, index, name, size, stage, staged):
     target = stage / (os.fsdecode(name[:-4]) + ".nca")
     if target.exists() or len(staged) >= REPACK_LIMIT:
-        raise ValueError("DLC: o NSP/NSZ contém conteúdos repetidos ou demais para o Booster Course Pass.")
+        raise ValueError("DLC: the NSP/NSZ contains duplicate content or too many files for the Booster Course Pass.")
     entry = Entry(stream, *index[name])
     pieces = ncz_chunks(entry, size) if name.endswith(b".ncz") else iter(lambda: entry.read(CHUNK), b"")
     with target.open("xb") as out:
         for data in pieces:
             out.write(data)
         if out.tell() != size:
-            raise ValueError(f"DLC: conteúdo truncado no pacote: {name.decode()}.")
+            raise ValueError(f"DLC: truncated content in package: {name.decode()}.")
     staged.append(size)
 
 
@@ -188,12 +188,12 @@ def stage_repacked(stream, index, stage, missing):
     if all(size in staged for size in sizes):
         return
     titles = package_titles(index)
-    found = f" O pacote contém: {titles}." if titles else ""
+    found = f" Package contains: {titles}." if titles else ""
     has_dlc_ticket = f"{TITLE:016x}" in titles.lower()
-    hint = ("Extraia uma nova cópia do Booster Course Pass do seu console." if has_dlc_ticket else
-            "Selecione o arquivo da DLC, não o do jogo ou da atualização.")
-    unsupported = ValueError(f"DLC: falta o arquivo {missing} (ou a variante .ncz) no NSP/NSZ do Booster Course Pass "
-                             f"{TITLE:016X} v65536, e nenhum conteúdo equivalente foi encontrado.{found} {hint}")
+    hint = ("Extract a fresh copy of the Booster Course Pass from your console." if has_dlc_ticket else
+            "Select the DLC file, not the game or update file.")
+    unsupported = ValueError(f"DLC: missing file {missing} (or the .ncz variant) in the Booster Course Pass NSP/NSZ "
+                             f"{TITLE:016X} v65536, and no equivalent content was found.{found} {hint}")
     # Only tickets of other titles: the player selected the game or the update.
     if titles and not has_dlc_ticket:
         log_package_members(index)
@@ -204,7 +204,7 @@ def stage_repacked(stream, index, stage, missing):
     small = [(name, size) for name, size in members if size is not None and size <= REPACK_MAX]
     if not small or len(small) > REPACK_LIMIT:
         raise unsupported
-    print("DLC: tamanhos diferentes dos verificados; a ferramenta identifica o conteúdo pelo cabeçalho.", flush=True)
+    print("DLC: sizes differ from the verified sizes; the tool identifies content by its header.", flush=True)
     for path in stage.glob("*.nca"):
         path.unlink()
     staged.clear()
@@ -221,24 +221,24 @@ def install(package, keys, local, *, reinstall=False):
     regular_path(candidate_path)
     candidate = json.loads(candidate_path.read_text(encoding="utf-8"))
     if candidate.get("schema") != 2 or candidate.get("profile") != "mk8d-smm2-experimental" or candidate.get("gameplay_verified"):
-        raise ValueError("DLC: candidato experimental incompatível.")
+        raise ValueError("DLC: incompatible experimental candidate.")
     for record in (candidate["executable"], *(record for name, record in candidate["files"].items() if not name.startswith("dlc-"))):
         if sha(Path(record["path"])) != record["sha256"]:
-            raise ValueError("DLC: arquivos da build alterados; verifique o candidato antes de importar.")
+            raise ValueError("DLC: build files have changed; verify the candidate before importing.")
     profile = json.loads((ROOT / "games/mk8d/profiles/4.0.1.json").read_text(encoding="utf-8"))
     for name, expected in profile["input_sha256"].items():
         record = candidate["files"]["npdm" if name == "main.npdm" else name]
         if record["sha256"] != expected or sha(Path(record["path"])) != expected:
-            raise ValueError("DLC: prepare primeiro o MK8 4.0.1 AArch64 verificado.")
+            raise ValueError("DLC: prepare the verified MK8 4.0.1 AArch64 build first.")
     data = Path(candidate["data_root"])
     if not data.is_absolute():
-        raise ValueError("DLC: dados do jogo fora da pasta selecionada.")
+        raise ValueError("DLC: game data is outside the selected folder.")
     regular_path(data)
     data = data.resolve()
     if not data.is_relative_to(local):
-        raise ValueError("DLC: dados do jogo fora da pasta selecionada.")
+        raise ValueError("DLC: game data is outside the selected folder.")
     if not Path(candidate["executable"]["path"]).resolve().is_relative_to(local):
-        raise ValueError("DLC: executável fora da pasta de dados selecionada.")
+        raise ValueError("DLC: executable is outside the selected data folder.")
     destination = local / "dlc"
     regular_path(destination)
     marker = destination / "installed.bin"
@@ -263,7 +263,7 @@ def install(package, keys, local, *, reinstall=False):
         save_candidate()
         return
     if not keys.is_file() or keys.stat().st_size == 0:
-        raise ValueError("DLC: selecione o prod.keys do seu console. O arquivo de chaves está ausente ou vazio.")
+        raise ValueError("DLC: select your console's prod.keys. The key file is missing or empty.")
     with tempfile.TemporaryDirectory(dir=local, prefix="dlc-stage-") as folder:
         stage = Path(folder)
         with package.open("rb") as stream:
@@ -272,15 +272,15 @@ def install(package, keys, local, *, reinstall=False):
                         for name in CONTENTS}
             for name, matches in variants.items():
                 if len(matches) > 1:
-                    raise ValueError(f"DLC: o NSP/NSZ contém as duas variantes (.nca e .ncz) de {name} no "
+                    raise ValueError(f"DLC: the NSP/NSZ contains both variants (.nca and .ncz) of {name} in the "
                                      f"Booster Course Pass {TITLE:016X} v65536.")
             # Combined NSPs may contain other titles; extract only this DLC and its ticket.
             tickets = [name for name in index if name.endswith(b".tik") and name.startswith(b"0100152000023001")]
             if len(tickets) > 1 or any(index[name][1] > 16384 for name in tickets):
-                raise ValueError("DLC: ticket ausente ou incompatível.")
+                raise ValueError("DLC: ticket is missing or incompatible.")
             if all(variants.values()):
                 if not tickets:
-                    raise ValueError("DLC: ticket ausente ou incompatível.")
+                    raise ValueError("DLC: ticket is missing or incompatible.")
                 for name, (size, expected) in CONTENTS.items():
                     write_verified_member(stream, index, variants[name][0], size, expected, stage / name)
             else:
@@ -300,12 +300,12 @@ def install(package, keys, local, *, reinstall=False):
             if result.returncode in (21, 23):
                 log_package_members(index)
             raise ValueError(TOOL_ERRORS.get(result.returncode,
-                                             "DLC: falha na validação de metadados, chaves ou integridade do arquivo."))
+                                             "DLC: metadata, key, or file integrity validation failed."))
         try:
             validate_files(stage / "output/romfs")
         except ValueError as error:
-            raise ValueError(f"{error} O Booster Course Pass do pacote não corresponde à edição v65536 verificada; "
-                             "extraia uma nova cópia do seu console.") from error
+            raise ValueError(f"{error} The package's Booster Course Pass does not match the verified v65536 release; "
+                             "extract a fresh copy from your console.") from error
         publish = stage / "publish"
         target = publish / f"{TITLE:016x}"
         target.mkdir(parents=True)
@@ -328,7 +328,7 @@ def install(package, keys, local, *, reinstall=False):
             if backup.exists():
                 backup.rename(destination)
             raise
-    print("DLC importado e verificado. Requer runtime com suporte a conteúdo adicional.")
+    print("DLC imported and verified. Requires a runtime with add-on content support.")
 
 
 if __name__ == "__main__":
@@ -336,7 +336,7 @@ if __name__ == "__main__":
     parser.add_argument("--package", required=True, type=Path)
     parser.add_argument("--keys", required=True, type=Path)
     parser.add_argument("--local", required=True, type=Path)
-    parser.add_argument("--reinstall", action="store_true", help="Valida o NSP novamente e preserva a instalação anterior em backup.")
+    parser.add_argument("--reinstall", action="store_true", help="Validates the NSP again and preserves the previous installation as a backup.")
     args = parser.parse_args()
     with exclusive_build(args.local):
         install(args.package, args.keys, args.local, reinstall=args.reinstall)

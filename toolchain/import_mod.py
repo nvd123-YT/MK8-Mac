@@ -24,10 +24,10 @@ def entry_path(info):
     if any(not part or part in (".", "..") or part.endswith((".", " "))
            or any(ord(c) < 32 or c in '<>:"|?*' for c in part)
            or RESERVED.match(part.split(".", 1)[0].rstrip()) for part in fields):
-        raise ValueError("O ZIP contém um caminho de arquivo inválido.")
+        raise ValueError("ZIP contains an invalid file path.")
     kind = stat.S_IFMT(info.external_attr >> 16)
     if kind not in (0, stat.S_IFREG, stat.S_IFDIR):
-        raise ValueError("O ZIP contém um link ou arquivo especial.")
+        raise ValueError("ZIP contains a symlink or special file.")
     return tuple(fields)
 
 
@@ -48,9 +48,9 @@ def contents(archive):
             loose.add(path[:index])
     candidates = roots or loose
     if len(candidates) > 1:
-        raise ValueError("O ZIP contém mais de uma pasta de mod. Separe os mods em arquivos ZIP individuais.")
+        raise ValueError("ZIP contains more than one mod folder. Put each mod in a separate ZIP file.")
     if not candidates:
-        raise ValueError("Não encontrei arquivos RomFS no ZIP.")
+        raise ValueError("No RomFS files were found in the ZIP.")
     root = next(iter(candidates))
     selected = []
     names = set()
@@ -62,23 +62,23 @@ def contents(archive):
             continue
         key = tuple(part.casefold() for part in relative)
         if key in names:
-            raise ValueError("O ZIP contém caminhos de arquivos duplicados.")
+            raise ValueError("ZIP contains duplicate file paths.")
         names.add(key)
         selected.append((info, relative))
     if not selected:
-        raise ValueError("Não encontrei arquivos RomFS no ZIP.")
+        raise ValueError("No RomFS files were found in the ZIP.")
     return selected
 
 
 def install(package, target):
     if not package.is_file() or package.suffix.lower() != ".zip":
-        raise ValueError("Selecione um arquivo ZIP do mod.")
+        raise ValueError("Select a mod ZIP file.")
     try:
         with ZipFile(package) as archive:
             selected = contents(archive)
             required = sum(info.file_size for info, _ in selected)
             if shutil.disk_usage(target.parent).free < required + (4 << 30):
-                raise ValueError("Espaço insuficiente para instalar o mod e preservar a reserva de 4 GiB.")
+                raise ValueError("Not enough free space to install the mod and preserve the 4 GiB reserve.")
             with tempfile.TemporaryDirectory(prefix=".import-", dir=target.parent) as scratch:
                 staged = Path(scratch) / "romfs"
                 for info, relative in selected:
@@ -93,9 +93,9 @@ def install(package, target):
                     target.rmdir()
                     raise
     except FileExistsError as error:
-        raise ValueError("Já existe um mod ou caminho com esse nome.") from error
+        raise ValueError("A mod or path with this name already exists.") from error
     except (BadZipFile, NotImplementedError, RuntimeError) as error:
-        raise ValueError("Não foi possível ler o ZIP. Confira se ele é válido e está sem senha.") from error
+        raise ValueError("Could not read the ZIP. Check that it is valid and not password-protected.") from error
 
 
 if __name__ == "__main__":

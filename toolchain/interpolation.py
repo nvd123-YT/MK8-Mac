@@ -1,11 +1,11 @@
-"""Respeita a interpolação declarada no cabeçalho SPH dos fragment shaders."""
+"""Honors interpolation declared in the SPH header of fragment shaders."""
 
 
 def prepare(runtime):
     path = runtime/'nvn/maxwell/translate.c'
     text = path.read_text(encoding='utf-8')
     changes = [
-        ('        c->omap_target = *(const uint32_t *)(sph + 0x48);', '''        // SPH: quatro componentes de dois bits por atributo; zero indica componente sem uso.
+        ('        c->omap_target = *(const uint32_t *)(sph + 0x48);', '''        // SPH: four two-bit components per attribute; zero indicates an unused component.
         for (int a = 0; a < 32; a++) {
             uint8_t imap = sph[0x18 + a];
             int type = 0;
