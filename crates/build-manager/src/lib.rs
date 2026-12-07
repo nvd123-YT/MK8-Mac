@@ -34,7 +34,7 @@ impl Default for Manager {
             child: None,
             status: Status {
                 state: "idle".into(),
-                detail: "Nenhuma preparação em andamento.".into(),
+                detail: "No preparation is in progress.".into(),
                 pid: None,
                 percent: 0.0,
                 phase: String::new(),
@@ -50,14 +50,14 @@ impl Default for Manager {
 /// Where a build is, from its log: (percent, phase). Shares measured on a first build from packages (1218 s:
 /// import and translation 261 s, native compilation 660 s, linking and game data 297 s): import 0-8 %
 /// (skipped when reused), runtime adaptation 8-9 %, translation of the game modules to C 9-21 %
-/// (`<module>: progress done/total`), native compilation 21-75 % (`Compilação nativa: i/n unidades`),
+/// (`<module>: progress done/total`), native compilation 21-75 % (`Native compilation: i/n unidades`),
 /// linking 75-90 % (a line per module, then the runtime libraries), game data 90-100 %.
 pub fn progress(log: &str) -> (f64, String) {
-    const TRANSLATE: &str = "Traduzindo o código do jogo";
-    const COMPILE: &str = "Compilando para o seu PC";
-    const LINK: &str = "Ligando o jogo";
+    const TRANSLATE: &str = "Translating game code";
+    const COMPILE: &str = "Compiling for your PC";
+    const LINK: &str = "Linking the game";
     let mut percent: f64 = 0.0;
-    let mut phase = "Iniciando".to_string();
+    let mut phase = "Starting".to_string();
     let mut modules: Vec<(String, f64)> = Vec::new();
     let mut runtime_update = false;
     let fraction = |text: &str| -> Option<(f64, f64)> {
@@ -70,11 +70,11 @@ pub fn progress(log: &str) -> (f64, String) {
             percent = percent.max(p);
             phase = name.into();
         };
-        if line.starts_with("Etapa: verificar compatibilidade da biblioteca do jogo") {
-            set(8.0, "Verificando a biblioteca do jogo");
-        } else if line.starts_with("Etapa: atualizar apenas o runtime") {
+        if line.starts_with("Step: verify game library compatibility") {
+            set(8.0, "Checking the game library");
+        } else if line.starts_with("Step: update runtime only") {
             runtime_update = true;
-            set(10.0, "Atualizando apenas o runtime");
+            set(10.0, "Updating the runtime only");
         } else if let Some(rest) = line
             .strip_prefix("Runtime x86_64-")
             .filter(|_| runtime_update)
@@ -84,23 +84,23 @@ pub fn progress(log: &str) -> (f64, String) {
             {
                 set(
                     10.0 + 75.0 * (done / total).min(1.0),
-                    "Atualizando apenas o runtime",
+                    "Updating the runtime only",
                 );
             }
-        } else if line.starts_with("Preparação completa:") {
+        } else if line.starts_with("Full preparation required:") {
             runtime_update = false;
             phase = "Preparando a build completa".into();
-        } else if line.starts_with("Importação: reconstruindo") {
-            set(1.0, "Lendo os pacotes do jogo");
-        } else if line.starts_with("Importação: aplicando") {
-            set(3.0, "Extraindo e verificando os arquivos do jogo");
-        } else if line.starts_with("Importação 4.0.1 verificada")
-            || line.starts_with("Importação: reaproveitando")
+        } else if line.starts_with("Import: rebuilding") {
+            set(1.0, "Reading game packages");
+        } else if line.starts_with("Import: applying") {
+            set(3.0, "Extracting and verifying game files");
+        } else if line.starts_with("Import 4.0.1 verified")
+            || line.starts_with("Import: reusing")
         {
-            set(8.0, "Arquivos do jogo verificados");
-        } else if line.starts_with("Etapa: validar e adaptar runtime") {
-            set(8.5, "Preparando o motor do jogo");
-        } else if line.starts_with("Etapa: traduzir") {
+            set(8.0, "Game files verified");
+        } else if line.starts_with("Step: validate and adapt runtime") {
+            set(8.5, "Preparing the game runtime");
+        } else if line.starts_with("Step: translate") {
             set(9.0, TRANSLATE);
         } else if let Some((module, rest)) = line.split_once(": progress ") {
             if let Some((done, total)) = fraction(rest) {
@@ -117,29 +117,29 @@ pub fn progress(log: &str) -> (f64, String) {
                 Some(entry) => entry.1 = 1.0,
                 None => modules.push((module.to_string(), 1.0)),
             }
-        } else if line.starts_with("Geração C concluída") {
+        } else if line.starts_with("C generation completed") {
             set(21.0, COMPILE);
-        } else if let Some(rest) = line.strip_prefix("Compilação nativa: ") {
+        } else if let Some(rest) = line.strip_prefix("Native compilation: ") {
             let share = fraction(rest).map_or(0.0, |(i, n)| (i / n).min(1.0));
             set(21.0 + 54.0 * share, COMPILE);
-        } else if line.starts_with("Compilação nativa concluída") {
+        } else if line.starts_with("Native compilation completed") {
             set(75.0, LINK);
-        } else if let Some(module) = line.strip_prefix("Ligando módulo ") {
+        } else if let Some(module) = line.strip_prefix("Linking module ") {
             let step = match module.trim_end_matches('.') {
                 "sdk" => 77.0,
                 "subsdk0" => 80.0,
                 _ => 83.0,
             };
             set(step, LINK);
-        } else if line.starts_with("Dependência:") {
-            set(88.0, "Copiando as bibliotecas do motor");
-        } else if line.starts_with("Etapa: preparar os dados do jogo") {
-            set(90.0, "Preparando os dados do jogo");
+        } else if line.starts_with("Dependency:") {
+            set(88.0, "Copying runtime libraries");
+        } else if line.starts_with("Step: prepare game data") {
+            set(90.0, "Preparing game data");
         } else if line.starts_with("Build experimental integrada")
-            || line.starts_with("Runtime e ligação:")
-            || line.starts_with("Runtime atualizado; biblioteca do jogo preservada.")
+            || line.starts_with("Runtime and linking:")
+            || line.starts_with("Runtime updated; game library preserved.")
         {
-            set(100.0, "Concluído");
+            set(100.0, "Completed");
         }
     }
     (percent.min(100.0), phase)
@@ -175,7 +175,7 @@ pub fn acquire_game(root: &Path, local: &Path) -> Result<Vec<ResourceGuard>> {
         .open(local.join(".build.lock"))
         .map_err(|e| e.to_string())?;
     file.try_lock()
-        .map_err(|e| format!("Preparação em andamento nesta pasta: {e}"))?;
+        .map_err(|e| format!("Preparation is already running in this folder: {e}"))?;
     guards.push(ResourceGuard(file));
     Ok(guards)
 }
@@ -206,7 +206,7 @@ fn acquire_resources(root: &Path, local: &Path, game: bool) -> Result<Vec<Resour
         } else {
             file.try_lock()
         };
-        result.map_err(|e| format!("Outra instância está usando dados ou ferramentas. Feche o jogo ou aguarde a operação: {e}"))?;
+        result.map_err(|e| format!("Another instance is using the data or tools. Close the game or wait for the operation: {e}"))?;
         guards.push(ResourceGuard(file));
     }
     Ok(guards)
@@ -253,16 +253,16 @@ fn terminate_tree_with(child: &mut Child, program: &str) -> Result<()> {
         .args(["/PID", &child.id().to_string(), "/T", "/F"])
         .creation_flags(0x08000000)
         .output()
-        .map_err(|e| format!("Falha ao iniciar cancelamento: {e}"))?;
+        .map_err(|e| format!("Failed to start cancellation: {e}"))?;
     if !output.status.success() && child.try_wait().map_err(|e| e.to_string())?.is_none() {
-        return Err("Não foi possível cancelar a árvore de processos.".into());
+        return Err("Could not cancel the process tree.".into());
     }
     child.wait().map_err(|e| e.to_string())?;
     Ok(())
 }
 
 const INTERRUPTED: &str =
-    "Preparação interrompida. Consulte o log; ao tentar de novo, as etapas concluídas são reaproveitadas.";
+    "Preparation was interrupted. Check the log; completed steps will be reused on the next attempt.";
 
 /// What the player sees when the preparation fails. A package integrity failure is shown as is. Otherwise the
 /// reason toolchain/build.py prints last (its error) goes in the message, so a report or a screenshot of Easy Setup
@@ -272,7 +272,7 @@ fn failure_detail(log: &str) -> String {
     if let Some(line) = log
         .lines()
         .rev()
-        .find(|line| line.starts_with("Falha de integridade no pacote "))
+        .find(|line| line.starts_with("Package integrity failure: "))
     {
         return line.into();
     }
@@ -300,7 +300,7 @@ fn failure_detail(log: &str) -> String {
     }
     let reason: String = reason.chars().take(300).collect();
     let reason = reason.trim_end_matches('.');
-    format!("Preparação interrompida: {reason}. Consulte o log; ao tentar de novo, as etapas concluídas são reaproveitadas.")
+    format!("Preparation interrupted: {reason}. Consulte o log; ao tentar de novo, as etapas concluídas são reaproveitadas.")
 }
 
 /// A Python exception line: "ValueError: ...", "MemoryError", "subprocess.CalledProcessError: ...".
@@ -327,9 +327,9 @@ impl Manager {
                     let ok = exit.success();
                     self.status.state = if ok { "candidate" } else { "failed" }.into();
                     self.status.detail = if ok {
-                        "Build do jogo pronta. Teste solo disponível.".into()
+                        "Game build ready. Solo testing is available.".into()
                     } else {
-                        // O processo já saiu e terminou de escrever o diagnóstico.
+                        // The process has already exited and finished writing the diagnostic report.
                         let log = self
                             .log
                             .as_ref()
@@ -340,7 +340,7 @@ impl Manager {
                     self.status.pid = None;
                     if ok {
                         self.status.percent = 100.0;
-                        self.status.phase = "Concluído".into();
+                        self.status.phase = "Completed".into();
                     }
                     self.status.duration_s = self.started.map(|t| t.elapsed().as_secs_f64());
                     self.child = None;
@@ -362,7 +362,7 @@ impl Manager {
     ) -> Result<()> {
         self.poll();
         if self.child.is_some() {
-            return Err("Já existe uma preparação em andamento.".into());
+            return Err("A preparation is already in progress.".into());
         }
         fs::create_dir_all(local).map_err(|e| e.to_string())?;
         let guards = acquire_operation(root, local)?;
@@ -401,10 +401,10 @@ impl Manager {
         let child = supervisor::spawn(&cmd, root, local, &log_path)?;
         self.status = Status {
             state: "running".into(),
-            detail: "Preparando o jogo.".into(),
+            detail: "Preparing the game.".into(),
             pid: Some(child.id()),
             percent: 0.0,
-            phase: "Iniciando".into(),
+            phase: "Starting".into(),
             started_ms: Some(now_ms()),
             duration_s: None,
         };
@@ -435,7 +435,7 @@ impl Manager {
             terminate_tree(child)?;
             self.child = None;
             self.status.state = "cancelled".into();
-            self.status.detail = "Cancelado. Etapas concluídas serão reutilizadas.".into();
+            self.status.detail = "Cancelled. Completed steps will be reused.".into();
             self.status.pid = None;
             self.status.duration_s = self.started.map(|t| t.elapsed().as_secs_f64());
         }
@@ -450,27 +450,27 @@ mod tests {
     #[test]
     fn failed_import_surfaces_the_package_message_from_the_log() {
         for message in [
-            "Falha de integridade no pacote do jogo base. Extraia uma nova cópia do seu console e selecione o pacote em Arquivos do jogo.",
-            "Falha de integridade no pacote da atualização 4.0.1. Extraia uma nova cópia do seu console e selecione o pacote em Arquivos do jogo.",
+            "Base game package integrity check failed. Extract a fresh copy from your console and select the package under Game Files.",
+            "The 4.0.1 update package integrity check failed. Extract a fresh copy from your console and select the package under Game Files.",
         ] {
-            let log = format!("Importação: reconstruindo os arquivos NCA dos pacotes.\r\n{message}\r\nHash do conteúdo diverge do perfil 4.0.1.\r\n");
+            let log = format!("Import: rebuilding NCA files from the packages.\r\n{message}\r\nContent hash does not match the 4.0.1 profile.\r\n");
             assert_eq!(super::failure_detail(&log), message);
         }
         // build.py's last line (its error) is the reason
         assert_eq!(
-            super::failure_detail("Etapa: compilar.\r\nFalha no compilador\r\n"),
-            "Preparação interrompida: Falha no compilador. Consulte o log; ao tentar de novo, as etapas concluídas são reaproveitadas."
+            super::failure_detail("Step: compile.\r\nCompiler failed\r\n"),
+            "Preparation interrupted: compiler failure. Check the log; completed steps will be reused on the next attempt."
         );
         // a failed tool step is explained by the exception that tool printed (#312: "Translating game code")
-        let log = "Etapa: traduzir AArch64 para C e preparar runtime em paralelo.\n\
+        let log = "Step: translate AArch64 to C and prepare the runtime in parallel.\n\
                    Traceback (most recent call last):\n  File \"gen.py\", line 9, in <module>\n\
                    MemoryError\n\
                    Command '['python', 'generate.py']' returned non-zero exit status 1.\n";
-        assert!(super::failure_detail(log).starts_with("Preparação interrompida: MemoryError. "));
+        assert!(super::failure_detail(log).starts_with("Preparation interrupted: MemoryError. "));
         // nothing but progress: the generic message
         for log in [
             "",
-            "Etapa: preparar os dados do jogo.\n",
+            "Step: prepare game data.\n",
             "progress 0.31 Translating game code\n",
         ] {
             assert_eq!(super::failure_detail(log), super::INTERRUPTED);
@@ -538,51 +538,51 @@ mod tests {
     #[test]
     fn progress_follows_the_build_stages() {
         assert_eq!(progress("").0, 0.0);
-        let import = "Importação: reconstruindo os arquivos NCA dos pacotes.\nImportação: aplicando atualização\n";
+        let import = "Import: rebuilding NCA files from the packages.\nImport: applying atualização\n";
         let (p, phase) = progress(import);
         assert_eq!(p, 3.0);
         assert!(phase.starts_with("Extraindo"));
         let mut log = String::from(import);
-        log += "Importação 4.0.1 verificada.\nMK8: verificando entradas e runtime.\nEtapa: validar e adaptar runtime\n";
-        log += "Etapa: traduzir AArch64 para C e preparar runtime Windows em paralelo.\nRuntime Windows: 13/210 unidades\n";
+        log += "Import 4.0.1 verified.\nMK8: verifying inputs and runtime.\nStep: validate and adapt runtime\n";
+        log += "Step: translate AArch64 para C e preparar runtime Windows em paralelo.\nRuntime Windows: 13/210 unidades\n";
         assert_eq!(progress(&log).0, 9.0);
         // One of three modules half done: a sixth of the translation share.
         log += "subsdk0: progress 500/1000 files 3\n";
         let (p, phase) = progress(&log);
         assert!((p - 11.0).abs() < 1e-9, "{p}");
-        assert_eq!(phase, "Traduzindo o código do jogo");
-        log += "subsdk0: wrote 115 chunks, 11s total\nsdk: progress 10/20 files 1\nGeração C concluída em 261.3 s.\n";
+        assert_eq!(phase, "Translating game code");
+        log += "subsdk0: wrote 115 chunks, 11s total\nsdk: progress 10/20 files 1\nC generation completed in 261.3 s.\n";
         assert_eq!(progress(&log).0, 21.0);
-        log += "Compilação nativa: 8 compiladores, 484 unidades.\nCompilação nativa: 242/484 unidades\n";
+        log += "Native compilation: 8 compiladores, 484 unidades.\nNative compilation: 242/484 unidades\n";
         let (p, phase) = progress(&log);
         assert!((p - 48.0).abs() < 1e-9, "{p}");
-        assert_eq!(phase, "Compilando para o seu PC");
-        log += "Compilação nativa concluída em 660.1 s.\n";
+        assert_eq!(phase, "Compiling for your PC");
+        log += "Native compilation completed in 660.1 s.\n";
         assert_eq!(progress(&log).0, 75.0);
-        log += "Ligando módulo sdk...\nLigando módulo main...\nDependência: libgcc\n";
+        log += "Linking module sdk...\nLinking module main...\nDependency: libgcc\n";
         assert_eq!(progress(&log).0, 88.0);
-        log += "Etapa: preparar os dados do jogo.\n";
-        assert_eq!(progress(&log), (90.0, "Preparando os dados do jogo".into()));
+        log += "Step: prepare game data.\n";
+        assert_eq!(progress(&log), (90.0, "Preparing game data".into()));
         log += "Build experimental integrada. Use Testar solo experimental.\n";
-        assert_eq!(progress(&log), (100.0, "Concluído".into()));
+        assert_eq!(progress(&log), (100.0, "Completed".into()));
     }
 
     #[test]
     fn progress_reports_runtime_update_and_full_fallback() {
-        let update = "Etapa: verificar compatibilidade da biblioteca do jogo.\n\
-                      Etapa: atualizar apenas o runtime.\n\
+        let update = "Step: verify game library compatibility.\n\
+                      Step: update runtime only.\n\
                       Runtime x86_64-windows-gnu: 2/4 unidades\n";
         assert_eq!(
             progress(update),
-            (47.5, "Atualizando apenas o runtime".into())
+            (47.5, "Updating the runtime only".into())
         );
         assert_eq!(
-            progress(&format!("{update}Preparação completa: incompatível.\n")).1,
+            progress(&format!("{update}Full preparation required: incompatível.\n")).1,
             "Preparando a build completa"
         );
         assert_eq!(
             progress(&format!(
-                "{update}Runtime atualizado; biblioteca do jogo preservada."
+                "{update}Runtime updated; game library preserved."
             ))
             .0,
             100.0
@@ -591,10 +591,10 @@ mod tests {
 
     #[test]
     fn a_reused_import_and_out_of_order_lines_never_go_back() {
-        let log = "Importação: reaproveitando arquivos extraídos.\nCompilação nativa: 400/484 unidades\nsubsdk0: progress 1/10 files 1\n";
+        let log = "Import: reusing extracted files.\nNative compilation: 400/484 unidades\nsubsdk0: progress 1/10 files 1\n";
         assert!(progress(log).0 > 65.0);
         assert_eq!(
-            progress("Importação: reaproveitando arquivos extraídos.\n").0,
+            progress("Import: reusing extracted files.\n").0,
             8.0
         );
     }

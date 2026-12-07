@@ -59,11 +59,11 @@ def preflight(config):
     errors = []
     upstream = Path(config.get("upstream") or ROOT / "upstream/smm2recomp")
     if not (upstream / "recomp/tools/gen.py").is_file():
-        errors.append("Fontes do runtime ausentes; selecione a raiz que contém recomp/tools/gen.py")
+        errors.append("Runtime sources are missing; select the root containing recomp/tools/gen.py")
     profile = json.loads(select_profile(config).read_text(encoding="utf-8"))
     for name in (*profile["modules"], "main.npdm"):
         if not config.get("exefs") or not (Path(config["exefs"]) / name).is_file():
-            errors.append(f"ExeFS do MK8 ausente: {name}")
+            errors.append(f"Missing MK8 ExeFS module: {name}")
     npdm = Path(config.get("exefs") or ".") / "main.npdm"
     if config.get("exefs") and npdm.is_file():
         try:
@@ -73,29 +73,29 @@ def preflight(config):
         unexpected = sorted(p.name for p in npdm.parent.glob("subsdk*")
                             if p.is_file() and p.name not in profile["modules"])
         if unexpected:
-            errors.append("Runtime ainda não contempla estes módulos do jogo: " + ", ".join(unexpected))
+            errors.append("Runtime does not include these game modules: " + ", ".join(unexpected))
         for name, expected in profile.get("input_sha256", {}).items():
             path = npdm.parent / name
             if path.is_file() and sha(path) != expected:
-                errors.append(f"Módulo {name} não corresponde ao perfil selecionado; não misture versões.")
+                errors.append(f"Module {name} does not match the selected profile; do not mix versions.")
     result = subprocess.run([python_tool(), "-c", "import capstone, lz4.block, unicorn"], capture_output=True)
     if result.returncode:
-        errors.append("Dependências de geração ausentes. Execute a etapa Ferramentas no launcher")
+        errors.append("Code-generation dependencies are missing. Run the Tools step in the launcher.")
     return errors
 
 
 def validate_game_identity(path):
     raw = Path(path).read_bytes()
     if len(raw) < 0x80 or raw[:4] != b"META":
-        raise ValueError("main.npdm inválido: cabeçalho META ausente ou truncado")
+        raise ValueError("Invalid main.npdm: META header is missing or truncated")
     offset, size = struct.unpack_from("<II", raw, 0x70)
     if offset < 0x80 or size < 0x38 or offset + size > len(raw) or raw[offset:offset+4] != b"ACI0":
-        raise ValueError("main.npdm inválido: seção ACI0 fora dos limites ou ausente")
+        raise ValueError("Invalid main.npdm: ACI0 section is missing or out of bounds")
     title_id = struct.unpack_from("<Q", raw, offset + 0x10)[0]
     if title_id != 0x0100152000022000:
-        raise ValueError(f"Jogo incorreto: Title ID {title_id:016X}; esperado MK8 Deluxe 0100152000022000")
+        raise ValueError(f"Incorrect game: Title ID {title_id:016X}; expected MK8 Deluxe 0100152000022000")
     if not raw[0x0c] & 1:
-        raise ValueError("ExeFS AArch32 (32 bits): este tradutor requer AArch64 (64 bits). Importe uma atualização AArch64 do MK8; renomear módulos não converte a arquitetura.")
+        raise ValueError("ExeFS is AArch32 (32-bit): this translator requires AArch64 (64-bit). Import an AArch64 MK8 update; renaming modules does not convert the architecture.")
     return f"{title_id:016X}"
 
 
@@ -125,17 +125,17 @@ def runtime_matches(prepared, receipt):
 def prepare_runtime(job, upstream, profile_path):
     require_space(job)
     prepared = job / "runtime"
-    print("Etapa: validar e adaptar runtime", flush=True)
+    print("Step: validate and adapt runtime", flush=True)
     cleanup_stale(job, "runtime-pending-*")  # (a preparation cut off before it finished)
     if prepared.exists() and not runtime_matches(prepared, job / "runtime-hashes.json"):
-        print("Runtime sem recibo válido ou alterado; preparando novamente a partir das fontes verificadas.", flush=True)
+        print("Runtime receipt is missing or invalid; preparing again from verified sources.", flush=True)
         remove_owned(prepared, job)
     if not (prepared / "MK8-ADOPTION.json").is_file():
         stage = job / f"runtime-pending-{time.time_ns()}"
         subprocess.run([sys.executable, ROOT / "runtime/prepare.py", "--upstream", upstream, "--output", stage, "--profile", profile_path], check=True)
         stage.rename(prepared)
     else:
-        print("Runtime preparado anteriormente; verificado.", flush=True)
+        print("Previously prepared runtime verified.", flush=True)
     runtime_hashes = {str(p.relative_to(prepared)): sha(p) for p in prepared.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
     atomic_json(job / "runtime-hashes.json", runtime_hashes)
     return prepared
@@ -155,10 +155,10 @@ def build(config, local, prefer_runtime_update=False):
     if config.get("base_package") or config.get("update_package"):
         from import_mk8 import prepare
         config = prepare(config, local, validate_game_identity)
-    print("MK8: verificando entradas e runtime.", flush=True)
+    print("MK8: verifying inputs and runtime.", flush=True)
     errors = preflight(config)
     if errors:
-        raise ValueError("Preparação bloqueada:\n- " + "\n- ".join(errors))
+        raise ValueError("Preparation blocked:\n- " + "\n- ".join(errors))
     profile_path = select_profile(config)
     profile = json.loads(profile_path.read_text(encoding="utf-8"))
     upstream = Path(config.get("upstream") or ROOT / "upstream/smm2recomp").resolve()
@@ -194,7 +194,7 @@ def build(config, local, prefer_runtime_update=False):
             pending = imported / (name + ".pending")
             shutil.copyfile(Path(config["exefs"]) / name, pending)
             if sha(pending) != inputs[name]:
-                raise ValueError(f"Arquivo de origem alterado durante importação: {name}")
+                raise ValueError(f"Source file changed during import: {name}")
             os.replace(pending, dest)
     validate_game_identity(imported / "main.npdm")
     prepared = prepare_runtime(job, upstream, profile_path)
@@ -209,14 +209,14 @@ def build(config, local, prefer_runtime_update=False):
         host_workers = min(4, max(1, default_workers() // 3))
         host = pool.submit(build_host, prepared, output, workers=host_workers)
         dll_link = pool.submit(prepare_dll_link, job / "linker-check")
-        print("Etapa: traduzir AArch64 para C e preparar runtime em paralelo.", flush=True)
+        print("Step: translate AArch64 to C and prepare the runtime in parallel.", flush=True)
         subprocess.run([python_tool(), ROOT / "toolchain/recompiler/generate.py", "--source", prepared, "--exefs", imported, "--output", job / "generated", "--profile", profile_path], check=True)
         receipt = {"identity": identity, "guest_key": identity, "inputs": inputs, "source": str(prepared), "generated": str(job / "generated"), "state": "generated", "gameplay_verified": False,
                    "remaining": ["link native graphics and game code", "boot and complete a race"]}
         atomic_json(job / "generation-receipt.json", receipt)
         atomic_json(local / "generation.json", receipt)
         generated_at = time.perf_counter()
-        print(f"Geração C concluída em {generated_at-started:.1f} s. Compilando código nativo.", flush=True)
+        print(f"C generation completed in {generated_at-started:.1f} s. Compiling native code.", flush=True)
         if host.done():
             host.result()
         result = compile_modules(prepared, job / "generated", job / "native-optimized", profile["modules"],
@@ -224,11 +224,11 @@ def build(config, local, prefer_runtime_update=False):
         result["identity"] = identity
         atomic_json(local / "native.json", result)
         native_at = time.perf_counter()
-        print(f"Compilação nativa concluída em {native_at-generated_at:.1f} s.", flush=True)
+        print(f"Native compilation completed in {native_at-generated_at:.1f} s.", flush=True)
         dll_link.result()
         finish(config, local, executable=host.result())
     finished = time.perf_counter()
-    print(f"Runtime e ligação: {finished-native_at:.1f} s. Preparação total: {finished-started:.1f} s.", flush=True)
+    print(f"Runtime and linking: {finished-native_at:.1f} s. Total preparation time: {finished-started:.1f} s.", flush=True)
 
 
 def filesystem_path(path):
@@ -242,21 +242,21 @@ def filesystem_path(path):
 
 def validate_romfs_paths(source, destination):
     if not source or not (filesystem_path(source)/'Course').is_dir():
-        raise ValueError('RomFS do MK8 ausente ou incompleto')
+        raise ValueError('MK8 RomFS is missing or incomplete')
     source, destination = filesystem_path(source), filesystem_path(destination)
     for folder, dirs, files in os.walk(source, onerror=walk_error, followlinks=False):
         parent = destination/Path(folder).relative_to(source)
         for name in dirs:
             if is_link(Path(folder)/name):
-                raise ValueError(f'Pasta de origem contém link: {Path(folder)/name}')
+                raise ValueError(f'Source folder contains a symbolic link: {Path(folder)/name}')
         # Windows counts UTF-16 code units and the terminating NUL. The mirror
         # also creates a temporary sibling before publishing each hard link.
         longest = max((len(name.encode('utf-16-le')) // 2 for name in dirs + files), default=0)
         if files:
             longest = max(longest, len(f'.mk8-{os.getpid()}-{time.time_ns()}.pending'))
         if len(str(parent).encode('utf-16-le')) // 2 + 1 + longest >= 32767:
-            raise ValueError(f'Caminho do RomFS excede o limite de caminho estendido do Windows em {parent}. '
-                             'Escolha uma pasta de dados mais curta.')
+            raise ValueError(f'RomFS path exceeds the Windows extended path limit at {parent}. '
+                             'Choose a shorter data folder.')
 
 
 def mirror(path, target, copy_ok=False):
@@ -265,7 +265,7 @@ def mirror(path, target, copy_ok=False):
     The launcher runs with Windows' RedirectionTrust mitigation (GetProcessMitigationPolicy reports
     EnforceRedirectionTrust=1): it and the processes it starts refuse junctions created without
     administrator rights (WinError 448). A junction to the RomFS made the launcher report
-    "Instalação incompleta: RomFS ausente" right after a successful build. Hard links are not
+    "Incomplete installation: RomFS is missing" right after a successful build. Hard links are not
     reparse points and take no extra space, but need the same volume: a small tree (`copy_ok`) is
     copied instead; a large one fails with the reason rather than copying gigabytes.
     """
@@ -276,13 +276,13 @@ def mirror(path, target, copy_ok=False):
     for folder, dirs, files in os.walk(target, onerror=walk_error, followlinks=False):
         for name in dirs:
             if is_link(Path(folder)/name):
-                raise ValueError(f'Pasta de origem contém link: {Path(folder)/name}')
+                raise ValueError(f'Source folder contains a symbolic link: {Path(folder)/name}')
         for name in files:
             src = Path(folder)/name
             src.stat()
             sources.append(src)
     if not target.is_dir():
-        raise ValueError(f'Pasta de origem indisponível: {target}')
+        raise ValueError(f'Source folder is unavailable: {target}')
     unlink_link(path)  # only the link left by older builds; its target is untouched
     wanted = set()
     for src in sources:
@@ -308,9 +308,9 @@ def mirror(path, target, copy_ok=False):
             if not copy_ok:
                 if Path(target.anchor).resolve() == Path(path.absolute().anchor).resolve():
                     # Same drive: the file system has no hard links (FAT32/exFAT).
-                    raise ValueError(f'O disco {path.anchor} não aceita hard links (FAT32/exFAT). A pasta de dados '
+                    raise ValueError(f'The {path.anchor} drive does not support hard links (FAT32/exFAT). The data folder '
                                      f'precisa estar num disco NTFS: {error}') from error
-                raise ValueError(f'{target} precisa estar no mesmo disco da pasta de dados ({path.anchor}): {error}') from error
+                raise ValueError(f'{target} must be on the same drive as the data folder ({path.anchor}): {error}') from error
             shutil.copy2(src, pending)
         os.replace(pending, dst)
     target.stat()  # A disconnected source is not evidence that old destination files are stale.
@@ -394,18 +394,18 @@ def finish(config, local, executable=None):
     if native.get('target', 'x86_64-windows-gnu') != TARGET:
         raise ValueError('Objetos nativos pertencem a outra plataforma; execute Build.')
     if native['identity'] != generated['identity'] or sha(native['archive']) != native['sha256']:
-        raise ValueError('Objetos nativos não correspondem à geração atual')
+        raise ValueError('Native objects do not match the current generation')
     for obj in native.get('object_files', []):
         if sha(obj['path']) != obj['sha256']:
-            raise ValueError('Objeto nativo alterado: '+obj['path'])
+            raise ValueError('Native object changed: '+obj['path'])
     source = compiler_path(generated['source']); job = source.parent
     for name in ('main', 'sdk', 'subsdk0', 'main.npdm'):
         if sha(job/'inputs/exefs'/name) != generated['inputs'][name]:
-            raise ValueError('Entrada alterada: '+name)
+            raise ValueError('Input changed: '+name)
     romfs = Path(config.get('romfs') or '')
     nacp = Path(config.get('nacp') or '')
     if not config.get('romfs') or not (filesystem_path(romfs)/'Course').is_dir():
-        raise ValueError('RomFS do MK8 ausente ou incompleto')
+        raise ValueError('MK8 RomFS is missing or incomplete')
     if not nacp.is_file() or nacp.read_bytes()[0x3060:0x3070].split(b'\0')[0] != b'4.0.1':
         raise ValueError('Esta build experimental exige NACP do MK8 4.0.1')
     output = executable.parent if executable is not None else job/('host-debug' if native['optimization'] == '-O0' else 'host-optimized')
@@ -425,14 +425,14 @@ def finish(config, local, executable=None):
         subprocess.run([python_tool(), ROOT/'scripts/runtime-dlls.py', output], check=True)
     # Deep build hashes made Win32 stat silently omit 192 RomFS files at MAX_PATH.
     data = game_data_root(config, local, generated['identity'])
-    print('Etapa: preparar os dados do jogo.', flush=True)
+    print('Step: prepare game data.', flush=True)
     extracted = data/'extracted'
     exefs = extracted/'exefs'
     if data != local/'imports/mk8-4.0.1':
         exefs = job/'inputs/exefs'
         for name in ('exefs', 'romfs'):
             for removed in unlink_links_on_the_way(extracted/name, local):
-                print(f'Link antigo removido (só o link): {removed}', flush=True)
+                print(f'Removed old symbolic link (link only): {removed}', flush=True)
         mirror(extracted/'exefs', exefs)
         mirror(extracted/'romfs', romfs)
     prepare_system_data(config, local)
@@ -451,7 +451,7 @@ def finish(config, local, executable=None):
     for name in ('main', 'sdk', 'subsdk0', 'main.npdm'):
         record = file_record(exefs/name)
         if record['sha256'] != generated['inputs'][name]:
-            raise ValueError('Entrada alterada: '+name)
+            raise ValueError('Input changed: '+name)
         files['npdm' if name == 'main.npdm' else name] = record
     executable = file_record(exe)
     identity = hashlib.sha256(json.dumps({'generation': generated['identity'], 'files': files, 'exe': executable}, sort_keys=True).encode()).hexdigest()
@@ -471,7 +471,7 @@ def finish(config, local, executable=None):
     attach(candidate, local)
     candidate['identity'] = hashlib.sha256(json.dumps({'generation': generated['identity'], 'files': files, 'exe': executable}, sort_keys=True).encode()).hexdigest()
     atomic_json(local/'candidate.json', candidate)
-    print('Build experimental integrada. Use Testar solo experimental; nenhuma corrida está qualificada.', flush=True)
+    print('Experimental build integrated. Use Test Experimental Solo; gameplay has not been verified.', flush=True)
 
 
 class GameLibraryMismatch(ValueError):
@@ -498,7 +498,7 @@ def update_runtime(local, candidate, source, output, identity, *, check_library=
         try:
             subprocess.run([exe, "--check-game-library", library], check=True, timeout=60)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
-            raise GameLibraryMismatch("O novo runtime não aceitou a biblioteca do jogo.") from error
+            raise GameLibraryMismatch("The new runtime rejected the game library.") from error
     candidate['executable'] = {'path': str(exe), 'sha256': sha(exe), 'bytes': exe.stat().st_size}
     candidate['files']['settings-layout'] = file_record(settings_layout)
     candidate['files']['settings-common-layout'] = file_record(settings_layout.with_name('common.sarc'))
@@ -542,14 +542,14 @@ def refresh_runtime(local):
     source = compiler_path(generated['source'])
     for rel, expected in json.loads((source.parent/'runtime-hashes.json').read_text(encoding='utf-8')).items():
         if sha(source/rel) != expected:
-            raise ValueError('Runtime preparado alterado; use uma preparação completa: '+rel)
+            raise ValueError('Prepared runtime has changed; run a full preparation: '+rel)
     if Path(candidate['files']['gamelib']['path']).name != GAME_NAME:
-        raise ValueError('Biblioteca de outra plataforma; execute Build.')
+        raise ValueError('Game library is for another platform; run Build.')
     for name in ('settings-layout', 'settings-common-layout', 'camera-pause-layout', 'controller-layout', 'star-music-voices'):
         candidate['files'].pop(name, None)
     for file in candidate['files'].values():
         if sha(file['path']) != file['sha256']:
-            raise ValueError('Biblioteca/dado alterado; use --finish: '+file['path'])
+            raise ValueError('Game library/data changed; use --finish: '+file['path'])
     # As the launcher's runtime update: the new runtime must still load the kept game library. A guest library
     # built against exports the runtime no longer has (5-8 players, 2686bea) otherwise fails only at startup
     # (Windows error 127), after this said it was preserved.
@@ -557,8 +557,8 @@ def refresh_runtime(local):
         update_runtime(local, candidate, source, Path(candidate['executable']['path']).parent, generated['identity'],
                        check_library=True)
     except GameLibraryMismatch as error:
-        raise ValueError(f'{error} Execute uma preparação completa (sem --runtime-only).') from error
-    print('Runtime atualizado; biblioteca do jogo preservada. Gameplay não qualificado.', flush=True)
+        raise ValueError(f'{error} Run a full preparation (without --runtime-only).') from error
+    print('Runtime updated; game library preserved. Gameplay has not been verified.', flush=True)
 
 
 def same_romfs(source, prepared):
@@ -570,7 +570,7 @@ def same_romfs(source, prepared):
         for folder, dirs, names in os.walk(root, onerror=walk_error, followlinks=False):
             for name in (*dirs, *names):
                 if is_link(Path(folder) / name):
-                    raise ValueError("RomFS contém um link.")
+                    raise ValueError("RomFS contains a symbolic link.")
             for name in names:
                 yield (Path(folder) / name).relative_to(root)
     original = set(files(source))
@@ -580,7 +580,7 @@ def same_romfs(source, prepared):
 def try_runtime_update(config, local, identity, profile, upstream, modules):
     from host import GAME_NAME
     from native import WINDOWS
-    print("Etapa: verificar compatibilidade da biblioteca do jogo.", flush=True)
+    print("Step: verify game library compatibility.", flush=True)
     stage = None
     try:
         candidate = json.loads((local / "candidate.json").read_text(encoding="utf-8"))
@@ -588,13 +588,13 @@ def try_runtime_update(config, local, identity, profile, upstream, modules):
         if (candidate.get("profile") != "mk8d-smm2-experimental" or candidate.get("schema") != 2
                 or candidate.get("gameplay_verified") is not False
                 or candidate.get("guest_build") != {"key": identity, "romfs": str(romfs)}):
-            raise ValueError("Recibo da biblioteca ausente ou incompatível.")
+            raise ValueError("Game library receipt is missing or incompatible.")
         data = Path(candidate["data_root"]).resolve()
         if not data.is_relative_to(local) or not same_romfs(romfs, data / "extracted/romfs"):
-            raise ValueError("Os arquivos do jogo foram alterados.")
+            raise ValueError("Game files have changed.")
         files = candidate["files"]
         if sha(config["nacp"]) != files["nacp"]["sha256"]:
-            raise ValueError("Os metadados do jogo foram alterados.")
+            raise ValueError("Game metadata has changed.")
         guest = {"gamelib": GAME_NAME, "gamelib-id": GAME_NAME + ".id"}
         if WINDOWS:
             guest.update({name: name for name in files
@@ -602,18 +602,18 @@ def try_runtime_update(config, local, identity, profile, upstream, modules):
                                  name in (f"mk8d-code-{module}-part0.dll", f"mk8d-code-{module}-part1.dll")
                                  for module in modules)})
             if not all(f"mk8d-code-{module}.dll" in guest for module in modules):
-                raise ValueError("Faltam módulos da biblioteca do jogo.")
+                raise ValueError("Game library modules are missing.")
         retained = {name: files[name] for name in ("nacp", "main", "sdk", "subsdk0", "npdm", *guest)}
         for name, record in retained.items():
             path = Path(record["path"]).resolve()
             if (not path.is_relative_to(local) and name != "nacp"
                     or (name in guest and path.name != guest[name])
                     or path.stat().st_size != record["bytes"] or sha(path) != record["sha256"]):
-                raise ValueError("Biblioteca ou arquivo do jogo alterado.")
+                raise ValueError("Game library or game file has changed.")
         jobs = local / "builds"
         jobs.mkdir(exist_ok=True)
         if jobs.resolve() != jobs or is_link(jobs):
-            raise ValueError("Pasta de builds redirecionada.")
+            raise ValueError("Builds folder has been redirected.")
         stage = Path(tempfile.mkdtemp(prefix="runtime-update-", dir=jobs))
         output = stage / "host"
         output.mkdir()
@@ -624,10 +624,10 @@ def try_runtime_update(config, local, identity, profile, upstream, modules):
     except (AttributeError, KeyError, OSError, TypeError, ValueError) as error:
         if stage is not None:
             remove_owned(stage, stage.parent)
-        print(f"Preparação completa: {error}", flush=True)
+        print(f"Full preparation required: {error}", flush=True)
         return False
 
-    print("Etapa: atualizar apenas o runtime.", flush=True)
+    print("Step: update runtime only.", flush=True)
     try:
         source = prepare_runtime(stage, upstream, profile)
         prepare_system_data(config, local)
@@ -635,12 +635,12 @@ def try_runtime_update(config, local, identity, profile, upstream, modules):
         update_runtime(local, candidate, source, output, identity, check_library=True)
     except GameLibraryMismatch as error:
         remove_owned(stage, stage.parent)
-        print(f"Preparação completa: {error}", flush=True)
+        print(f"Full preparation required: {error}", flush=True)
         return False
     except Exception:
         remove_owned(stage, stage.parent)
         raise
-    print('Runtime atualizado; biblioteca do jogo preservada. Gameplay não qualificado.', flush=True)
+    print('Runtime updated; game library preserved. Gameplay has not been verified.', flush=True)
     return True
 
 
