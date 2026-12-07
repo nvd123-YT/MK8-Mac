@@ -14,16 +14,16 @@ const THUMB=84;
 const VIEWS={head:{y:34.5,h:104},face:{y:32,h:62},eyes:{y:32,h:30},nose:{y:25,h:32},mouth:{y:18,h:40}};
 // Parts of the Mii, as the console's Mii Maker groups them. kind: style | color | toggle | range | skin | favorite | gender
 const TABS=[
-  ['body','Corpo',[[40,'Tipo','gender'],[41,'Altura','range'],[42,'Porte','range'],[39,'Cor favorita','favorite']]],
-  ['face','Rosto',[[45,'Formato do rosto','style','face'],[46,'Tom de pele','skin'],[47,'Rugas','style','face'],[48,'Maquiagem','style','face']]],
-  ['hair','Cabelo',[[49,'Penteado','style','head'],[50,'Cor do cabelo','color','head'],[51,'Inverter penteado','toggle']]],
-  ['eyes','Olhos',[[52,'Olhos','style','eyes'],[53,'Cor dos olhos','color','eyes'],[54,'Tamanho','range'],[55,'Proporção','range'],[56,'Rotação','range'],[57,'Distância','range'],[58,'Altura','range']]],
-  ['brows','Sobrancelhas',[[59,'Sobrancelhas','style','eyes'],[60,'Cor','color','eyes'],[61,'Tamanho','range'],[62,'Proporção','range'],[63,'Rotação','range'],[64,'Distância','range'],[65,'Altura','range']]],
-  ['nose','Nariz',[[66,'Nariz','style','nose'],[67,'Tamanho','range'],[68,'Altura','range']]],
-  ['mouth','Boca',[[69,'Boca','style','mouth'],[70,'Cor','color','mouth'],[71,'Tamanho','range'],[72,'Proporção','range'],[73,'Altura','range']]],
-  ['beard','Barba',[[76,'Bigode','style','mouth'],[75,'Barba','style','face'],[74,'Cor','color','face'],[77,'Tamanho do bigode','range'],[78,'Altura do bigode','range']]],
-  ['glasses','Óculos',[[79,'Óculos','style','face'],[80,'Cor','color','face'],[81,'Tamanho','range'],[82,'Altura','range']]],
-  ['mole','Pinta',[[83,'Pinta','toggle'],[84,'Tamanho','range'],[85,'Posição horizontal','range'],[86,'Posição vertical','range']]],
+  ['body','Body',[[40,'Type','gender'],[41,'Height','range'],[42,'Build','range'],[39,'Favorite color','favorite']]],
+  ['face','Face',[[45,'Face shape','style','face'],[46,'Skin tone','skin'],[47,'Wrinkles','style','face'],[48,'Makeup','style','face']]],
+  ['hair','Hair',[[49,'Hairstyle','style','head'],[50,'Hair color','color','head'],[51,'Flip hairstyle','toggle']]],
+  ['eyes','Eyes',[[52,'Eyes','style','eyes'],[53,'Eye color','color','eyes'],[54,'Size','range'],[55,'Aspect','range'],[56,'Rotation','range'],[57,'Spacing','range'],[58,'Height','range']]],
+  ['brows','Eyebrows',[[59,'Eyebrows','style','eyes'],[60,'Color','color','eyes'],[61,'Size','range'],[62,'Aspect','range'],[63,'Rotation','range'],[64,'Spacing','range'],[65,'Height','range']]],
+  ['nose','Nose',[[66,'Nose','style','nose'],[67,'Size','range'],[68,'Height','range']]],
+  ['mouth','Mouth',[[69,'Mouth','style','mouth'],[70,'Color','color','mouth'],[71,'Size','range'],[72,'Aspect','range'],[73,'Height','range']]],
+  ['beard','Beard',[[76,'Mustache','style','mouth'],[75,'Beard','style','face'],[74,'Color','color','face'],[77,'Mustache size','range'],[78,'Mustache height','range']]],
+  ['glasses','Glasses',[[79,'Glasses','style','face'],[80,'Color','color','face'],[81,'Size','range'],[82,'Height','range']]],
+  ['mole','Mole',[[83,'Mole','toggle'],[84,'Size','range'],[85,'Horizontal position','range'],[86,'Vertical position','range']]],
 ];
 
 let schema=new Map(), data=null, profiles=[], active=null, creating=false, dirty=false, tab='body', menu=0, editorLoaded=false;
@@ -117,7 +117,7 @@ async function loadFFL(){
   fflLoading=(async()=>{
     const response=await fetch('/api/mii/composer/resource',{headers:{'X-MK8-Token':token}});
     if(!response.ok){await response.text();el('mii-library').hidden=false;return false;}  // (read: an unread body stays in flight)
-    status('Carregando peças do Mii…');
+    status('Loading Mii parts…');
     // (read the whole AFL first: FFL would wait for its wasm before reading the body, keeping this response open)
     const bytes=new Uint8Array(await response.arrayBuffer());
     libraryReady=true;
@@ -360,14 +360,14 @@ function downloadLibrary(){
 }
 async function fetchLibrary(){
   el('mii-library').hidden=false;el('mii-library-download').disabled=true;
-  i18n.text(el('mii-library-status'),'Baixando biblioteca do Internet Archive…');
+  i18n.text(el('mii-library-status'),'Downloading the library from the Internet Archive…');
   try{
     let job=await api('mii/composer/download',{});
     while(job.state==='running'){
       await new Promise(r=>setTimeout(r,700));
       job=await api('mii/composer/download');
     }
-    if(job.state!=='done')throw new Error(job.detail||'Não foi possível baixar a biblioteca Mii.');
+    if(job.state!=='done')throw new Error(job.detail||'Could not download the Mii library.');
     libraryReady=true;
     el('mii-library-status').textContent='';
     if(await loadFFL()){openTab(tab);scheduleStage();}
@@ -384,7 +384,7 @@ el('mii-library-download').onclick=downloadLibrary;
 window.addEventListener('launchertabchange',autoLibrary);
 el('mii-library-browse').onclick=async()=>{
   try{
-    const r=await api('browse',{kind:'afl',language:i18n.language,title:i18n.t('Biblioteca de peças'),current:el('mii-library-path').value.trim()});
+    const r=await api('browse',{kind:'afl',language:i18n.language,title:i18n.t('Parts library'),current:el('mii-library-path').value.trim()});
     if(r.path)el('mii-library-path').value=r.path;
   }catch(e){status(e.message);}
 };
@@ -411,11 +411,11 @@ async function prepareResources(onlyMissing){
     if(onlyMissing&&native.enabled)return;
     if(native.enabled)await api('mii/native/enabled',{expected:Array.from(data),enabled:false});
     await api('mii/resources/generate',{});
-    status('Preparando os modelos do Mii para o jogo…');
+    status('Preparing the Mii models for the game…');
     for(;;){
       await new Promise(r=>setTimeout(r,1000));
       const job=await api('mii/resources/job');
-      if(job.state!=='running'){status(job.state==='failed'?job.detail:'Mii pronto para o jogo.');break;}
+      if(job.state!=='running'){status(job.state==='failed'?job.detail:'Mii ready for the game.');break;}
     }
   }catch(e){status(e.message);}
 }
@@ -433,7 +433,7 @@ for(const [key,label] of TABS){
       console.warn('Mii preview could not start:',e);
       stage?.renderer.dispose();
       stage=null;
-      status('A prévia 3D do Mii não abriu neste PC (WebGL indisponível). Você ainda pode criar e salvar o Mii.');
+      status('The 3D Mii preview did not open on this PC (WebGL unavailable). You can still create and save the Mii.');
     }
     const ready=await loadFFL();
     if(stage)loadBodies();

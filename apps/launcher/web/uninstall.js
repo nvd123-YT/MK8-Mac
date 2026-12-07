@@ -22,12 +22,12 @@ get('remove').onclick = async () => {
   const purge = all();
   busy = true;
   get('choices').querySelectorAll('input,button').forEach(el => el.disabled = true);
-  i18n.text(get('error'), 'Removendo arquivos…');
+  i18n.text(get('error'), 'Removing files…');
   try {
     await api('uninstall', {purge, confirmed: get('confirm').checked});
     get('choices').hidden = true;
     get('done').hidden = false;
-    i18n.text(get('result'), purge ? 'Os arquivos gerenciados foram removidos.' : 'Seus dados foram preservados.');
+    i18n.text(get('result'), purge ? 'Managed files were removed.' : 'Your data was kept.');
   } catch (error) {
     busy = false;
     get('choices').querySelectorAll('input,button').forEach(el => el.disabled = false);

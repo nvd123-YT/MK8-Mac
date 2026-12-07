@@ -8,24 +8,24 @@
   let acceptChecked = false;
 
   const stateLabels = {
-    'not-installed': 'Não instalado',
-    'terms-accepted': 'Termos aceitos',
-    'sdk-cached': 'SDK em cache',
-    building: 'Instalando',
-    ready: 'Pronto',
-    failed: 'Falhou',
+    'not-installed': 'Not installed',
+    'terms-accepted': 'Terms accepted',
+    'sdk-cached': 'SDK cached',
+    building: 'Installing',
+    ready: 'Ready',
+    failed: 'Failed',
   };
 
   function fsr4Reason(fsr4) {
     const versions = (fsr4.versions || []).join(', ');
     switch (fsr4.reason_code) {
       case 'gpu-missing':
-        return i18n.t('Não foi possível identificar a GPU Vulkan. FSR 4.1.2 exige AMD RDNA 4; use um provedor manual ou selecione FSR 3.1.6.');
+        return i18n.t('Could not identify the Vulkan GPU. FSR 4.1.2 requires AMD RDNA 4; use a manual provider or select FSR 3.1.6.');
       case 'not-rdna4':
-        return i18n.t('FSR 4.1.2 exige AMD RDNA 4; as DLLs assinadas da AMD expõem FSR 3.1.6 nesta GPU.')
+        return i18n.t('FSR 4.1.2 requires AMD RDNA 4; AMD\'s signed DLLs expose FSR 3.1.6 on this GPU.')
           + (fsr4.gpu ? ` (${fsr4.gpu})` : '');
       case 'dll-no-412':
-        return i18n.t('As DLLs assinadas da AMD instaladas expõem apenas {0}; FSR 4.1.2 exige AMD RDNA 4.')
+        return i18n.t('The installed AMD signed DLLs expose only {0}; FSR 4.1.2 requires AMD RDNA 4.')
           .replace('{0}', versions || '3.1.6');
       default:
         return fsr4.reason || '';
@@ -78,20 +78,20 @@
     get('fsr-provider').disabled = off || saving || locked;
     get('fsr-provider').closest('.fsr-path-row').querySelector('button').disabled = off || saving || locked;
     text('fsr-upscaling-hint', off
-      ? 'A ampliação fica desligada e o jogo usa FSR 1/bilinear como antes.'
+      ? 'Upscaling is off and the game uses FSR 1/bilinear as before.'
       : fsr4SelectedBlocked
         ? fsr4Reason(fsr4)
         : windows
-          ? 'O launcher aponta o runtime para a DLL assinada da AMD. Instale os componentes abaixo.'
+          ? 'The launcher points the runtime at AMD\'s signed DLL. Install the components below.'
           : settings.upscaling === '3.1.6'
-            ? 'FSR 3.1.6 é compilado localmente a partir do código MIT da AMD e roda nativamente; nenhum binário é incluído no launcher. O provedor é instalado abaixo.'
-            : 'FSR 4.1.2 é compilado localmente a partir do port GPL-3.0 do projeto e do SDK MIT da AMD; a ABI legada é ativada automaticamente e nada é incluído no launcher. O provedor, os assets e as licenças são instalados abaixo.');
+            ? 'FSR 3.1.6 is built locally from AMD\'s MIT source and runs natively; no binary is bundled in the launcher. The provider is installed below.'
+            : 'FSR 4.1.2 is built locally from the project\'s GPL-3.0 port and AMD\'s MIT SDK; the legacy ABI is enabled automatically and nothing is bundled in the launcher. The provider, assets and licences are installed below.');
 
-    text('fsr-install-title', windows ? 'Componentes AMD FidelityFX (DLLs assinadas)' : 'Componentes AMD FidelityFX (provedor local)');
+    text('fsr-install-title', windows ? 'AMD FidelityFX components (signed DLLs)' : 'AMD FidelityFX components (local provider)');
     text('fsr-install-intro', windows
-      ? 'O launcher baixa somente as DLLs assinadas e oficiais do SDK v2.4.0 (fonte fixada), confere tamanho e SHA-256 e as guarda neste computador. Nada da AMD é distribuído com o launcher e nenhuma compilação é feita no Windows.'
-      : 'O launcher baixa somente o código-fonte oficial do SDK v2.4.0 (fonte fixada), confere tamanho e SHA-256 e compila os provedores localmente com tools/build_fg_provider.py, tools/build_upscaler_provider.py e tools/build_fsr4_provider.py. Nenhum binário ou SPIR-V da AMD é distribuído com o launcher.');
-    text('fsr-install', data.state === 'ready' ? 'Atualizar componentes' : windows ? 'Baixar DLLs assinadas' : 'Baixar e compilar');
+      ? 'The launcher downloads only the official signed SDK v2.4.0 DLLs (pinned source), verifies their size and SHA-256, and stores them on this computer. Nothing from AMD is distributed with the launcher and no compilation happens on Windows.'
+      : 'The launcher downloads only the official SDK v2.4.0 source (pinned source), verifies its size and SHA-256, and builds the providers locally with tools/build_fg_provider.py, tools/build_upscaler_provider.py and tools/build_fsr4_provider.py. No AMD binary or SPIR-V is distributed with the launcher.');
+    text('fsr-install', data.state === 'ready' ? 'Update components' : windows ? 'Download signed DLLs' : 'Download and build');
 
     const state = data.state || 'not-installed';
     text('fsr-state', stateLabels[state] || state);
@@ -107,7 +107,7 @@
     if (showProgress) {
       get('fsr-progress-bar').style.width = `${Math.max(0, Math.min(100, progress.percent || 0))}%`;
       get('fsr-progress-pct').textContent = `${progress.percent || 0}%`;
-      text('fsr-progress-text', progress.detail || 'Instalando…');
+      text('fsr-progress-text', progress.detail || 'Installing…');
     }
 
     const license = data.license || {};
@@ -123,17 +123,17 @@
     const licenseButton = get('fsr-license-load');
     licenseButton.classList.toggle('ghost', accepted);
     licenseButton.classList.toggle('primary', !accepted);
-    text('fsr-license-load', !get('fsr-license-box').hidden ? 'Ocultar licença'
-      : accepted ? 'Ver licença da AMD' : 'Ler e aceitar os termos da AMD');
+    text('fsr-license-load', !get('fsr-license-box').hidden ? 'Hide license'
+      : accepted ? 'View AMD license' : 'Read and accept AMD terms');
     text('fsr-license-source', license.verified
       ? `Texto oficial de docs/license.md (tag v2.4.0), ${license.bytes} bytes, SHA-256 ${license.sha256.slice(0, 16)}…`
-      : 'Texto oficial de docs/license.md, tag v2.4.0, conferido por tamanho e SHA-256.');
+      : 'Official text from docs/license.md, tag v2.4.0, verified by size and SHA-256.');
 
     const dxcNeeded = !windows && (settings.upscaling === '3.1.6' || settings.frame_generation === 'fsr3');
     get('fsr-dxc-block').hidden = !dxcNeeded;
     const dxc = data.dxc || {};
     const pinned = dxc.pinned || {};
-    text('fsr-dxc-source', 'DXC: DirectXShaderCompiler (LLVM/Apache-2.0 com exceções LLVM), baixado da release oficial da Microsoft, fora da pasta do FSR. Não é um artefato AMD/FSR e o launcher não o inclui no pacote.');
+    text('fsr-dxc-source', 'DXC: DirectXShaderCompiler (LLVM/Apache-2.0 with LLVM exceptions), downloaded from Microsoft\'s official release, outside the FSR folder. It is not an AMD/FSR artifact and the launcher does not bundle it.');
     if (windows || !dxcNeeded) text('fsr-dxc-detail', '');
     else if (dxc.found && dxc.source === 'archive')
       text('fsr-dxc-detail', `DXC ${dxc.version} em cache em ${dxc.path}; verificado por tamanho e SHA-256.`);
@@ -146,9 +146,9 @@
 
     const versions = [];
     if (data.upscaler?.version) versions.push(`Ampliação: FSR ${data.upscaler.version}`);
-    else if (data.upscaler?.present) versions.push('Ampliação: DLL instalada, versão não informada');
+    else if (data.upscaler?.present) versions.push('Upscaling: DLL installed, version not reported');
     if (data.framegeneration?.version) versions.push(`Frame generation: FSR ${data.framegeneration.version}`);
-    else if (data.framegeneration?.present) versions.push('Frame generation: componente instalado, versão não informada');
+    else if (data.framegeneration?.present) versions.push('Frame generation: component installed, version not reported');
     text('fsr-versions', versions.join(' · '));
 
     const fg = settings.frame_generation;
@@ -156,10 +156,10 @@
       ? data.framegeneration?.present
         // (#273) The runtime keeps the FSR upscaler off while frame generation runs (fsr.cpp).
         ? settings.upscaling !== 'off'
-          ? 'Frame generation FSR 3 pronta para o jogo. Com ela ligada, o jogo usa a imagem nativa e a ampliação FSR fica desligada.'
-          : 'Frame generation FSR 3 pronta para o jogo.'
-        : 'O provedor de frame generation ainda não está instalado.'
-      : 'Nenhum quadro intermediário é gerado.');
+          ? 'FSR 3 frame generation is ready for the game. While it is on, the game uses the native image and FSR upscaling stays off.'
+          : 'FSR 3 frame generation is ready for the game.'
+        : 'The frame-generation provider is not installed yet.'
+      : 'No intermediate frames are generated.');
     get('fsr-fg-state').classList.toggle('error', fg === 'fsr3' && !data.framegeneration?.present);
   }
 
@@ -178,7 +178,7 @@
   function save(message) {
     if (settingsLocked()) {
       render();
-      return Promise.reject(Error(i18n.t('Feche o jogo ou aguarde a operação atual.')));
+      return Promise.reject(Error(i18n.t('Close the game or wait for the current operation.')));
     }
     const snapshot = {
       upscaling: get('fsr-upscaling').value,
@@ -208,17 +208,17 @@
   }
 
   function afterBrowse(id) {
-    return save(id === 'fsr-dxc' ? 'Compilador DXC salvo.' : 'Provedor FSR salvo.');
+    return save(id === 'fsr-dxc' ? 'DXC compiler saved.' : 'FSR provider saved.');
   }
 
   function saveControl(message) {
     save(message).then(result => notice(result.message), error => notice(error.message, true));
   }
 
-  get('fsr-upscaling').onchange = () => saveControl('Preferência de ampliação salva. Vale ao iniciar o jogo.');
-  get('fsr-fg').onchange = () => saveControl('Preferência de geração de quadros salva. Vale ao iniciar o jogo.');
-  get('fsr-provider').onchange = () => saveControl('Provedor FSR salvo.');
-  get('fsr-dxc').onchange = () => saveControl('Compilador DXC salvo.');
+  get('fsr-upscaling').onchange = () => saveControl('Upscaling preference saved. It applies when the game starts.');
+  get('fsr-fg').onchange = () => saveControl('Frame-generation preference saved. It applies when the game starts.');
+  get('fsr-provider').onchange = () => saveControl('FSR provider saved.');
+  get('fsr-dxc').onchange = () => saveControl('DXC compiler saved.');
 
   get('fsr-license-load').onclick = async () => {
     const button = get('fsr-license-load');
@@ -253,7 +253,7 @@
     try {
       await api('fsr/accept', {});
       await load(true);
-      notice('Termos da AMD aceitos. O download só começa quando você pedir.');
+      notice('AMD terms accepted. The download only starts when you ask.');
     } catch (error) {
       notice(error.message, true);
       get('fsr-license-save').disabled = false;
@@ -264,7 +264,7 @@
     try {
       data = await api('fsr/install', {});
       render();
-      notice('Instalação do FSR iniciada.');
+      notice('FSR installation started.');
     } catch (error) {
       notice(error.message, true);
       await load().catch(() => {});
@@ -274,7 +274,7 @@
     get('fsr-cancel').disabled = true;
     try {
       await api('fsr/cancel', {});
-      notice('Instalação do FSR cancelada.');
+      notice('FSR installation cancelled.');
       await load();
     } catch (error) {
       notice(error.message, true);
@@ -288,7 +288,7 @@
     if (log.hidden) return;
     try {
       const result = await api('fsr/log');
-      log.textContent = result.text || 'Nenhuma saída registrada.';
+      log.textContent = result.text || 'No output recorded.';
       log.scrollTop = log.scrollHeight;
     } catch { /* the log is diagnostic only */ }
   }

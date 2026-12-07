@@ -29,7 +29,7 @@
   install.append(root);
   const byId = id => document.getElementById(id);
   let state, timer = null, gesture = null;
-  const names = ['Ferramentas', 'Arquivos do jogo', 'Build do jogo', 'Conteúdo adicional'];
+  const names = ['Tools', 'Game files', 'Build the game', 'Additional content'];
   const filesReady = () => state.folder || (state.files.base && state.files.update && state.files.keys);
   const operating = () => state.tools === 'running' || state.build === 'running' || !!state.addonBusy;
   const allowed = () => [true, state.tools === 'ready', state.tools === 'ready' && filesReady(), state.build === 'ready'];
@@ -58,7 +58,7 @@
         <div class="flow-tool-list">
           ${[['Python local', 'Ambiente separado para preparar os arquivos.'], ['Compilador', 'Transforma o jogo para funcionar neste PC.'], ['Bibliotecas gráficas e áudio', 'Dependências usadas pelo jogo.']].map(([title, description], i) => {
             const done = ready || state.toolsPercent >= (i + 1) * 33;
-            return `<div><span class="flow-tool-mark ${done ? 'ready' : ''}" aria-hidden="true">${done ? '✓' : '·'}</span><span><strong>${title}</strong><small>${description}</small></span><em>${done ? 'Verificado' : running ? 'Verificando' : 'Pendente'}</em></div>`;
+            return `<div><span class="flow-tool-mark ${done ? 'ready' : ''}" aria-hidden="true">${done ? '✓' : '·'}</span><span><strong>${title}</strong><small>${description}</small></span><em>${done ? 'Verificado' : running ? 'Verificando' : 'Pending'}</em></div>`;
           }).join('')}
         </div>
         ${ready ? message('success', state.reused ? 'Ferramentas existentes verificadas e reaproveitadas.' : 'Ferramentas instaladas e verificadas. Podemos continuar.') : ''}
@@ -75,9 +75,9 @@
   function filesPage() {
     const locked = operating();
     const rows = [
-      ['base', 'Jogo base', 'Arquivo .nsp ou .nsz', 'Mario Kart 8 Deluxe.nsp'],
-      ['update', 'Atualização 4.0.1', 'Versão necessária para esta build', 'Atualização 4.0.1.nsp'],
-      ['dlc', 'DLC opcional', 'Booster Course Pass — pode adicionar depois', 'Booster Course Pass.nsp'],
+      ['base', 'Base game', 'Arquivo .nsp ou .nsz', 'Mario Kart 8 Deluxe.nsp'],
+      ['update', '4.0.1 update', 'Versão necessária para esta build', 'Atualização 4.0.1.nsp'],
+      ['dlc', 'Optional DLC', 'Booster Course Pass — pode adicionar depois', 'Booster Course Pass.nsp'],
       ['keys', 'prod.keys', 'Chaves do seu próprio console', state.automaticKeys ? 'Detectado ao lado do jogo base' : 'prod.keys'],
     ];
     return heading(1, 'Traga seus arquivos do jogo', 'Selecione o jogo base e a atualização. A DLC é opcional.') + `
@@ -157,16 +157,16 @@
       step.setAttribute('aria-current', index === state.step ? 'step' : 'false');
       step.classList.toggle('completed', completed[index]);
       step.querySelector('b').textContent = completed[index] ? '✓' : index + 1;
-      step.querySelector('small').textContent = !access[index] ? 'Bloqueado' : completed[index] ? 'Concluído' : index === state.step ? 'Etapa atual' : index === 3 ? 'Opcional' : 'Disponível';
+      step.querySelector('small').textContent = !access[index] ? 'Unavailable' : completed[index] ? 'Completed' : index === state.step ? 'Current step' : index === 3 ? 'Optional' : 'Available';
       step.querySelector('i').textContent = !access[index] ? '−' : '';
     });
     root.querySelector('.flow-track').style.transform = `translateX(-${state.step * 100}%)`;
     byId('flow-back').disabled = state.step === 0;
     byId('flow-next').disabled = state.step < 3 ? !access[state.step + 1] : operating();
-    byId('flow-next').textContent = ['Continuar para arquivos →', 'Continuar para build →', 'Conteúdo adicional →', state.finished ? 'Recomeçar prévia' : 'Concluir'][state.step];
+    byId('flow-next').textContent = ['Continue to files →', 'Continue to build →', 'Additional content →', state.finished ? 'Recomeçar prévia' : 'Concluir'][state.step];
     byId('flow-guidance').textContent = state.step === 0 ? state.tools === 'ready' ? 'Tudo pronto. Avance quando quiser.' : 'Conclua a preparação das ferramentas para continuar.'
       : state.step === 1 ? filesReady() ? 'Arquivos prontos. A DLC é opcional.' : 'Selecione o jogo, a atualização e as chaves.'
-      : state.step === 2 ? state.build === 'ready' ? 'Build pronta. O próximo passo é opcional.' : 'Conclua a build para liberar o conteúdo adicional.'
+      : state.step === 2 ? state.build === 'ready' ? 'Build pronta. O próximo passo é opcional.' : 'Finish the build to unlock additional content.'
       : state.finished ? 'Você pode rever qualquer etapa.' : 'Você pode concluir sem instalar conteúdo adicional.';
     byId('flow-fail').disabled = !operating();
     byId('flow-position').textContent = `Etapa ${state.step + 1} de 4 · ${names[state.step]}`;
