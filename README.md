@@ -6,38 +6,41 @@
 
 ### Prepare once. Race natively. Connect with friends.
 
-**Created and maintained by [RatOne](https://github.com/Vnnc1)**
+**This fork and its Apple Silicon port are maintained by [nvd123-YT](https://github.com/nvd123-YT).**
+
+Upstream MK8-online project by [RatOne](https://github.com/Vnnc1).
 
 **English** · [Português (Brasil)](README.pt-BR.md)
 
-![Release](https://img.shields.io/badge/Release-0.6.5-ef795d)
+![Release](https://img.shields.io/badge/Release-0.7.2-ef795d)
 ![Status](https://img.shields.io/badge/Status-Public_test-e6a23c)
-![Platforms](https://img.shields.io/badge/Windows_x64-Linux_amd64_%28experimental%29-0078D6)
+![Platforms](https://img.shields.io/badge/Windows_x64-Linux_amd64-macOS_arm64_%28experimental%29-0078D6)
 ![Graphics](https://img.shields.io/badge/Graphics-Vulkan-AC162C)
 [![License](https://img.shields.io/badge/License-GPL--3.0--or--later-blue)](LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/Ge6uuhhd7s)
 
-[Download](https://github.com/Vnnc1/MK8-online/releases) · [User guide](docs/en/GUIDE.md) · [Status](docs/en/STATUS.md) · [Roadmap](docs/en/ROADMAP.md) · [Report an issue](https://github.com/Vnnc1/MK8-online/issues) · [Discord](https://discord.gg/Ge6uuhhd7s)
+[Download](https://github.com/nvd123-YT/MK8-Mac/releases) · [User guide](docs/en/GUIDE.md) · [Status](docs/en/STATUS.md) · [Roadmap](docs/en/ROADMAP.md) · [Report an issue](https://github.com/Vnnc1/MK8-online/issues) · [Discord](https://discord.gg/Ge6uuhhd7s)
 
 </div>
 
-MK8-online is an experimental static recompilation of **Mario Kart 8 Deluxe 4.0.1** for Windows x64 and Linux amd64. The game's AArch64 executable is translated to C and compiled on your PC. A Vulkan runtime supplies graphics, audio, input and system services. A Rust/Tauri launcher handles preparation, builds, updates, Miis and online play.
+MK8-online is an experimental static recompilation of **Mario Kart 8 Deluxe 4.0.1** for Windows x64, Linux amd64 and Apple Silicon macOS (experimental). The game's AArch64 executable is translated to C and compiled on your PC. A Vulkan runtime supplies graphics, audio, input and system services. A Rust/Tauri launcher handles preparation, builds, updates, Miis and online play.
 
 > [!IMPORTANT]
 > Bring your own game files and console keys. This repository and its releases contain no ROMs, game assets, keys, saves or recompiled game code. The game is compiled locally from your own files.
 
 ## Features
 
-- **Native build:** the game runs as a native Windows or Linux executable, with no emulator.
+- **Native build:** the game runs as a native Windows, Linux or Apple Silicon macOS executable, with no emulator.
 - **Guided launcher:** installation, game build, updates, uninstall and diagnostic reports, in English, Brazilian Portuguese and Spanish.
 - **Mii creator:** your Mii appears in game portraits, suits, the driver and the minimap.
 - **Online play:** native matchmaking through [Nextendo](https://nextendo.network/) shows your account's country flag in the race roster. With the updated runtime, Nextendo sign-in survives a launcher restart on Windows and [Linux with a desktop keyring](docs/en/LINUX.md#nextendo-sign-in). Steam rooms support friend invites.
 - **Graphics:** internal resolution scaling with FSR 1/3/4 and DLSS, plus experimental ultrawide and frame generation. Camera distance and ultrawide framing also work in local Team VS, all five local battle modes and Nextendo Worldwide VS with one local driver. The scaled bloom correction also covers the tree lights in Vancouver Velocity. MKTV also keeps its theater lighting after returning from VS races.
 - **Camera selector:** Each local player starts in Third Person. Open kart stats or pause and tilt the right stick left or right to select Third Person, First Person (Vehicle), or First Person (Character). On a sideways Joy-Con, press the stick to advance to the next view. Clicking a player's Camera panel also advances that player's view.
+- **Frame skipping:** Turn this on in Video settings to reuse rendered views when race rendering falls behind. It works in solo and split-screen and defaults to Off.
 - **Fullscreen:** the idle mouse pointer hides by default. Change this in Video settings.
 - **Course music:** turn it off in Audio settings to mute track and Super Star music while keeping sound effects.
-- **Controllers:** SDL gamepads, keyboard, Switch Pro Controller and Joy-Cons, with HD Rumble, motion steering and local split-screen. See the [controller guide](docs/en/GUIDE.md#controllers) for motion steering with Steam Input on Windows. The 0.6.4 test build adds four native menu themes and L/R section switching.
-- **Extra content:** optional Booster Course Pass DLC and an experimental CTGP Deluxe course pack, both from your own files, plus RomFS mods you install yourself (textures, models, music). The launcher defaults to 16 additional CTGP cups.
+- **Controllers:** SDL gamepads, keyboard, Switch Pro Controller and Joy-Cons, with HD Rumble, motion steering and local split-screen. See the [controller guide](docs/en/GUIDE.md#controllers) for motion steering with Steam Input on Windows. The in-game settings menu offers four native themes and L/R section switching. **Quit** is on the main F1 menu.
+- **Extra content:** optional Booster Course Pass DLC and an experimental CTGP Deluxe course pack, both from your own files, plus RomFS mods you install yourself (textures, models, music). The launcher defaults to 16 additional CTGP cups with localized course names and console labels.
 
 The native **Online → Friends** menu can read the signed-in Nextendo friend list. Join a private room by its Room ID when the friend's Join button is disabled. [Test status](docs/en/log/nextendo.md)
 
@@ -45,21 +48,24 @@ The native **Online → Friends** menu can read the signed-in Nextendo friend li
 
 | Platform | Package |
 | --- | --- |
-| Windows x64 | [Installer](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-setup.exe) · [Portable ZIP](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-windows-x64-portable.zip) |
-| Linux amd64 (experimental) | [AppImage](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-linux-x86_64.AppImage) · [tar.gz](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-linux-x86_64.tar.gz) · [Linux guide](docs/en/LINUX.md) |
+| Windows x64 | [Installer](https://github.com/nvd123-YT/MK8-Mac/releases/download/v0.7.2/MK8-online-0.7.2-setup.exe) · [Portable ZIP](https://github.com/nvd123-YT/MK8-Mac/releases/download/v0.7.2/MK8-online-0.7.2-windows-x64-portable.zip) |
+| Linux amd64 (experimental) | [AppImage](https://github.com/nvd123-YT/MK8-Mac/releases/download/v0.7.2/MK8-online-0.7.2-linux-x86_64.AppImage) · [tar.gz](https://github.com/nvd123-YT/MK8-Mac/releases/download/v0.7.2/MK8-online-0.7.2-linux-x86_64.tar.gz) · [Linux guide](docs/en/LINUX.md) |
+| macOS Apple Silicon (experimental) | [DMG](https://github.com/nvd123-YT/MK8-Mac/releases/download/v0.7.2/MK8-online-0.7.2-macos-arm64.dmg) |
 
-[Public release 0.6.5](https://github.com/Vnnc1/MK8-online/releases/tag/v0.6.5) · [Upcoming 0.7.0 notes](docs/releases/0.7.0.md) · [All releases](https://github.com/Vnnc1/MK8-online/releases)
+[Release 0.7.2](https://github.com/nvd123-YT/MK8-Mac/releases/tag/v0.7.2) · [0.7.2 release notes](docs/releases/0.7.2.md) · [All releases](https://github.com/nvd123-YT/MK8-Mac/releases)
 
 To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](docs/en/LINUX.md#steam-deck-ubuntu-via-distrobox).
 
 ## Requirements
 
-- Windows x64 with WebView2, or Linux amd64 ([details](docs/en/LINUX.md))
-- A GPU and driver with **Vulkan 1.3** or newer
+- Windows x64 with WebView2, Linux amd64 ([details](docs/en/LINUX.md)), or Apple Silicon macOS 14+ (experimental); macOS needs Xcode Command Line Tools. Homebrew and administrator access are not required
+- A GPU and driver with **Vulkan 1.3** or newer; macOS 26 with LunarG KosmicKrisp is preferred, with the private MoltenVK package as a fallback
 - Your own base game, **4.0.1 update** and `prod.keys`
 - About **28 GiB** of free disk space (SSD recommended) and an internet connection for the first setup
 
 ## Quick start
+
+On Apple Silicon, install Apple's Xcode Command Line Tools with `xcode-select --install` if they are not already present. Then open the DMG, drag **MK8-online.app** into Applications, and open it. The first Tools setup downloads a private ARM64 toolchain into the app's user data folder. It needs an internet connection, but does not require Homebrew, a system-wide package manager or administrator access. The LunarG Vulkan SDK's KosmicKrisp driver is preferred when installed; otherwise the private MoltenVK package is used. Steam friend-invite rooms are not supported in this initial macOS build.
 
 The launcher saves your package and key paths automatically in **Game files**.
 
@@ -76,11 +82,17 @@ Launcher game settings include short descriptions, lock while the game runs, and
 
 Bring existing 4.0.1 progress over with **Play → Saves → Import save**. Choose the regular game or CTGP Deluxe. [Save import guide](docs/en/GUIDE.md#importing-save-data)
 
-Use **Play → Additional Content** to import and enable Booster Course Pass or CTGP Deluxe, import console fonts, or open the RomFS mods folder.
+Use **Play → Additional Content** to import and enable Booster Course Pass or CTGP Deluxe, import console fonts, or install and manage RomFS mods.
+
+Reimport an existing CTGP Deluxe pack to pick up the 0.7.1 course audio fixes, including the assigned soundtracks for courses that reuse the original game's music. Your CTGP save stays in place.
+After a mod-related startup crash, the launcher checks which mods reproduce the crash and shows what it disabled. [RomFS mod recovery](docs/en/GUIDE.md#romfs-mods)
+**Start game** opens CTGP Deluxe offline and continues offline if a Nextendo startup times out in the regular game.
+The in-game **Online Play** notice tells you to turn off CTGP Deluxe to restore online play.
+When mods are enabled, **Start game** asks whether to load them with Nextendo. Reset a remembered choice in **Launcher settings**.
 
 If an installed Booster Course Pass fails verification, turn it off under **Play → Additional Content** to play the base game while you repair the import.
 
-On `fix-chore`, **Settings → Audio → Movie audio** enables the soundtrack embedded in the base-game credits.
+**Settings → Audio → Movie audio** enables the soundtrack embedded in the base-game credits.
 
 **Using the Windows Portable ZIP?** Extract it into a writable folder and open `Launcher.exe`. Under **Support → Portable mode**, you can find the folder to move and see where your saves live. [Portable mode guide](docs/en/GUIDE.md#updating-portable-mode-and-uninstalling)
 
@@ -93,6 +105,8 @@ MK8-online is a **public test**. It reaches the menu and completes full cups, an
 [Current status](docs/en/STATUS.md) · [Roadmap](docs/en/ROADMAP.md)
 
 ## Contributing
+
+The project credits are at the bottom of **Support**.
 
 Attach a diagnostic ZIP from **Support → Create report** when reporting a bug. If the game freezes, leave it open while creating the ZIP so the launcher can request a thread snapshot ([how to report](docs/en/GUIDE.md#reporting-a-problem)). To build from source or send changes, read [CONTRIBUTING.md](CONTRIBUTING.md). AI agents should also follow [AGENTS.md](AGENTS.md).
 

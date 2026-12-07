@@ -14,13 +14,13 @@ struct Slot {
     #[cfg(windows)]
     owner: std::os::windows::io::OwnedHandle,
     _profile_lock: std::fs::File,
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     owner: std::fs::File,
 }
 
 pub fn credential_target(local: &Path) -> String {
     use sha2::{Digest, Sha256};
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     use std::os::unix::ffi::OsStrExt;
     #[cfg(windows)]
     use std::os::windows::ffi::OsStrExt;
@@ -29,7 +29,7 @@ pub fn credential_target(local: &Path) -> String {
     for unit in local.as_os_str().encode_wide() {
         hash.update(unit.to_le_bytes());
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     hash.update(local.as_os_str().as_bytes());
     format!("MK8-online/Nextendo/v1/{:x}", hash.finalize())
 }
@@ -65,6 +65,12 @@ fn forget_saved_account(_install: Option<&Installation>, local: &Path) -> Result
             ));
         }
     }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn forget_saved_account(_install: Option<&Installation>, _local: &Path) -> Result<()> {
+    // macOS currently keeps the launcher-side Nextendo session in memory only.
     Ok(())
 }
 
@@ -154,6 +160,33 @@ impl Slot {
         })
     }
 
+    #[cfg(target_os = "macos")]
+    fn create(local: &Path) -> Result<Self> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let profile_lock = lock_profile(local)?;
+        let id = u128::from_le_bytes(mk8_transport::random());
+        let path = std::env::temp_dir().join(format!(
+            "mk8-nextendo-{}-{id:032x}.session",
+            std::process::id()
+        ));
+        let owner = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&path)
+            .map_err(|error| error.to_string())?;
+        if let Err(error) = owner.set_len(600) {
+            let _ = std::fs::remove_file(&path);
+            return Err(error.to_string());
+        }
+        Ok(Self {
+            name: path.to_string_lossy().into_owned(),
+            owner,
+            _profile_lock: profile_lock,
+        })
+    }
+
     #[cfg(windows)]
     fn has_account(&self) -> bool {
         use std::os::windows::io::AsRawHandle;
@@ -167,11 +200,18 @@ impl Slot {
         present
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     fn has_account(&self) -> bool {
         use std::os::unix::fs::FileExt;
         let mut byte = [0];
         self.owner.read_at(&mut byte, 0).is_ok() && byte[0] != 0
+    }
+}
+
+#[cfg(target_os = "macos")]
+impl Drop for Slot {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.name);
     }
 }
 

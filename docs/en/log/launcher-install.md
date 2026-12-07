@@ -2,6 +2,41 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+### macOS Tools bootstrap without Homebrew — 2026-12-07
+
+The previous 0.7.2 setup script called Homebrew to install Python, .NET, SDL3, FFmpeg, shaderc and Vulkan packages, while the native host linker searched Homebrew's prefix. That blocked first-run builds on managed Macs without Homebrew or administrator access. The new bootstrap downloads the standalone ARM64 micromamba 2.10.0-0 executable with a pinned SHA-256, creates a private conda-forge environment inside the user's writable native-tools directory, and directs CPython, .NET, pkg-config and the host linker to that prefix. The environment pins .NET 10, SDL3, shaderc, LGPL FFmpeg, Vulkan loader/headers and MoltenVK. An installed LunarG KosmicKrisp driver remains an optional preference. The shell wrapper uses Apple's existing `python3` from Command Line Tools; download hash verification is compatible with the system Python. Automated and physical-Mac validation are tracked separately; a green hosted build does not replace a first-run test on the user's Mac.
+
+# Quit on the main F1 menu (#313) — 2026-12-06
+
+Quit is below Settings in the native F1 menu and in the fallback sidebar. The three actions still require confirmation and save settings before exiting. In the Windows 4.0.1 runtime, scripted input opened the new row, cancelled the desktop confirmation and returned focus to Quit. With the private menu layout omitted from an isolated copy, the fallback also exposed the three actions. Ten compiled regressions passed, including confirmation, failed saves, and keyboard, controller and pointer navigation.
+
+## Linux on ARM64 (#309) — 2026-12-06
+
+**Step 1: the toolchain.** On Linux the game code is compiled on the player's machine by the system clang, and the target was fixed to x86-64. `toolchain/native.py` now picks the target from the architecture (`build_target`): on AArch64 it uses `--target=aarch64-linux-gnu -march=armv8-a` and the ABI id `mk8-linux-aarch64-v1`, so an x86-64 game library is never loaded on ARM, or the reverse. It also uses the default code model, because clang refuses `-mcmodel=large` with `-fPIC` on AArch64, and the default reaches ±4 GB against ~120 MB of game code. The `scripts/setup-linux.py` probe follows the same rule. Windows and Linux x86-64 are unchanged: the battery's game library was preserved.
+
+Why it is feasible:
+- The base runtime already runs on ARM64. Upstream is developed first on macOS Apple silicon, handles pages up to 16 KB (`PLAT_PAGE`) and reads AArch64 registers on faults.
+- `runtime/mk8` and the toolchain patches use nothing x86-specific.
+- The generated code keeps the portable SIMD lowering (`"simd": "c"`), which the guest patches are written against. Upstream's `asm` mode would be faster on ARM but would break those anchors.
+
+Known limits, not yet tested on hardware:
+- The game window sits at 0x7000000000. On kernels with a 39-bit address space (Raspberry Pi OS with 4 KB pages) it can collide with libraries, and the game shows "can't reserve the game's memory window".
+- DLSS does not exist for ARM.
+
+**Step 2: the launcher.** On Linux without Python 3.12, an AArch64 launcher installs the ARM64 standalone CPython 3.12.16 from the same pinned release (SHA-256 `75e8448c…4f67`, 29,468,926 bytes, checked against the downloaded file). DLSS and prebuilt FSR are Windows-only components, so nothing wrong is downloaded on ARM.
+
+Next step: the packages (AppImage/tar) on CI's ARM runner. Publishing binaries first needs a test on real hardware.
+
+## Notice when DLSS/FSR does not upscale
+
+The runtime only applies FSR 3, FSR 4 or DLSS when the display is larger than the internal resolution. Otherwise it logs `display ... is smaller than render ...: not an upscale`, as in the #303 log (1920x1080 render in a 1280x720 window). The launcher accepted that combination without a notice. It now shows a notice under the upscaler in two cases. With a fixed resolution (1x to 4x) at or above the screen height, it says upscaling has no effect. With "Match display", it says upscaling only smooths edges. In both cases it suggests 50% or 75%. FSR 1, the default, never shows the notice. Test: `test_upscaler_hint_flags_resolutions_without_upscaling`.
+
+## Gray launcher on Linux with WebKitGTK DMA-BUF rendering (#258)
+
+On Debian 13 with XFCE/X11, Intel Xe and WebKitGTK 2.54.3, the AppImage opened a gray window. The terminal showed `GBM-DRV error` and `DRM_IOCTL_MODE_CREATE_DUMB failed: Permission denied`. With `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1` the launcher drew normally, on both 0.6.5 and 0.7.0.
+
+On Linux the launcher now sets `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1` at startup, unless the player already set that variable or `WEBKIT_DISABLE_DMABUF_RENDERER`. Shared-memory buffers work on every driver, and the launcher UI is light. The decision function passed a `rustc --test` run in WSL. The integrated Linux build is left to CI, because this machine has no WebKitGTK development files. A retest by the reporter is still needed.
+
 ## Play startup and Linux import space (0.7.0)
 
 The Play ellipsis leaves space above Start game and stays visible long enough to read even when a cached image or a missing image returns immediately. The banner fades in once per launcher session. Returning to Play keeps the banner and buttons in place. The launcher preloads its bundled Orbitron font and waits briefly for it before painting the button label. A prepared profile retries banner generation when tool setup finishes. Cached art remains available during tool setup. Mii preparation shows progress or errors in Play and clears the status line when it finishes successfully.
@@ -413,3 +448,21 @@ The 16:9 Bloom previews use two 1280 × 720 Time Trial captures supplied by the 
 The launcher adapts Gohanlevi7’s controller diagrams, single volume slider and sticky desktop preview from [PR #277](https://github.com/Vnnc1/MK8-online/pull/277). The volume slider has 1% steps and keeps the exact saved volume when saving an unrelated setting. The save bar occupies its own space below the scrolling settings. On game exit or restart, the launcher reloads the saved values and retains drafts for settings the game did not change.
 
 Game settings have short descriptions and each bindings group explains how to capture input. Play uses the same heading style for the three add-on switches. The Mii selector confirms deletion by name. Deleting the active Mii selects the first remaining saved profile or opens creation when the library is empty. The operation validates the target profile folder and leaves game saves and shared Mii resources in place.
+
+The project credits moved from Play to the bottom of Support. The same contributor links open through the launcher’s community link handler.
+
+## Linux Python 3.12 with uv
+
+The launcher searches for a 64-bit Python 3.12 in uv’s managed install directory, including `UV_PYTHON_INSTALL_DIR` and an absolute `XDG_DATA_HOME`. When no suitable interpreter is present, setup downloads or reuses the verified standalone Python supported by fix-chore.
+
+## Windows RomFS mods and the Nextendo launch choice
+
+The released 0.7.0 launcher opened Documents when it passed the mixed-separator mods path to Explorer. A packaged test using the Windows installer layout under Local AppData reproduced it, then confirmed Explorer opened `data/user-no-mii/mods` after normalizing the directory. The installed log showed an enabled mod omitted from a Nextendo session. The 0.7.1 candidate offers an explicit choice at launch, and only a compatible runtime accepts the opt-in. Browser and synthetic process tests cover cancellation, the remembered preference across restarts and the reset. The compiled RomFS reader applied the test asset with the opt-in and left it out by default on Nextendo. An offline Windows launch with the updated runtime and reused game library indexed 6,598 files with the test mod and 6,597 with it off. Live Nextendo racing with mods remains untested.
+
+The launcher Mod list uses the same ordered `mods.ini` as the runtime. Newly copied RomFS mods start disabled, and switches are read-only during play. The Nextendo warning shares the Mii confirmation dialog's style and follows the corner setting. In the packaged Windows launcher, both switches were checked against the running game in an isolated installed profile. The enabled test mod added one path to the RomFS index (6,598 files versus 6,597 when switched off).
+
+The 0.7.1 manager adds a load-order table, rename, delete, and ZIP import. ZIPs may wrap files under `romfs` or contain loose game folders such as `Driver` and `Audio`. Imports start disabled. Regression tests exercise both layouts and reject unsafe or ambiguous archives on Windows and Linux. Browser tests on the packaged Windows launcher cover import, order, rename, delete confirmation, enable switches, and recovery. An offline MK8 4.0.1 test reproduced a title-screen crash using the original Tank Engine mod alongside Burger. The launcher flagged both active mods. After disabling that set and re-enabling Burger alone, the game reached the title screen and exited with code 0 at frame 360. The runtime and guest library were reused.
+
+After a supervised game crash, a fresh RomFS marker starts offline tests with disposable saves and the original mod order. The launcher checks the original crash signature and a clean startup without mods, then retries subsets. It verifies that the remaining set reaches the title checkpoint before naming and disabling the isolated mods. An inconclusive check disables the flagged set and explains the result. In the packaged Windows test with MK8 4.0.1, it disabled the original Tank Engine and kept Burger enabled. **Open log** displayed the unchanged crash log. The next launch reached frame 360 and exited with code 0. Chromium also verified checkbox and label alignment in the Nextendo warning.
+
+In the 0.7.1 Windows preview, **Start game** now starts CTGP Deluxe in offline mode and reports the active DLC state. Four isolated starts reached frame 360 with exit code 0, covering the base game and CTGP Deluxe with DLC on and off. The CTGP checks used the default Start game route with Nextendo available and verified that opening a Steam room was blocked while the pack was enabled. Chromium verified the startup notice and first-time consent behavior.

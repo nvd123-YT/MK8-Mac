@@ -172,7 +172,10 @@ mod tests {
     use super::*;
     #[test]
     fn altered_archives_and_resources_are_rejected_before_extraction() {
-        let file = std::env::temp_dir().join(format!("mk8-mii-archive-{}.zip", std::process::id()));
+        let file = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-mii-archive-{}.zip", std::process::id()));
         fs::write(&file, vec![0; ARCHIVE_BYTES as usize]).unwrap();
         assert!(extract(&file).unwrap_err().contains("não corresponde"));
         assert!(mii_composer::validate_resource(&vec![0; 4_579_008]).is_err());

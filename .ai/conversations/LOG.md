@@ -1,0 +1,1 @@
+- 2026-12-07 GPT-6: removed Homebrew from the Apple Silicon first-run build setup; private micromamba/conda-forge bootstrap, linker PATH propagation, licensing and regression tests added. PR #2 CI pending on final head; physical Mac validation still needed.

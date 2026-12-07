@@ -6,15 +6,37 @@ set -euo pipefail
 W=/tmp/mk8-ffmpeg
 FFMPEG_SHA=8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e
 mkdir -p "$W/src" && cd "$W/src"
-fetch() { # url sha file
-  if [ -f "$3" ] && echo "$2  $3" | sha256sum -c --quiet 2>/dev/null; then return; fi
-  curl -L --fail --silent --show-error -o "$3.part" "$1"
-  echo "$2  $3.part" | sha256sum -c --quiet
-  mv "$3.part" "$3"
+fetch() { # url sha file [fallback-url...]
+  local primary="$1" sha="$2" file="$3" url
+  shift 3
+  if [ -f "$file" ] && echo "$sha  $file" | sha256sum -c --quiet 2>/dev/null; then return; fi
+  for url in "$primary" "$@"; do
+    if curl -L --fail --silent --show-error -o "$file.part" "$url"; then
+      if echo "$sha  $file.part" | sha256sum -c --quiet; then
+        mv "$file.part" "$file"
+        return 0
+      fi
+    fi
+    rm -f "$file.part"
+  done
+  echo "Unable to download a verified copy of $file from any configured mirror." >&2
+  return 1
 }
-fetch https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz 1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026 zig.tar.xz
-fetch https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/nasm-2.16.03.tar.xz 1412a1c760bbd05db026b6c0d1657affd6631cd0a63cddb6f73cc6d4aa616148 nasm.tar.xz
-fetch https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz $FFMPEG_SHA ffmpeg-9.0.2.tar.xz
+fetch https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz 1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026 zig.tar.xz \
+  https://pkg.hexops.org/zig/zig-x86_64-linux-0.17.0.tar.xz \
+  https://zig.linus.dev/zig/zig-x86_64-linux-0.17.0.tar.xz \
+  https://zigmirror.hryx.net/zig/zig-x86_64-linux-0.17.0.tar.xz \
+  https://zig.mirror.mschae23.de/zig/zig-x86_64-linux-0.17.0.tar.xz \
+  https://ziglang.freetls.fastly.net/zig-x86_64-linux-0.17.0.tar.xz \
+  https://zigmirror.com/zig-x86_64-linux-0.17.0.tar.xz
+fetch https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/nasm-2.16.03.tar.xz 1412a1c760bbd05db026b6c0d1657affd6631cd0a63cddb6f73cc6d4aa616148 nasm.tar.xz \
+  https://mirror.sobukus.de/files/src/nasm/nasm-2.16.03.tar.xz \
+  https://sources.voidlinux.org/nasm-2.16.03/nasm-2.16.03.tar.xz
+fetch https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz $FFMPEG_SHA ffmpeg-9.0.2.tar.xz \
+  https://www.ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz \
+  https://fossies.org/linux/misc/ffmpeg-9.0.2.tar.xz \
+  https://mirrors.omnios.org/ffmpeg/ffmpeg-9.0.2.tar.xz \
+  https://mirror.csclub.uwaterloo.ca/slackware/slackware64-current/source/l/ffmpeg/ffmpeg-9.0.2.tar.xz
 cd "$W"
 [ -x zig/zig ] || { rm -rf zig; mkdir zig; tar -xJf src/zig.tar.xz -C zig --strip-components=1; }
 if [ ! -x nasm/bin/nasm ]; then

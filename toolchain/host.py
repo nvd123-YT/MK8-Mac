@@ -9,14 +9,17 @@ import shutil
 import subprocess
 import sys
 
-from native import (DEFAULT_COMPILER, GAME_ABI_ID, ROOT, TARGET, TARGET_FLAGS, TOOLS, WINDOWS, cc,
-                    compiler_env, compiler_path, default_workers, digest)
+from native import (CPU_LEVEL, DEFAULT_COMPILER, GAME_ABI_ID, LINUX_CODE_MODEL, MACOS, ROOT, TARGET, TARGET_FLAGS, TOOLS,
+                    WINDOWS, cc, compiler_env, compiler_path, default_workers, digest)
 
 DEPS = TOOLS / 'deps/packages/ucrt64'
 HOST_NAME = 'mk8drecomp.exe' if WINDOWS else 'mk8drecomp'
-GAME_NAME = 'mk8dgame.dll' if WINDOWS else 'mk8dgame.so'
+GAME_NAME = 'mk8dgame.dll' if WINDOWS else 'mk8dgame.dylib' if MACOS else 'mk8dgame.so'
 LINUX_SDK = TOOLS/'linux-sdk'
+MACOS_SDK = TOOLS/'macos-sdk'
 LINUX_PACKAGES = ['sdl3', 'vulkan', 'shaderc', 'libavformat', 'libavcodec', 'libavutil', 'libswscale']
+MACOS_PACKAGES = ['sdl3', 'shaderc', 'libavformat', 'libavcodec', 'libavutil', 'libswscale']
+MACOS_ENV = TOOLS / 'macos-env'
 
 
 def linux_pkg_config(*options):
@@ -35,6 +38,44 @@ def linux_libraries():
     if '-lshaderc' in libs and Path('/usr/lib/libshaderc_shared.so').is_file():
         libs[libs.index('-lshaderc')] = '-lshaderc_shared'
     return libs
+
+
+def macos_prefix():
+    """Use the private, user-writable environment created by scripts/setup-macos.py."""
+    prefix = Path(os.environ.get("MK8_MACOS_PREFIX") or MACOS_ENV)
+    if not (prefix / "conda-meta").is_dir():
+        raise ValueError("The private macOS toolchain is missing. Open Tools in the launcher to install or repair it.")
+    return prefix
+
+
+def macos_pkg_config(*options):
+    """Resolve libraries from the private ARM64 prefix without embedding machine-specific paths."""
+    import shlex
+    env = dict(os.environ)
+    prefix = macos_prefix()
+    env["PATH"] = os.pathsep.join((str(prefix / "bin"), env.get("PATH", "")))
+    paths = [prefix / "lib/pkgconfig", prefix / "share/pkgconfig"]
+    if env.get("PKG_CONFIG_PATH"):
+        paths.append(Path(env["PKG_CONFIG_PATH"]))
+    env["PKG_CONFIG_PATH"] = os.pathsep.join(str(path) for path in paths)
+    pkg_config = prefix / "bin/pkg-config"
+    command = pkg_config if pkg_config.is_file() else "pkg-config"
+    return shlex.split(subprocess.check_output(
+        [str(command), *options, *MACOS_PACKAGES], text=True, env=env))
+
+
+def macos_libraries():
+    frameworks = [
+        "CoreFoundation", "Foundation", "Metal", "MetalFX", "QuartzCore", "AppKit", "CoreText",
+        "ImageIO", "CoreGraphics", "UniformTypeIdentifiers", "AVFoundation", "AudioToolbox",
+        "CoreAudio", "CoreHaptics", "CoreMotion", "GameController", "CoreBluetooth", "CoreVideo",
+        "CoreMedia", "CoreServices",
+    ]
+    prefix = macos_prefix()
+    return ["-L" + str(MACOS_SDK / "lib"), "-Wl,-rpath," + str(MACOS_SDK / "lib"),
+            "-L" + str(prefix / "lib"), "-Wl,-rpath," + str(prefix / "lib"),
+            *macos_pkg_config("--libs"), "-lvulkan",
+            *sum((["-framework", name] for name in frameworks), [])]
 
 
 
@@ -389,6 +430,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_gpu_sync(runtime)
     from lan import prepare as prepare_lan
     prepare_lan(runtime)
+    from udp_icmp_reset import prepare as prepare_udp_icmp_reset
+    prepare_udp_icmp_reset(runtime)
     from compute_flush import prepare as prepare_compute_flush
     prepare_compute_flush(runtime)
     from hot_paths import prepare as prepare_hot_paths
@@ -468,6 +511,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_vertex_cache_age(runtime)
     from texture_retire import prepare as prepare_texture_retire
     prepare_texture_retire(runtime)
+    from list_graveyard import prepare as prepare_list_graveyard
+    prepare_list_graveyard(runtime)
     from compact_commands import prepare as prepare_compact_commands
     prepare_compact_commands(runtime)
     from output_aspect import prepare as prepare_output_aspect
@@ -478,6 +523,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_snapshot_memory(runtime)
     from depth_clamp import prepare as prepare_depth_clamp
     prepare_depth_clamp(runtime)
+    from pipeline_key_cache import prepare as prepare_pipeline_key_cache
+    prepare_pipeline_key_cache(runtime)
     # Local Vulkan-path experiments run after the upstream runtime patches above.
     # toolchain/view_batch.py (parallel attachment views, Linux branch) is not applied: it predates the
     # view-table and attachment changes of toolchain/shadow_fallback.py (#105) and bc_render.py (#104),
@@ -613,7 +660,7 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     # Last of the renderer patches: their option reads included (toolchain/env_cache.py, #133).
     from env_cache import prepare as prepare_env_cache
     prepare_env_cache(runtime)
-    if not WINDOWS:
+    if not WINDOWS and not MACOS:
         platform = runtime/'platform/linux.c'
         text = platform.read_text(encoding='utf-8')
         boundary = '    if (isatty(STDERR_FILENO)) return;'
@@ -641,6 +688,45 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
         dispatch_init();
         return 0;
     }'''), encoding='utf-8')
+    if MACOS:
+        device = runtime/'nvn/vulkan/device.c'
+        text = device.read_text(encoding='utf-8')
+        boundary = '    const char *const *sdl_ext = SDL_Vulkan_GetInstanceExtensions(&n_sdl);'
+        if text.count(boundary) != 1:
+            raise ValueError('Vulkan instance extension boundary changed')
+        # Opt into MoltenVK only when the active loader advertises the extension.
+        # KosmicKrisp deliberately does not advertise it, so it remains the default driver.
+        loop = '    for (Uint32 i = 0; i < n_sdl && n_ext < 14; i++) ext[n_ext++] = sdl_ext[i];'
+        if text.count(loop) != 1:
+            raise ValueError('Vulkan SDL extension loop changed upstream')
+        portability = '''    bool portability = false;
+#ifdef __APPLE__
+    {
+        uint32_t available_count = 0;
+        if (vkEnumerateInstanceExtensionProperties(NULL, &available_count, NULL) == VK_SUCCESS && available_count) {
+            VkExtensionProperties *available = calloc(available_count, sizeof *available);
+            if (available && vkEnumerateInstanceExtensionProperties(NULL, &available_count, available) == VK_SUCCESS) {
+                for (uint32_t i = 0; i < available_count; i++) {
+                    if (strcmp(available[i].extensionName, VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME) == 0 &&
+                        n_ext < 16) {
+                        ext[n_ext++] = VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME;
+                        portability = true;
+                        break;
+                    }
+                }
+            }
+            free(available);
+        }
+    }
+#endif
+'''
+        text = text.replace(loop, loop + '\n' + portability)
+        create_info = 'VkInstanceCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &app,'
+        if text.count(create_info) != 1:
+            raise ValueError('Vulkan instance create-info boundary changed')
+        text = text.replace(create_info,
+            'VkInstanceCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .flags = portability ? VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR : 0, .pApplicationInfo = &app,')
+        device.write_text(text, encoding='utf-8')
     windows = runtime/'platform/windows.c'
     text = windows.read_text(encoding='utf-8')
     boundary = 'static LONG CALLBACK vectored_handler(EXCEPTION_POINTERS *ep) {\n    EXCEPTION_RECORD *er = ep->ExceptionRecord;\n'
@@ -674,6 +760,10 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_castle_blur(runtime)
     from diagnostic_capture import prepare as prepare_diagnostic_capture
     prepare_diagnostic_capture(runtime)
+    from descriptor_sets import prepare as prepare_descriptor_sets
+    prepare_descriptor_sets(runtime)
+    from anisotropy import prepare as prepare_anisotropy  # (#311; after castle_blur.py's vk_sampler)
+    prepare_anisotropy(runtime)
     return runtime
 
 
@@ -700,6 +790,8 @@ def build_host(source, output, workers=None, game_library=None):
         for header in ['SDL3/SDL.h', 'vulkan/vulkan.h', 'shaderc/shaderc.h', 'libavcodec/avcodec.h']:
             if not (DEPS/'include'/header).is_file():
                 raise ValueError('DependÃªncias do runtime ausentes: execute scripts/setup-runtime-deps.py')
+    if MACOS and not (MACOS_SDK/'include/vk_mem_alloc.h').is_file():
+        raise ValueError('VMA header missing; run scripts/setup-macos.py')
     env = dict(compiler_env(), PYTHONUTF8='1')
     inc = output/'inc'; inc.mkdir(exist_ok=True)
     # The upstream Makefile replaces non-ASCII bytes in this legacy shader comment text.
@@ -715,7 +807,7 @@ def build_host(source, output, workers=None, game_library=None):
         # Export only the shared runtime ABI used by the generated game code.
         exported = ['rt_dispatch', 'rt_svc', 'rt_brk', 'rt_udf', 'rt_ticks', 'fnprof_hit', 'g_fnprof DATA', 'mk8_no_mii_renderer', 'mk8_setjmp_arm', 'mk8_yaz0_loop', 'mk8_cup_entry', 'mk8_cup_select', 'mk8_cup_select_gp', 'mk8_cup_by_course', 'mk8_cup_by_slot', 'mk8_course_folder', 'mk8_cups_built', 'mk8_cup_page_id', 'mk8_cup_page_turn', 'mk8_cup_owned', 'mk8_cup_label', 'mk8_stream_path', 'mk8_course_pictures', 'mk8_course_picture_places', 'mk8_course_picture', 'mk8_panel_record', 'mk8_panel_picture', 'mk8_course_picture_id']
         exports = output/'exports.def'
-        exported.append('mk8_split_race_full_speed')
+        exported.extend(['mk8_split_race_full_speed', 'mk8_frame_skip_cadence'])
         exported.extend(['mk8_ultrawide_camera', 'mk8_driver_camera_distance', 'mk8_first_person_pose', 'mk8_driver_eye_hide_shape', 'mk8_driver_eye_hide_draw', 'mk8_ultrawide_hud', 'mk8_settings_top_event',
                          'mk8_settings_navigation', 'mk8_settings_shared_build', 'mk8_settings_fader_build', 'mk8_settings_page_frame',
                          'mk8_guest_lan_start', 'mk8_guest_lan_hide_boot_logo', 'mk8_guest_lan_hold_boot'])
@@ -723,21 +815,27 @@ def build_host(source, output, workers=None, game_library=None):
         export_source = output/'mk8_exports.c'
         directives = ''.join(' -export:'+name.replace(' DATA', ',data') for name in exported)
         export_source.write_text('__asm__(".section .drectve\\n.ascii \\"'+directives+'\\"\\n.text\\n");\n', encoding='utf-8')
-    common = [*TARGET_FLAGS, '-O2', '-fno-strict-aliasing', '-D_FILE_OFFSET_BITS=64',
-              *(['-D_POSIX_THREAD_SAFE_FUNCTIONS', '-D_CRT_RAND_S', '-DWIN32_LEAN_AND_MEAN', '-DNOMINMAX']
-                if WINDOWS else ['-Wno-format', '-pthread', '-DGAMELIB_ID="'+GAME_ABI_ID+'"', *linux_pkg_config('--cflags')]),
+    malloc_sites = os.environ.get('MK8_MALLOC_SITES') == '1'
+    host_flags = (['-D_POSIX_THREAD_SAFE_FUNCTIONS', '-D_CRT_RAND_S', '-DWIN32_LEAN_AND_MEAN', '-DNOMINMAX']
+                  if WINDOWS else
+                  ['-Wno-format', '-pthread', '-DGAMELIB_ID="'+GAME_ABI_ID+'"',
+                   *(macos_pkg_config('--cflags') if MACOS else linux_pkg_config('--cflags'))])
+    common = [*TARGET_FLAGS, '-O2', '-fno-strict-aliasing', '-D_FILE_OFFSET_BITS=64', *host_flags,
               '-DGAME_ID="mk8d"',
-              '-DGAME_TITLE="Mario Kart 8 Deluxe - experimental"', '-DGAME_TITLE_ID=0x0100152000022000ull',
+              # MK8_MALLOC_SITES=1: diagnostic build counting heap bytes by allocation site (malloc_sites.c, #206)
+              *(['-DMK8_MALLOC_SITES=1'] if malloc_sites else []),
+              '-DGAME_TITLE="Mario Kart 8 Deluxe - MK8-online"', '-DGAME_TITLE_ID=0x0100152000022000ull',
               '-DGAME_DISPLAY_VERSION="4.0.1"', '-DGAME_BUNDLE_ID="org.mk8online.mk8d"',
               '-DMBEDTLS_USER_CONFIG_FILE="mbedtls_user_config.h"',
               # Only __FILE__ text (assertion messages) changes: the code is the same, and a prebuilt runtime carries
               # no folder of the machine that built it.
               *('-ffile-prefix-map='+str(path)+'='+name for path, name in
                 ((ROOT, 'mk8-online'), (DEPS, 'deps'), (source, 'runtime'), (output, 'host')))]
-    dep_include = DEPS/'include' if WINDOWS else TOOLS/'deps/linux/include'
+    dep_include = DEPS/'include' if WINDOWS else MACOS_SDK/'include' if MACOS else TOOLS/'deps/linux/include'
+    extra_includes = [MACOS_SDK/'include', macos_prefix()/'include'] if MACOS else [LINUX_SDK/'include'] if not WINDOWS else []
     for p in [runtime, runtime/'nvn', runtime/'net', dep_include,
               source/'third_party/mbedtls/include', source/'third_party/imgui', source/'third_party/imgui/backends',
-              source/'third_party/smaa/Textures', inc, *([] if WINDOWS else [LINUX_SDK/'include'])]:
+              source/'third_party/smaa/Textures', inc, *extra_includes]:
         common.append('-I'+str(p))
     sources = []
     for pattern in ['runtime/*.c', 'runtime/hle/*.c', 'runtime/services/*.c', 'runtime/nvn/*.c',
@@ -751,6 +849,9 @@ def build_host(source, output, workers=None, game_library=None):
     sources.extend(sorted(p for p in (ROOT/'runtime/mk8').rglob('*.cpp') if p.name not in windows_only))
     if WINDOWS:
         sources += [source/'runtime/platform/windows.c', export_source, shim]
+    elif MACOS:
+        sources = [p for p in sources if p.name != 'sampler.c']
+        sources += [source/'runtime/platform/macos.c']
     else:
         sources = [p for p in sources if p.name != 'sampler.c']
         sources += [source/'runtime/platform/linux.c']
@@ -758,12 +859,15 @@ def build_host(source, output, workers=None, game_library=None):
     sources = [runtime/p.relative_to(source/'runtime') if p.is_relative_to(source/'runtime') else p for p in sources]
     headers = {str(p.relative_to(source)): digest(p) for folder in ['runtime', 'third_party', 'games/mk8d'] for p in (source/folder).rglob('*.h')}
     headers.update(prepared_headers(runtime))
-    headers.update({str(p.relative_to(ROOT)): digest(p) for p in (ROOT/'runtime/mk8').rglob('*.h')})
+    headers.update({str(p.relative_to(ROOT)): digest(p) for pattern in ('*.h', '*.hpp', '*.inc')
+                    for p in (ROOT/'runtime/mk8').rglob(pattern)})  # (C++ and included sources too)
     # Linux uses the SDK/pkg-config headers, not the Windows ucrt64 tree, so record their versions and
     # the one header our overlay compiles against directly.
     dep_headers = ({str(p.relative_to(DEPS)): digest(p) for p in (DEPS/'include').rglob('*.h')}
-                   if WINDOWS else {'pkg-config': linux_pkg_config('--modversion'),
-                                    'vma': digest(dep_include/'vk_mem_alloc.h')})
+                   if WINDOWS else {'pkg-config': macos_pkg_config('--modversion'),
+                                    'vma': digest(dep_include/'vk_mem_alloc.h')} if MACOS else
+                   {'pkg-config': linux_pkg_config('--modversion'),
+                    'vma': digest(dep_include/'vk_mem_alloc.h')})
     environment = hashlib.sha256(json.dumps({'headers': headers, 'deps': dep_headers, 'smaa': digest(inc/'smaa_hlsl.inc'), 'compiler': digest(DEFAULT_COMPILER), 'flags': common}, sort_keys=True).encode()).hexdigest()
 
     def relative_of(src):
@@ -791,6 +895,8 @@ def build_host(source, output, workers=None, game_library=None):
                 return obj
         cpp = src.suffix in ('.mm', '.cpp')
         flags = ['-x', 'c++', '-std=c++17'] if cpp else []
+        if malloc_sites and not cpp and src.name != 'malloc_sites.c':  # (diagnostic build, #206)
+            flags.extend(['-include', str(ROOT/'runtime/mk8/support/malloc_sites.h')])
         if not WINDOWS and src.name == 'option_rows.mm':
             flags.extend(['-include', 'cstdint'])
         pending = obj.with_suffix('.pending.o')
@@ -808,6 +914,14 @@ def build_host(source, output, workers=None, game_library=None):
     rsp = output/'host.rsp'
     rsp.write_text('\n'.join('"'+str(p).replace('\\','/')+'"' for p in objects), encoding='utf-8')
     exe = output/HOST_NAME
+    if MACOS:
+        pending = exe.with_suffix('.pending')
+        run([*cc(cpp=True), *TARGET_FLAGS, '-Wl,-export_dynamic', '@'+str(rsp),
+             '-o', pending, *macos_libraries()], output/'host-link.log', env)
+        if game_library is not None:
+            run([pending, '--check-game-library', game_library], output/'game-abi.log', env)
+        pending.replace(exe)
+        return exe
     if not WINDOWS:
         pending = exe.with_suffix('.pending')
         run([*cc(cpp=True), *TARGET_FLAGS, '-fuse-ld=lld', '-rdynamic', '@'+str(rsp),
@@ -965,6 +1079,8 @@ def link_game(archive, output, source=None, modules=None):
     env = compiler_env()
     dll = output/GAME_NAME
     source = compiler_path(source)
+    if MACOS:
+        return link_macos_game(archive, output, source, dll, env)
     if not WINDOWS:
         return link_elf_game(archive, output, source, dll, env)
     objects = compiler_path(archive).parent
@@ -1041,17 +1157,36 @@ def link_game(archive, output, source=None, modules=None):
     return dll
 
 
+def link_macos_game(archive, output, source, library, env):
+    """Link the ARM64 guest as a Mach-O dylib; runtime imports resolve in the companion host executable."""
+    from storage import require_space
+    objects = compiler_path(archive).parent
+    require_space(output, 4 * 1024**3 + sum(p.stat().st_size for p in objects.glob('*/*.o')))
+    diagnostics = ROOT/'runtime/mk8/support/ubsan_report.c'
+    diagnostic_obj = output/'guest-diagnostics.o'
+    run([*cc(), *TARGET_FLAGS, '-fPIC', '-fno-sanitize=all', '-c', diagnostics, '-o', diagnostic_obj],
+        output/'guest-diagnostics.log', env)
+    pending = library.with_suffix('.pending.dylib')
+    run([*cc(cpp=True), *TARGET_FLAGS, '-dynamiclib', '-undefined', 'dynamic_lookup', '-fPIC',
+         '-DGAMELIB_ID="'+GAME_ABI_ID+'"', '-I'+str(source/'runtime'),
+         '-Wl,-all_load', archive, diagnostic_obj, '-o', pending],
+        output/'game-link.log', env)
+    pending.replace(library)
+    library.with_suffix('.dylib.id').write_text(GAME_ABI_ID+' '+CPU_LEVEL+'\n', encoding='utf-8')
+    return library
+
+
 def link_elf_game(archive, output, source, library, env):
     from storage import require_space
     objects = compiler_path(archive).parent
     require_space(output, 4 * 1024**3 + sum(p.stat().st_size for p in objects.glob('*/*.o')))
     diagnostics = ROOT/'runtime/mk8/support/ubsan_report.c'
     pending = library.with_suffix('.pending.so')
-    run([*cc(), *TARGET_FLAGS, '-fuse-ld=lld', '-fPIC', '-mcmodel=large', '-shared',
+    run([*cc(), *TARGET_FLAGS, '-fuse-ld=lld', '-fPIC', *LINUX_CODE_MODEL, '-shared',
          '-DGAMELIB_ID="'+GAME_ABI_ID+'"', '-I'+str(source/'runtime'),
          '-o', pending, diagnostics, '-Wl,--whole-archive', archive, '-Wl,--no-whole-archive'], output/'game-link.log', env)
     pending.replace(library)
-    library.with_suffix('.so.id').write_text(GAME_ABI_ID+' x86-64-v2\n', encoding='utf-8')
+    library.with_suffix('.so.id').write_text(GAME_ABI_ID+' '+CPU_LEVEL+'\n', encoding='utf-8')
     return library
 
 

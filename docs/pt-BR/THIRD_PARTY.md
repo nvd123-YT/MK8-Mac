@@ -337,6 +337,8 @@ pasta de dados dele. O repositório guarda apenas números (qual rótulo de nome
 estaticamente o plugin 1.1.1 do usuário, sem executá-lo) e nomes de arquivo. Os formatos SARC, MSBT e BYAML foram
 lidos/escritos por implementação própria (`toolchain/ctgp_pack.py`); os testes usam somente arquivos sintéticos.
 
+As origens das pistas e as sete músicas reaproveitadas seguem os [créditos das pistas do CTGP Deluxe](https://www.ctgpdx.com/credits). O importador usa os arquivos de música do 4.0.1 preparado localmente.
+
 ## Áudio — volume inicial de vozes, 12/11/2026
 
 Referências de comportamento do renderer Ryujinx, consultadas no histórico publicado, sem incorporar código C# ou dependência nova:
@@ -352,3 +354,8 @@ SDL/Vulkan preflight diagnosis (2026-11-18): consulted [SDL Windows thread namin
 ### Ampliação temporal no Vulkan
 
 A integração Windows de Super Resolution deriva do trabalho de DieMitchell na [PR #83](https://github.com/Vnnc1/MK8-online/pull/83), revisão `93b817d`. Os cabeçalhos da API AMD em `runtime/mk8/graphics/ffx` acompanham o aviso e a licença do [FidelityFX SDK 2.4.0](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/tree/v2.4.0). A interface NGX usada pelo runtime está em `runtime/mk8/graphics/ngx`. O launcher obtém os componentes opcionais dos repositórios dos fabricantes mediante aceite dos termos. [Licença do componente AMD](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/blob/v2.4.0/docs/license.md) · [Licença do componente NVIDIA](https://github.com/NVIDIA/DLSS/blob/v310.9.16/LICENSE.txt)
+
+
+## Toolchain privada para Apple Silicon — 07/12/2026
+
+A configuração de Ferramentas do macOS baixa o executável ARM64 standalone da release 2.10.0-0 do [micromamba](https://github.com/mamba-org/micromamba-releases), com SHA-256 fixado em `scripts/setup-macos.py`, e instala o ambiente de build do [conda-forge](https://conda-forge.org/) na pasta de dados gravável pelo usuário. Os pacotes incluem CPython 3.12, SDK/runtime .NET 10, SDL3, shaderc, FFmpeg LGPL, headers/loader Vulkan, MoltenVK, pkgconf, zstd, CMake e Ninja. O micromamba verifica os metadados e hashes dos pacotes. As dependências mantêm suas licenças upstream; nada é instalado globalmente e não é necessário Homebrew ou acesso de administrador.

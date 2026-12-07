@@ -19,6 +19,7 @@ OUTPUT = TARGET / "portable"
 # (its own target folder: the packaged build embeds the payload, unlike target/release used in development)
 BUILD = TARGET / "package"
 WINDOWS = os.name == "nt"
+MACOS = sys.platform == "darwin"
 LAUNCHER = "Launcher.exe" if WINDOWS else "Launcher"
 
 
@@ -28,12 +29,16 @@ def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     # The repository publishes only the upstream manifests; the pinned sources are fetched and verified here.
     subprocess.run([sys.executable, ROOT / "scripts/fetch-upstream.py"], check=True)
+    if MACOS:
+        # Prepare the host-native ARM64 Vulkan/SDL/FFmpeg toolchain before the importer
+        # and source payload are assembled. The script pins downloads and verifies them.
+        subprocess.run([sys.executable, ROOT / "scripts/setup-macos.py"], check=True)
     subprocess.run([sys.executable, ROOT / "scripts/setup-import-tool.py"], check=True)
     if WINDOWS:
         subprocess.run([sys.executable, ROOT / "scripts/build-ffmpeg.py"], check=True)
         subprocess.run([sys.executable, ROOT / "scripts/prebuild-host.py"], check=True)
     payload = OUTPUT / "launcher-source.zip"
-    digest = write_payload(payload, WINDOWS)
+    digest = write_payload(payload, WINDOWS, macos=MACOS)
     env = dict(os.environ, MK8_LAUNCHER_PAYLOAD=str(payload), MK8_LAUNCHER_PAYLOAD_ID=digest)
     flags = env["CARGO_ENCODED_RUSTFLAGS"].split("\x1f") if env.get("CARGO_ENCODED_RUSTFLAGS") else env.get("RUSTFLAGS", "").split()
     # Rust panic/source locations otherwise expose the packager's Windows account in the executable.
@@ -41,13 +46,16 @@ def main():
         for spelling in dict.fromkeys((str(original), original.as_posix())):
             flags.append(f"--remap-path-prefix={spelling}={replacement}")
     env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(flags)
-    subprocess.run(
-        ["cargo", "build", "--release", "--locked", "-p", "mk8-online", "--features", "tauri/custom-protocol", "--target-dir", str(BUILD)],
-        cwd=ROOT, env=env,
-        check=True,
-    )
+    command = [
+        "cargo", "build", "--release", "--locked", "-p", "mk8-online",
+        "--features", "tauri/custom-protocol", "--target-dir", str(BUILD),
+    ]
+    if MACOS:
+        command += ["--target", "aarch64-apple-darwin"]
+    subprocess.run(command, cwd=ROOT, env=env, check=True)
     launcher = OUTPUT / LAUNCHER
-    shutil.copy2(BUILD / "release" / LAUNCHER, launcher)
+    binary = (BUILD / "aarch64-apple-darwin" / "release" / LAUNCHER) if MACOS else (BUILD / "release" / LAUNCHER)
+    shutil.copy2(binary, launcher)
     if WINDOWS:
         # A separate archive opts into sibling storage without changing the setup executable's behavior.
         with ZipFile(OUTPUT / "MK8-online-portable.zip", "w", ZIP_DEFLATED) as archive:

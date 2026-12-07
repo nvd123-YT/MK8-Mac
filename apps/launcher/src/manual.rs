@@ -83,6 +83,6 @@ pub fn run() -> Result<(), crate::Error> {
             });
             Ok(())
         })
-        .run(tauri::generate_context!())?;
+        .run(crate::tauri_context::generate())?;
     Ok(())
 }

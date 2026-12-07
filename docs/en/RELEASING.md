@@ -6,7 +6,7 @@ This is the workflow for the maintainer and for AI agents preparing a release. T
 
 The updater queries the public GitHub API without authentication, so the repository and its assets must be public; while they are private, the query fails. Version 0.1.6 was packaged with `MK8_UPDATE_REPO=Vnnc1/MK8-online`: making that same repository public needs no rebuild and no change on the player's PC. Never embed tokens in the launcher.
 
-For each new version, bump the compiled version and publish the matching tag with `MK8-online-<version>-setup.exe`, the Windows portable ZIP, the Linux AppImage and the Linux tar.gz, each with its own `.sha256`. Compute the SHA-256 **after** any change to or signing of the executable. Also attach the FFmpeg sources/scripts required below. Drafts are not offered to players; published pre-releases are. Updates are triggered by the player; nothing installs automatically when the launcher opens.
+For each new version, bump the compiled version and publish the matching tag with `MK8-online-<version>-setup.exe`, the Windows portable ZIP, the Linux AppImage and tar.gz, and `MK8-online-<version>-macos-arm64.dmg`, each with its own `.sha256`. Compute the SHA-256 **after** any change to or signing of the executable. Also attach the FFmpeg sources/scripts required below. Drafts are not offered to players; published pre-releases are. Updates are triggered by the player; nothing installs automatically when the launcher opens.
 
 ## Versioning
 
@@ -27,7 +27,8 @@ The tag triggers `.github/workflows/release.yml`:
 
 - **Windows:** FFmpeg is built on a Linux runner; the installer and ZIP are assembled on Windows, and the portable edition is opened to verify the extracted runtime's key.
 - **Linux:** builds the AppImage and tar.gz, starts the launcher and exercises the importer and updater rollback.
-- **Publish:** depends on both platforms and verifies the SHA-256 files. A suffixed tag, or the historical `v0.3.0`, is published as a pre-release.
+- **macOS:** runs natively on the `macos-26` Apple Silicon runner, compiles the `arm64-apple-darwin` launcher, builds the app bundle and DMG, and checks architecture, package contents and SHA-256. Gameplay still needs qualification on a physical Mac.
+- **Publish:** depends on all three platform jobs and verifies the SHA-256 files. A suffixed tag, or the historical `v0.3.0`, is published as a pre-release.
 
 The Linux code for this version is pinned by SHA in the `platforms/linux` submodule. Run `git submodule update --init platforms/linux` to build the port locally. When preparing a new version, update the workspace on the Linux line, publish that revision in the same repository and record the new submodule commit on the main branch. The packager checks the version against the tag. [Linux 0.5.0 source](https://github.com/Vnnc1/MK8-online/tree/edfc423697977594b49db64b67c433c73086664f)
 
@@ -35,7 +36,7 @@ Review `docs/releases/<version>.md`: the first line is the title and the rest fo
 
 ## Locally
 
-Requirements: Rust, Python 3.12, PowerShell 7 and .NET 10 x64 (package extractor). The native tools must also be installed (`scripts/setup-native.py` and `scripts/setup-runtime-deps.py`).
+Windows requirements: Rust, Python 3.12, PowerShell 7 and .NET 10 x64 (package extractor), plus the native tools in `scripts/setup-native.py` and `scripts/setup-runtime-deps.py`. For a native Mac build, use Apple Silicon macOS with Xcode Command Line Tools, Homebrew, Python 3.12 and .NET 10; `scripts/setup-macos.py` prepares Vulkan, SDL3, FFmpeg, shaderc and importer dependencies.
 
 - Packaging compiles the game runtime (`scripts/prebuild-host.py`, ~1 min) and ships it ready in `prebuilt/host` with the key of its inputs; a player's build uses it only if their key is identical.
 - Minimal FFmpeg (`scripts/build-ffmpeg.py`) is compiled in WSL (Ubuntu with `make`, `gcc` and `curl`; ~6 min the first time, then reused while the script is unchanged). The release attaches `ffmpeg-9.0.2.tar.xz` and `build-ffmpeg.sh` (LGPL).
@@ -50,7 +51,7 @@ python scripts/release.py --skip-package   # only re-copies target/portable/Laun
 
 The scripts resolve the output folder through `cargo metadata`: `target/` above means the configured `target_directory`, including when it is on another drive. Do not move or clean builds to match a literal example path.
 
-To publish already-tested binaries, prepare a draft from the `master` revision with the title and bilingual notes. Attach the setup, portable ZIP, amd64 AppImage and tar.gz, each with its SHA-256, plus the FFmpeg source and build script. Check the draft's hashes before making it public. When the tag already has a published release, the workflow checks the existing assets and keeps the tested binaries.
+To publish already-tested binaries, prepare a draft from the `master` revision with the title and bilingual notes. Attach the Windows setup and portable ZIP, amd64 AppImage and tar.gz, and the Apple Silicon DMG, each with its SHA-256, plus the FFmpeg source and build script. Check the draft's hashes before making it public. When the tag already has a published release, the workflow checks the existing assets and keeps the tested binaries.
 
 ## What goes into the installer
 

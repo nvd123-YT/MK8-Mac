@@ -117,7 +117,10 @@ mod tests {
 
     #[test]
     fn saved_switches_override_inherited_flags_and_preserve_user_files() {
-        let local = std::env::temp_dir().join(format!("mk8-debug-options-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-debug-options-{}", std::process::id()));
         fs::create_dir_all(local.join("user-no-mii/save")).unwrap();
         fs::write(local.join("user-no-mii/mk8d.ini"), "volume = 0.60\n").unwrap();
         fs::write(local.join("user-no-mii/save/marker"), "save").unwrap();

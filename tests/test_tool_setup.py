@@ -10,6 +10,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import zstandard
 
@@ -126,6 +127,99 @@ class DllCacheTests(unittest.TestCase):
             self.script['unpack'](self.NAME, '0' * 64, 'libdemo-1.dll', cache)
         self.assertEqual(cache, {})
         self.assertFalse((self.tools / 'deps/dlls/libdemo-1.dll').exists())
+
+
+
+class DotnetRuntimeLayoutTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dotnet_module = runpy.run_path(str(ROOT / "scripts/setup-import-tool.py"))
+        cls.macos_setup = runpy.run_path(str(ROOT / "scripts/setup-macos.py"))
+
+    def test_macos_dotnet_root_is_inside_the_private_environment(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
+            self.assertEqual(
+                self.macos_setup["dotnet_root"](Path(folder)),
+                Path(folder) / "lib/dotnet"
+            )
+
+    def test_configured_dotnet_root_is_not_the_bin_shim_directory(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
+            root = Path(folder)
+            shim = root / "bin/dotnet"
+            engine = root / "opt/dotnet/libexec"
+            engine.mkdir(parents=True)
+            with patch.dict(os.environ, {"DOTNET_ROOT": str(engine)}):
+                self.assertEqual(self.dotnet_module["dotnet_engine"](shim), engine.resolve())
+
+    def test_falls_back_to_the_resolved_host_executable_directory(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
+            root = Path(folder)
+            executable = touch(root / "dotnet/dotnet")
+            with patch.dict(os.environ):
+                os.environ.pop("DOTNET_ROOT", None)
+                self.assertEqual(self.dotnet_module["dotnet_engine"](executable), executable.resolve().parent)
+
+    def test_conda_dotnet_license_files_are_found_in_package_metadata(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
+            prefix = Path(folder)
+            engine = prefix / "lib/dotnet"
+            expected = touch(prefix / "info/licenses/dotnet-sdk/LICENSE.txt")
+            actual = runpy.run_path(str(ROOT / "scripts/setup-import-tool.py"))["dotnet_license"](
+                engine, "LICENSE.txt", macos=True, windows=False
+            )
+            self.assertEqual(actual, expected)
+
+    def test_dotnet_third_party_notices_use_the_pinned_runtime_notice(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
+            engine = Path(folder) / "lib/dotnet"
+            actual = runpy.run_path(str(ROOT / "scripts/setup-import-tool.py"))["dotnet_license"](
+                engine, "ThirdPartyNotices.txt", macos=True, windows=False
+            )
+            self.assertEqual(
+                actual,
+                ROOT / "licenses/third-party/dotnet/THIRD-PARTY-NOTICES.TXT"
+            )
+            self.assertGreater(actual.stat().st_size, 70000)
+
+    def test_compiler_env_uses_the_private_macos_prefix(self):
+        native = runpy.run_path(str(ROOT / "toolchain/native.py"))
+        with tempfile.TemporaryDirectory(prefix="mk8-private-macos-tools-") as folder:
+            tools = Path(folder)
+            prefix = tools / "macos-env"
+            (prefix / "conda-meta").mkdir(parents=True)
+            native["TOOLS"] = tools
+            native["MACOS"] = True
+            with patch.dict(os.environ, {"PATH": "/usr/bin", "PKG_CONFIG_PATH": "/existing/pkgconfig"}):
+                env = native["compiler_env"]()
+            self.assertEqual(env["MK8_MACOS_PREFIX"], str(prefix))
+            self.assertEqual(env["DOTNET_ROOT"], str(prefix / "lib/dotnet"))
+            self.assertEqual(os.environ["MK8_MACOS_PREFIX"], str(prefix))
+            self.assertEqual(os.environ["DOTNET_ROOT"], str(prefix / "lib/dotnet"))
+            self.assertEqual(Path(env["PATH"].split(os.pathsep)[0]), prefix / "bin")
+            self.assertEqual(Path(os.environ["PATH"].split(os.pathsep)[0]), prefix / "bin")
+            build_source = (ROOT / "toolchain/build.py").read_text(encoding="utf-8")
+            self.assertIn("activate_macos_toolchain()", build_source)
+            self.assertIn(str(prefix / "lib/pkgconfig"), env["PKG_CONFIG_PATH"])
+            self.assertIn(str(prefix / "share/pkgconfig"), env["PKG_CONFIG_PATH"])
+            self.assertIn("/existing/pkgconfig", env["PKG_CONFIG_PATH"])
+
+    def test_macos_setup_bootstraps_without_homebrew(self):
+        source = (ROOT / "scripts/setup-macos.py").read_text(encoding="utf-8")
+        wrapper = (ROOT / "scripts/setup-macos.sh").read_text(encoding="utf-8")
+        self.assertNotIn("brew install", source)
+        self.assertNotIn("command -v brew", wrapper)
+        self.assertIn("micromamba-osx-arm64", source)
+        self.assertIn("conda-forge", source)
+        self.assertIn("ffmpeg=8.1.2=*_lgpl_*", source)
+        self.assertIn('"cmake"', source)
+        self.assertIn('"ninja"', source)
+        self.assertIn('"cmake"', source)
+        self.assertIn('"ninja"', source)
+        self.assertEqual(
+            self.macos_setup["dotnet_root"](),
+            self.macos_setup["MACOS_ENV"] / "lib/dotnet"
+        )
 
 
 if __name__ == '__main__':

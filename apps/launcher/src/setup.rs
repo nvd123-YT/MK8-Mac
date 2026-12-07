@@ -57,6 +57,15 @@ pub fn steps(root: &Path) -> Result<Vec<Step>, String> {
     ])
 }
 
+#[cfg(target_os = "macos")]
+pub fn steps(root: &Path) -> Result<Vec<Step>, String> {
+    Ok(vec![Step::new(
+        "Apple Silicon, Vulkan (KosmicKrisp/MoltenVK), SDL3 and .NET tools",
+        "/bin/sh",
+        &[&"-u", &root.join("scripts/setup-macos.sh")],
+    )])
+}
+
 /// True when `python` runs and reports CPython 3.12 on a 64-bit build.
 #[cfg(target_os = "linux")]
 fn is_python312(python: &Path) -> bool {
@@ -97,53 +106,84 @@ fn find_python312() -> Result<PathBuf, String> {
         ]
         .map(PathBuf::from),
     );
+    let uv_python = std::env::var_os("UV_PYTHON_INSTALL_DIR")
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("XDG_DATA_HOME")
+                .map(PathBuf::from)
+                .filter(|path| path.is_absolute())
+                .map(|path| path.join("uv/python"))
+        })
+        .or_else(|| {
+            home.as_ref()
+                .map(|path| path.join(".local/share/uv/python"))
+        });
     if let Some(home) = &home {
         candidates.push(home.join(".local/bin/python3.12"));
-        // pyenv, uv and asdf keep each version in its own folder.
-        for root in [
-            ".pyenv/versions",
-            ".local/share/uv/python",
-            ".asdf/installs/python",
-        ] {
-            if let Ok(entries) = std::fs::read_dir(home.join(root)) {
-                let mut found: Vec<_> = entries
-                    .flatten()
-                    .map(|entry| entry.path())
-                    .filter(|path| {
-                        let name = path.file_name().unwrap_or_default().to_string_lossy();
-                        name.starts_with("3.12") || name.starts_with("cpython-3.12")
-                    })
-                    .collect();
-                found.sort();
-                candidates.extend(
-                    found
-                        .into_iter()
-                        .rev()
-                        .map(|path| path.join("bin/python3.12")),
-                );
-            }
-        }
+        candidates.extend(managed_python312(&home.join(".pyenv/versions")));
+    }
+    if let Some(path) = uv_python {
+        candidates.extend(managed_python312(&path));
+    }
+    if let Some(home) = &home {
+        candidates.extend(managed_python312(&home.join(".asdf/installs/python")));
     }
     candidates
         .into_iter()
         .find(|path| is_python312(path))
         .ok_or_else(|| {
             "Python 3.12 não encontrado. As ferramentas exigem exatamente o Python 3.12 (64 bits). \
-             Ubuntu/Debian: sudo apt install python3.12 python3.12-venv. Arch/CachyOS: instale \
-             python312 (AUR) ou use pyenv/uv. Depois reabra o launcher ou defina MK8_PYTHON312 \
+             Se o Python 3.12 não estiver disponível na sua distribuição (por exemplo, Debian 13), \
+             execute uv python install 3.12. Depois reabra o launcher ou defina MK8_PYTHON312 \
              com o caminho do executável."
                 .into()
         })
 }
 
 #[cfg(target_os = "linux")]
+fn managed_python312(root: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = fs::read_dir(root) else {
+        return Vec::new();
+    };
+    let mut found: Vec<_> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            name.starts_with("3.12") || name.starts_with("cpython-3.12")
+        })
+        .collect();
+    found.sort();
+    found
+        .into_iter()
+        .rev()
+        .map(|path| path.join("bin/python3.12"))
+        .collect()
+}
+
+#[cfg(target_os = "linux")]
 pub fn steps(root: &Path) -> Result<Vec<Step>, String> {
-    let python = find_python312()?;
-    Ok(vec![Step::new(
-        "Ferramentas Linux",
-        python,
-        &[&"-u", &root.join("scripts/setup-linux.py")],
-    )])
+    let script = root.join("scripts/setup-linux.py");
+    let standalone = crate::python_standalone::interpreter(root);
+    let mut steps = Vec::new();
+    let python = match find_python312() {
+        Ok(python) => python,
+        // An explicit choice that is not Python 3.12 stays an error the player can fix.
+        Err(error) if std::env::var_os("MK8_PYTHON312").is_some() => return Err(error),
+        Err(_) if crate::python_standalone::ready(&standalone) => standalone,
+        // (#298) Debian 13 and others ship only a newer Python: fetch the pinned standalone 3.12.
+        Err(_) => {
+            steps.push(Step::new(
+                "Python 3.12 local (python-build-standalone verificado)",
+                std::env::current_exe().map_err(|e| e.to_string())?,
+                &[&"--setup-python", &root],
+            ));
+            standalone
+        }
+    };
+    steps.push(Step::new("Ferramentas Linux", python, &[&"-u", &script]));
+    Ok(steps)
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -275,6 +315,32 @@ impl Setup {
             step.args.push("--reinstall".into());
         }
         self.start_steps_guarded(root, local, vec![step], &local.join("ctgp.log"))
+    }
+
+    pub fn start_mod_import(
+        &mut self,
+        root: &Path,
+        local: &Path,
+        package: &Path,
+        target: &Path,
+    ) -> Result<(), String> {
+        let python = local_python(root);
+        if !python.is_file() {
+            return Err("Prepare as ferramentas antes de instalar um mod.".into());
+        }
+        let step = Step::new(
+            "Instalação de mod RomFS",
+            python,
+            &[
+                &"-I",
+                &"-u",
+                &"-c",
+                &include_str!("../../../toolchain/import_mod.py"),
+                &package,
+                &target,
+            ],
+        );
+        self.start_steps_guarded(root, local, vec![step], &local.join("mods-import.log"))
     }
 
     fn start_steps_guarded(
@@ -693,6 +759,28 @@ pub fn tool_checks(root: &Path) -> Vec<Value> {
                 "Dependências encontradas.".into()
             } else {
                 "Execute Ferramentas e confira as dependências Linux.".into()
+            },
+        ),
+    ]
+}
+
+#[cfg(target_os = "macos")]
+pub fn tool_checks(root: &Path) -> Vec<Value> {
+    let python = local_python(root);
+    let ready = Command::new(&python)
+        .arg(root.join("scripts/setup-macos.py"))
+        .arg("--check")
+        .output()
+        .is_ok_and(|output| output.status.success());
+    vec![
+        python_check(root),
+        check(
+            "Apple Silicon toolchain, Vulkan (KosmicKrisp/MoltenVK), SDL3 and FFmpeg".into(),
+            ready,
+            if ready {
+                "Native Apple Silicon dependencies are ready.".into()
+            } else {
+                "Run Tools to install or repair the macOS dependencies.".into()
             },
         ),
     ]

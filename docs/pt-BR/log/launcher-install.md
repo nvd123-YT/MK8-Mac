@@ -2,6 +2,41 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+### Configuração do macOS sem Homebrew — 07/12/2026
+
+A configuração anterior da versão 0.7.2 chamava o Homebrew para instalar Python, .NET, SDL3, FFmpeg, shaderc e pacotes Vulkan, enquanto o linker nativo procurava as bibliotecas no prefixo do Homebrew. Isso bloqueava a primeira build em Macs gerenciados sem Homebrew ou acesso de administrador. A nova configuração baixa o executável ARM64 standalone do micromamba 2.10.0-0 com SHA-256 fixado, cria um ambiente conda-forge privado dentro da pasta de ferramentas gravável pelo usuário e direciona CPython, .NET, pkg-config e o linker do host para esse prefixo. O ambiente fixa .NET 10, SDL3, shaderc, FFmpeg LGPL, loader/headers Vulkan e MoltenVK. Um driver KosmicKrisp do SDK LunarG instalado continua sendo uma preferência opcional. O wrapper usa o `python3` já fornecido pelo Command Line Tools da Apple; a verificação de hashes dos downloads é compatível com o Python do sistema. A validação automatizada e a validação em Mac físico são acompanhadas separadamente: uma build hospedada aprovada não substitui um teste de primeira execução no Mac do usuário.
+
+# Sair no menu principal do F1 (#313) — 06/12/2026
+
+Sair fica abaixo de Ajustes no menu nativo do F1 e na barra lateral do menu alternativo. As três ações ainda pedem confirmação e salvam os ajustes antes de sair. No runtime 4.0.1 para Windows, entradas automatizadas abriram a nova opção, cancelaram a confirmação de saída e voltaram com o foco em Sair. Sem o layout privado numa cópia isolada, o menu alternativo também mostrou as três ações. Passaram dez regressões compiladas, incluindo confirmação, falha ao salvar e navegação por teclado, controle e ponteiro.
+
+## Linux em ARM64 (#309) — 06/12/2026
+
+**Etapa 1: a toolchain.** No Linux, o código do jogo é compilado na própria máquina pelo clang do sistema, e o alvo era fixo em x86-64. O `toolchain/native.py` agora escolhe o alvo pela arquitetura (`build_target`): em AArch64 usa `--target=aarch64-linux-gnu -march=armv8-a` e o identificador de ABI `mk8-linux-aarch64-v1`, para que uma biblioteca x86-64 nunca seja carregada no ARM e vice-versa. Usa também o modelo de código padrão, porque o clang recusa `-mcmodel=large` com `-fPIC` no AArch64, e o padrão alcança ±4 GB, contra ~120 MB de código do jogo. A sonda do `scripts/setup-linux.py` segue a mesma regra. Windows e Linux x86-64 não mudam: a biblioteca do jogo da bateria foi preservada.
+
+Por que é viável:
+- O runtime de base já roda em ARM64. O upstream é desenvolvido primeiro no macOS Apple Silicon, trata páginas de até 16 KB (`PLAT_PAGE`) e lê registradores AArch64 nas falhas.
+- O `runtime/mk8` e os patches da toolchain não usam nada específico de x86.
+- O código gerado continua com o SIMD portável (`"simd": "c"`), sobre o qual os patches do guest foram escritos. O modo `asm` do upstream seria mais rápido no ARM, mas quebraria essas âncoras.
+
+Limites conhecidos, ainda sem teste em hardware:
+- A janela do jogo fica em 0x7000000000. Em kernels com espaço de 39 bits (Raspberry Pi OS com páginas de 4 KB), ela pode colidir com bibliotecas, e o jogo mostra "can't reserve the game's memory window".
+- O DLSS não existe para ARM.
+
+**Etapa 2: o launcher.** Em Linux sem Python 3.12, um launcher AArch64 instala o CPython 3.12.16 standalone ARM64 da mesma release fixada (SHA-256 `75e8448c…4f67`, 29.468.926 bytes, conferidos contra o arquivo baixado). O DLSS e o FSR pronto são componentes só do Windows, então nada errado é baixado no ARM.
+
+Próxima etapa: os pacotes (AppImage/tar) com o runner ARM do CI. Publicar binários exige primeiro um teste em hardware real.
+
+## Aviso quando o DLSS/FSR não amplia a imagem
+
+O runtime só aplica FSR 3, FSR 4 ou DLSS quando a tela é maior que a resolução interna. Caso contrário, registra `display ... is smaller than render ...: not an upscale`, como no log da #303 (render 1920x1080 numa janela de 1280x720). O launcher aceitava essa combinação sem aviso. Agora mostra um aviso abaixo da ampliação em dois casos. Com resolução fixa (1x a 4x) igual ou maior que a altura da tela, avisa que a ampliação não tem efeito. Com resolução "Igual à tela", avisa que ela só suaviza as bordas. Nos dois casos, sugere 50% ou 75%. FSR 1, o padrão, nunca mostra o aviso. Teste: `test_upscaler_hint_flags_resolutions_without_upscaling`.
+
+## Launcher cinza no Linux com WebKitGTK por DMA-BUF (#258)
+
+No Debian 13 com XFCE/X11, Intel Xe e WebKitGTK 2.54.3, o AppImage abria uma janela cinza. O terminal mostrava `GBM-DRV error` e `DRM_IOCTL_MODE_CREATE_DUMB failed: Permission denied`. Com `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1`, o launcher desenhou normalmente, tanto na 0.6.5 quanto na 0.7.0.
+
+No Linux, o launcher agora define `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1` ao iniciar, a menos que o jogador já tenha definido essa variável ou `WEBKIT_DISABLE_DMABUF_RENDERER`. Os buffers em memória compartilhada funcionam em qualquer driver, e a interface do launcher é leve. A função de decisão passou no teste com `rustc --test` no WSL. A compilação integrada no Linux fica com a CI, porque esta máquina não tem o WebKitGTK de desenvolvimento. Falta o reteste do relator.
+
 ## Abertura da página Jogar e espaço da importação no Linux (0.7.0)
 
 As reticências da página Jogar deixam espaço acima de Iniciar jogo e ficam visíveis por tempo suficiente mesmo quando a imagem em cache ou a ausência de imagem é detectada imediatamente. O banner aparece em transição uma vez por sessão do launcher. Ao voltar à página Jogar, o banner e os botões continuam no lugar. O launcher pré-carrega a fonte Orbitron e aguarda brevemente antes de desenhar o texto do botão. Um perfil já preparado tenta gerar o banner novamente quando a instalação das ferramentas termina. A imagem em cache continua disponível durante a instalação das ferramentas. A preparação de Miis mostra o progresso ou os erros em Jogar e limpa a linha de status quando conclui com sucesso.
@@ -424,3 +459,21 @@ As prévias de Bloom em 16:9 usam duas capturas em 1280 × 720 de Contra o Reló
 O launcher adapta os diagramas de controle, o controle único de volume e a prévia fixa em janelas largas da [PR #277](https://github.com/Vnnc1/MK8-online/pull/277), de Gohanlevi7. O controle de volume tem passos de 1% e preserva o valor exato ao salvar outra preferência. A barra de salvamento ocupa um espaço abaixo da rolagem. Ao fechar ou reiniciar o jogo, o launcher lê os valores gravados e mantém rascunhos para as opções que o jogo não alterou.
 
 As configurações do jogo têm descrições curtas e cada grupo de mapeamento explica como capturar o comando. Jogar usa o mesmo estilo de título para os três interruptores de conteúdo adicional. O seletor de Miis pede confirmação pelo nome. Ao excluir o Mii ativo, o launcher seleciona o primeiro perfil restante ou abre a criação se a biblioteca estiver vazia. A operação verifica a pasta do perfil e preserva os saves e os recursos compartilhados de Mii.
+
+Os créditos do projeto passaram de Jogar para o fim da página Suporte. Os links dos contribuidores usam o mesmo mecanismo de links da comunidade.
+
+## Python 3.12 no Linux com uv
+
+O launcher procura um Python 3.12 de 64 bits no diretório gerenciado do uv, incluindo `UV_PYTHON_INSTALL_DIR` e um `XDG_DATA_HOME` absoluto. Quando não encontra um interpretador adequado, a preparação baixa ou reaproveita o Python independente verificado de fix-chore.
+
+## Mods RomFS no Windows e escolha de início com o Nextendo
+
+O launcher 0.7.0 publicado abria Documentos ao passar para o Explorer o caminho de mods com separadores misturados. Um teste com os pacotes Windows e o arranjo do instalador em Local AppData reproduziu o problema e confirmou a abertura de `data/user-no-mii/mods` após normalizar o caminho. O log da instalação mostrou que uma sessão do Nextendo omitiu um mod ativo. A candidata 0.7.1 oferece uma escolha explícita na inicialização. Só um runtime compatível aceita carregar os mods com Nextendo. Testes de navegador e de processo sintético cobrem o cancelamento, a preferência após reinício e a restauração da pergunta. O leitor RomFS compilado aplicou o arquivo de teste com a autorização e o omitiu por padrão no Nextendo. No Windows offline, o runtime atualizado reaproveitou a biblioteca do jogo e indexou 6.598 arquivos com o mod de teste e 6.597 com ele desativado. Falta verificar uma corrida ao vivo no Nextendo com mods.
+
+A lista de mods do launcher usa o mesmo `mods.ini` ordenado do runtime. Mods RomFS recém-copiados começam desativados e os interruptores não podem ser alterados durante o jogo. O aviso do Nextendo compartilha o estilo da confirmação de exclusão de Mii e respeita o ajuste de cantos. No launcher empacotado para Windows, os dois estados foram verificados em jogo, num perfil de instalação isolado. O mod ativo acrescentou um caminho ao índice RomFS (6.598 arquivos contra 6.597 sem o mod).
+
+O gerenciador da 0.7.1 acrescenta uma tabela de ordem de carregamento, funções de renomear e excluir e importação de ZIP. O ZIP pode agrupar os arquivos em `romfs` ou trazer pastas do jogo, como `Driver` e `Audio`. A importação começa desativada. As regressões exercitam os dois formatos e rejeitam arquivos inseguros ou ambíguos no Windows e no Linux. Os testes de navegador no launcher Windows empacotado cobrem importação, ordem, renomeação, confirmação de exclusão, interruptores e recuperação. Um ensaio offline do MK8 4.0.1 reproduziu a falha na tela de título com a versão original do Tank Engine junto com Burger. O launcher sinalizou os dois mods ativos. Depois de desativar esse conjunto e reativar somente Burger, o jogo chegou à tela de título e saiu com código 0 no quadro 360. O runtime e a biblioteca guest foram reaproveitados.
+
+Após a falha de um jogo supervisionado, um marcador RomFS novo inicia testes offline com saves descartáveis e a ordem original dos mods. O launcher confere a assinatura original da falha e uma inicialização sem mods, depois testa subconjuntos. Ele verifica que o conjunto restante chega à tela de título antes de identificar e desativar os mods isolados. Um teste inconclusivo desativa o conjunto sinalizado e explica o resultado. No ensaio empacotado do Windows com MK8 4.0.1, o launcher desativou a versão original do Tank Engine e manteve Burger ativo. **Abrir log** mostrou o registro original da falha, preservado. O jogo abriu novamente, chegou ao quadro 360 e saiu com código 0. O Chromium também verificou o alinhamento da caixa de seleção com o texto no aviso do Nextendo.
+
+Na prévia Windows da 0.7.1, **Iniciar jogo** abre o CTGP Deluxe offline e informa a configuração ativa de DLC. Quatro inicializações isoladas chegaram ao quadro 360 com código 0, cobrindo o jogo base e CTGP Deluxe com DLC ligada e desligada. Os ensaios de CTGP usaram a opção padrão Iniciar jogo com Nextendo disponível e confirmaram que a criação de sala Steam é bloqueada com o pacote ativado. O Chromium verificou o aviso de inicialização e o fluxo de autorização inicial.

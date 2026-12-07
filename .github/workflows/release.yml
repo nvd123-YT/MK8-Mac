@@ -1,4 +1,4 @@
-# Builds Windows and Linux packages before publishing a tagged GitHub Release.
+# Builds Windows, Linux and Apple Silicon macOS packages before publishing a tagged GitHub Release.
 # Suffixed tags and v0.3.0 are experimental pre-releases; the updater offers both release types.
 name: release
 
@@ -66,9 +66,12 @@ jobs:
   linux:
     uses: ./.github/workflows/linux.yml
 
+  macos:
+    uses: ./.github/workflows/macos.yml
+
   publish:
     if: github.ref_type == 'tag'
-    needs: [windows, linux]
+    needs: [windows, linux, macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -81,13 +84,17 @@ jobs:
         with:
           name: linux-packages
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-packages
+          path: dist
       - name: Release information
         id: release
         shell: bash
         run: |
           printf 'title=%s\n' "$(tr -d '\r\n' < dist/release-title.txt)" >> "$GITHUB_OUTPUT"
           cd dist
-          for file in *-setup.exe *-portable.zip *-linux-x86_64.AppImage *-linux-x86_64.tar.gz; do
+          for file in *-setup.exe *-portable.zip *-linux-x86_64.AppImage *-linux-x86_64.tar.gz *-macos-arm64.dmg; do
             test -s "$file"
             sha256sum --check "$file.sha256"
           done
@@ -98,7 +105,7 @@ jobs:
           RELEASE_TITLE: ${{ steps.release.outputs.title }}
         run: |
           cd dist
-          assets=(*-setup.exe *-portable.zip *-linux-x86_64.AppImage *-linux-x86_64.tar.gz
+          assets=(*-setup.exe *-portable.zip *-linux-x86_64.AppImage *-linux-x86_64.tar.gz *-macos-arm64.dmg
                   *.sha256 ffmpeg-9.0.2.tar.xz build-ffmpeg.sh)
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             # Manually tested packages may already be public. Verify the published files in place.

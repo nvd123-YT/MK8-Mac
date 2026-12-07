@@ -34,6 +34,8 @@ jobs:
             libvulkan-dev libshaderc-dev libavcodec-dev libavformat-dev libavutil-dev libswscale-dev \
             libx11-dev libxext-dev libxfixes-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev \
             libwayland-dev libxkbcommon-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libdecor-0-dev libudev-dev
+      - name: Normalize launcher icon to RGBA
+        run: python scripts/normalize-icon.py
       - name: Rust checks
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
@@ -49,7 +51,7 @@ jobs:
         run: |
           local/python/bin/python -m unittest discover -s tests -p test_pipeline.py
           local/python/bin/python -m unittest discover -s tests -p test_linux_elf.py
-          local/python/bin/python -m unittest tests.test_linux_setup
+          local/python/bin/python -m unittest tests.test_linux_setup tests.test_import_mod tests.test_repair
           local/python/bin/python -m unittest discover -s tests -p test_linux_nextendo_keyring.py
       - name: Vendor-independent graphics and package tests
         run: |

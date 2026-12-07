@@ -430,7 +430,7 @@ mod tests {
     use super::*;
 
     fn scratch() -> PathBuf {
-        let base = std::env::temp_dir().join(format!(
+        let base = std::env::temp_dir().canonicalize().unwrap().join(format!(
             "mk8-owned-{:016x}",
             u64::from_le_bytes(mk8_transport::random())
         ));

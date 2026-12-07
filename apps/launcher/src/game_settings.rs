@@ -143,13 +143,14 @@ pub fn read(local: &Path, _build: MenuBuild) -> Result<Value> {
             } else if key == "rumble_intensity" {
                 rumble = rumble_percent(value);
             } else if let Some(slot) = values.get_mut(key) {
-                let value = if key == "split_screen_60fps" && value != "1" {
-                    "0"
-                } else if (key == "bloom" || key == "course_music") && value != "0" {
-                    "1"
-                } else {
-                    value
-                };
+                let value =
+                    if matches!(key, "split_screen_60fps" | "frame_skipping") && value != "1" {
+                        "0"
+                    } else if (key == "bloom" || key == "course_music") && value != "0" {
+                        "1"
+                    } else {
+                        value
+                    };
                 *slot = Value::String(value.into());
             }
         }
@@ -163,6 +164,13 @@ pub fn read(local: &Path, _build: MenuBuild) -> Result<Value> {
     }
     if values["resolution"] == "67%" {
         values["resolution"] = json!("75%");
+    }
+    // (#311) The runtime reads only these levels; anything else is the game's own anisotropy.
+    if !matches!(
+        values["anisotropy"].as_str(),
+        Some("0" | "2" | "4" | "8" | "16")
+    ) {
+        values.insert("anisotropy".into(), json!("0"));
     }
     if !values["camera_distance"]
         .as_str()
@@ -351,8 +359,10 @@ mod tests {
 
     #[test]
     fn native_is_the_default_and_retired_styles_migrate_without_touching_other_settings() {
-        let local =
-            std::env::temp_dir().join(format!("mk8-native-palettes-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-native-palettes-{}", std::process::id()));
         let user = local.join("user-no-mii");
         fs::create_dir_all(&user).unwrap();
         let ini = user.join("mk8d.ini");
@@ -399,7 +409,10 @@ mod tests {
 
     #[test]
     fn retired_theme_migration_retries_after_a_failed_preferences_write() {
-        let local = std::env::temp_dir().join(format!("mk8-palette-retry-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-palette-retry-{}", std::process::id()));
         fs::create_dir_all(local.join("user-no-mii")).unwrap();
         let ini = local.join("user-no-mii/mk8d.ini");
         fs::write(&ini, "# keep\ntheme = NES\n").unwrap();
@@ -424,8 +437,10 @@ mod tests {
 
     #[test]
     fn camera_distance_accepts_custom_percentages_and_preserves_invalid_ini_on_read() {
-        let local =
-            std::env::temp_dir().join(format!("mk8-camera-distance-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-camera-distance-{}", std::process::id()));
         let ini = local.join("user-no-mii/mk8d.ini");
         let key = "camera_distance";
         assert_eq!(read(&local).unwrap()["values"][key], "100");
@@ -448,7 +463,10 @@ mod tests {
 
     #[test]
     fn stick_deadzone_accepts_whole_percentages_and_defaults_to_ten() {
-        let local = std::env::temp_dir().join(format!("mk8-stick-deadzone-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-stick-deadzone-{}", std::process::id()));
         let ini = local.join("user-no-mii/mk8d.ini");
         let key = "stick_deadzone";
         assert_eq!(read(&local).unwrap()["values"][key], "10");
@@ -469,7 +487,10 @@ mod tests {
 
     #[test]
     fn split_screen_rate_uses_an_explicit_ini_value_before_the_environment_default() {
-        let local = std::env::temp_dir().join(format!("mk8-split-rate-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-split-rate-{}", std::process::id()));
         let ini = local.join("user-no-mii/mk8d.ini");
         let env_default = if std::env::var("MK8_SPLITSCREEN_60FPS").as_deref() == Ok("1") {
             "1"
@@ -498,7 +519,10 @@ mod tests {
 
     #[test]
     fn rumble_migrates_the_toggle_and_persists_a_valid_percentage() {
-        let local = std::env::temp_dir().join(format!("mk8-rumble-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-rumble-{}", std::process::id()));
         let ini = local.join("user-no-mii/mk8d.ini");
         assert_eq!(read(&local).unwrap()["values"]["rumble_intensity"], "25");
         fs::create_dir_all(ini.parent().unwrap()).unwrap();
@@ -525,7 +549,10 @@ mod tests {
 
     #[test]
     fn bloom_defaults_on_and_preserves_unrelated_ini_entries() {
-        let local = std::env::temp_dir().join(format!("mk8-bloom-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-bloom-{}", std::process::id()));
         let ini = local.join("user-no-mii/mk8d.ini");
         assert_eq!(read(&local).unwrap()["values"]["bloom"], "1");
         fs::create_dir_all(ini.parent().unwrap()).unwrap();
@@ -546,7 +573,10 @@ mod tests {
 
     #[test]
     fn patches_shared_ini_preserving_unknown_fields_and_rejecting_invalid_values() {
-        let local = std::env::temp_dir().join(format!("mk8-settings-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-settings-{}", std::process::id()));
         std::fs::create_dir_all(local.join("user-no-mii")).unwrap();
         let path = local.join("user-no-mii/mk8d.ini");
         let original = "# meu arquivo\r\nfuture_option = keep\r\nvolume = 1.00\r\nvolume = 1.50\r\nmenu_tip_seen = 1\r\n";
@@ -583,8 +613,10 @@ mod tests {
 
     #[test]
     fn defaults_do_not_create_an_ini_and_external_edits_are_read_back() {
-        let local =
-            std::env::temp_dir().join(format!("mk8-settings-default-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-settings-default-{}", std::process::id()));
         std::fs::create_dir_all(&local).unwrap();
         assert_eq!(read(&local).unwrap()["values"]["volume"], "1");
         assert!(!local.join("user-no-mii/mk8d.ini").exists());
@@ -597,8 +629,10 @@ mod tests {
 
     #[test]
     fn aspect_modes_round_trip_with_original_as_default() {
-        let local =
-            std::env::temp_dir().join(format!("mk8-settings-aspect-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-settings-aspect-{}", std::process::id()));
         let user = local.join("user-no-mii");
         std::fs::create_dir_all(user.join("save")).unwrap();
         let path = user.join("mk8d.ini");

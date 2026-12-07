@@ -170,6 +170,8 @@ Consulted Ryubing's [decoders](https://github.com/Leuconoe/Ryubing/blob/7231e00e
 
 [CTGP Deluxe](https://www.ctgpdx.com/download) (CTGP Deluxe Team and the authors of each course and song, credited in the pack itself) is a personal-use mod, not for sale or redistribution. None of it is in this repository, public tests, releases or the setup: `toolchain/import_ctgp.py` reads the copy the player downloaded and assembles the overlay only in their data folder. The repository stores only numbers (which name label each CT course uses, obtained by statically reading the user's 1.1.1 plugin, without running it) and file names. SARC, MSBT and BYAML are read/written by an original implementation (`toolchain/ctgp_pack.py`); tests use only synthetic files.
 
+The course origins and the seven reused soundtrack assignments follow the [CTGP Deluxe track credits](https://www.ctgpdx.com/credits). The importer uses the locally prepared 4.0.1 music files.
+
 ## Local manual and OfflineWeb — 2026-11-13
 
 Consulted [libnx web.h](https://github.com/switchbrew/libnx/blob/master/nx/include/switch/applets/web.h) for the Offline shim TLVs and the WebCommonReturnValue layout, and Nintendo's official [basics](https://www.nintendo.com/jp/ichikara/aabpa/index_en.html) and [techniques](https://www.nintendo.com/jp/ichikara/aabpa/02_en.html) guides to check controls/actions. The local manual's text, UI, adapter and viewer are original; they incorporate no HTML, images or implementation code from these pages. Existing WebView/Tauri/SDL and dependency licenses remain preserved.
@@ -304,3 +306,8 @@ Windows process supervision (2026-11-09): [Microsoft — Job Objects](https://le
 Issue #4 diagnosis (2026-11-09): the [official lz4 4.4.5 metadata](https://pypi.org/pypi/lz4/4.4.5/json) distinguish the SHA-256 of the source archive and of the CPython 3.12 Windows x64 wheel. Installation follows pip's documentation on [configuration and PIP_CONFIG_FILE](https://pip.pypa.io/en/stable/topics/configuration/) and [only-binary](https://pip.pypa.io/en/stable/cli/pip_install/#cmdoption-only-binary). Dependency hashes and notices remain preserved.
 
 [CPython 3.12.10 x64 on NuGet](https://www.nuget.org/packages/python/3.12.10), distributed by the CPython maintainers and documented in [Using Python on Windows](https://docs.python.org/3.12/using/windows.html#the-nuget-org-packages). The bootstrap downloads the original package from `api.nuget.org`, SHA-256 `0eb85c2dfccccf1b17352de4c397f69194035b7d37149eacc16f1147d93de3b8`. Full extraction preserves `tools/LICENSE.txt` and the included notices (Python Software Foundation License and component licenses). The interpreter is not redistributed in the repository.
+
+
+## User-space Apple Silicon toolchain — 2026-12-07
+
+The macOS Tools bootstrap downloads the standalone ARM64 executable from [micromamba](https://github.com/mamba-org/micromamba-releases) release 2.10.0-0 (SHA-256 pinned in `scripts/setup-macos.py`) and installs the build environment from [conda-forge](https://conda-forge.org/) into the user's writable application data directory. Packages include CPython 3.12, the .NET 10 SDK/runtime, SDL3, shaderc, LGPL FFmpeg, Vulkan headers/loader, MoltenVK, pkgconf, zstd, CMake and Ninja. Package metadata and archive digests are checked by micromamba. These dependencies retain their upstream licenses; no package manager or dependency is installed system-wide, and no Homebrew or administrator access is required.

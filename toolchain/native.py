@@ -3,6 +3,8 @@ import concurrent.futures
 import hashlib
 import json
 import os
+import platform
+import sys
 from pathlib import Path
 import re
 import shutil
@@ -14,12 +16,29 @@ ROOT = Path(__file__).resolve().parents[1]
 # The launcher shares one tool folder between its unpacked versions (no junction: WinError 448).
 TOOLS = Path(os.environ.get('MK8_NATIVE_TOOLS') or ROOT / 'local/native-tools')
 WINDOWS = os.name == 'nt'
-TARGET = 'x86_64-windows-gnu' if WINDOWS else 'x86_64-linux-gnu'
-GAME_ABI_ID = 'dev' if WINDOWS else 'mk8-linux-x86_64-v1'
+
+
+def build_target(windows, machine, system="linux"):
+    """Return the native guest-code target, compiler flags, ABI id, CPU level and code-model flags."""
+    if windows:
+        return 'x86_64-windows-gnu', ['-target', 'x86_64-windows-gnu', '-mcpu=x86_64_v2'], 'dev', 'x86-64-v2', []
+    if system == "darwin":
+        if machine.lower() not in ("arm64", "aarch64"):
+            raise ValueError("The macOS build currently supports Apple Silicon only.")
+        return 'arm64-apple-darwin', ['-arch', 'arm64', '-mmacosx-version-min=14.0', '-mcpu=apple-m1'], \
+            'mk8-macos-arm64-v1', 'apple-m1', []
+    arch = 'aarch64' if machine.lower() in ('aarch64', 'arm64') else 'x86_64'
+    level = 'armv8-a' if arch == 'aarch64' else 'x86-64-v2'
+    # The x86-64 game library is linked with the large code model. AArch64's default model already reaches +-4 GB
+    # from PC-relative code, far more than the ~120 MB of game code, and clang refuses the large model with -fPIC there.
+    model = ['-mcmodel=large'] if arch == 'x86_64' else []
+    return arch + '-linux-gnu', ['--target=' + arch + '-linux-gnu', '-march=' + level], f'mk8-linux-{arch}-v1', level, model
+
+
+MACOS = sys.platform == "darwin"
+TARGET, TARGET_FLAGS, GAME_ABI_ID, CPU_LEVEL, LINUX_CODE_MODEL = build_target(WINDOWS, platform.machine(), sys.platform)
 DEFAULT_COMPILER = (TOOLS / 'zig-x86_64-windows-0.17.0/zig.exe' if WINDOWS
                     else Path(shutil.which('clang') or 'clang'))
-TARGET_FLAGS = (['-target', TARGET, '-mcpu=x86_64_v2'] if WINDOWS
-                else ['--target=' + TARGET, '-march=x86-64-v2'])
 
 
 def cc(compiler=DEFAULT_COMPILER, cpp=False):
@@ -29,8 +48,10 @@ def cc(compiler=DEFAULT_COMPILER, cpp=False):
 
 
 def archiver(compiler=DEFAULT_COMPILER):
-    """Zig is a multicall binary; the Linux build uses the system LLVM archiver."""
-    return [str(Path(compiler).absolute()), 'ar'] if WINDOWS else [shutil.which('llvm-ar') or 'llvm-ar']
+    """Zig is a multicall binary; Unix builds use LLVM's archive tool."""
+    if WINDOWS:
+        return [str(Path(compiler).absolute()), 'ar']
+    return [shutil.which('llvm-ar') or shutil.which('ar') or 'ar']
 
 
 def write_archive(compiler, archive, objects):
@@ -165,8 +186,31 @@ def default_workers():
     return max(1, min(16, logical - 2, budget))
 
 
+def activate_macos_toolchain():
+    """Make the private native tools visible to the full build process and all child processes."""
+    if not MACOS:
+        return
+    prefix = TOOLS / 'macos-env'
+    if not (prefix / 'conda-meta').is_dir():
+        return
+    os.environ['MK8_MACOS_PREFIX'] = str(prefix)
+    os.environ['DOTNET_ROOT'] = str(prefix / 'lib/dotnet')
+    entries = [str(prefix / 'bin')]
+    entries.extend(item for item in os.environ.get('PATH', '').split(os.pathsep)
+                   if item and item != entries[0])
+    os.environ['PATH'] = os.pathsep.join(entries)
+    pkg_paths = [prefix / 'lib/pkgconfig', prefix / 'share/pkgconfig']
+    if os.environ.get('PKG_CONFIG_PATH'):
+        pkg_paths.append(Path(os.environ['PKG_CONFIG_PATH']))
+    os.environ['PKG_CONFIG_PATH'] = os.pathsep.join(map(str, pkg_paths))
+
+
 def compiler_env():
-    return {'ZIG_GLOBAL_CACHE_DIR': str(TOOLS/'cache'), **os.environ}
+    """Pass the isolated macOS compiler, linker and SDK tools to every native subprocess."""
+    activate_macos_toolchain()
+    env = dict(os.environ)
+    env['ZIG_GLOBAL_CACHE_DIR'] = str(TOOLS / 'cache')
+    return env
 
 
 def compile_priority(source):
@@ -197,7 +241,7 @@ def compile_modules(source, generated, output, modules, compiler=DEFAULT_COMPILE
     output.mkdir(parents=True, exist_ok=True)
     headers = {str(p.relative_to(source)): digest(p) for p in sorted((source/'runtime').rglob('*.h'))}
     identity = hashlib.sha256(json.dumps({'headers': headers, 'compiler': digest(compiler)}, sort_keys=True).encode()).hexdigest()
-    flags = [*TARGET_FLAGS, *([] if WINDOWS else ['-fPIC', '-mcmodel=large', '-DGAMELIB_ID="'+GAME_ABI_ID+'"']), optimization, '-fno-strict-aliasing',
+    flags = [*TARGET_FLAGS, *([] if WINDOWS else ['-fPIC', *LINUX_CODE_MODEL, '-DGAMELIB_ID="'+GAME_ABI_ID+'"']), optimization, '-fno-strict-aliasing',
              '-Wno-return-type', '-Wno-unused-label', '-D_FILE_OFFSET_BITS=64', '-I' + str(source/'runtime')]
     if optimization != '-O0':
         flags.append('-g0')

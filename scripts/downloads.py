@@ -60,8 +60,11 @@ def fetch(urls, target, parts=1, sha256=None):
     """Downloads the first URL that works into `target` (atomically). `parts` > 1 splits a large file into ranges."""
     target = Path(target)
     def matches(path):
+        hasher = hashlib.sha256()
         with path.open('rb') as stream:
-            return hashlib.file_digest(stream, 'sha256').hexdigest() == sha256
+            for chunk in iter(lambda: stream.read(1 << 20), b''):
+                hasher.update(chunk)
+        return hasher.hexdigest() == sha256
     if sha256 is not None and target.is_file() and matches(target):
         return target
     pending = target.with_name(target.name + '.pending')

@@ -15,21 +15,30 @@ mod installer;
 #[cfg(target_os = "linux")]
 #[path = "installer_linux.rs"]
 mod installer;
-#[cfg(any(windows, mk8_portable))]
+#[cfg(target_os = "macos")]
+#[path = "installer_macos.rs"]
+mod installer;
+#[cfg(any(windows, all(target_os = "linux", mk8_portable)))]
 mod installer_ui;
 mod language;
 mod managed;
 mod manual;
 mod mii_download;
+mod mod_diagnosis;
+mod nextendo_ping;
 mod nextendo_session;
 mod portable;
 #[cfg(windows)]
 mod python_setup;
+#[cfg(target_os = "linux")]
+mod python_standalone;
 mod relay;
 mod report;
+mod romfs_mods;
 mod server;
 mod setup;
 mod startup;
+mod tauri_context;
 mod title_art;
 mod update;
 mod vulkan;
@@ -98,9 +107,13 @@ pub(crate) fn archive_command() -> mk8_manifest::Result<std::process::Command> {
         command.creation_flags(0x08000000);
         Ok(command)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     {
         Ok(std::process::Command::new("bsdtar"))
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Ok(std::process::Command::new("tar"))
     }
 }
 
@@ -113,12 +126,44 @@ pub(crate) fn fatal(message: &str) {
         .show();
 }
 
+#[cfg(target_os = "linux")]
+fn webview_shared_memory(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> bool {
+    [
+        "WEBKIT_DMABUF_RENDERER_FORCE_SHM",
+        "WEBKIT_DISABLE_DMABUF_RENDERER",
+    ]
+    .iter()
+    .all(|key| var(key).is_none())
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod webview_tests {
+    #[test]
+    fn shared_memory_is_default_and_player_choice_wins() {
+        assert!(super::webview_shared_memory(|_| None));
+        for key in [
+            "WEBKIT_DMABUF_RENDERER_FORCE_SHM",
+            "WEBKIT_DISABLE_DMABUF_RENDERER",
+        ] {
+            assert!(!super::webview_shared_memory(
+                |k| (k == key).then(|| "0".into())
+            ));
+        }
+    }
+}
+
 fn main() {
     #[cfg(target_os = "linux")]
     unsafe {
         game_session::record_steam_launch();
         // Steam reads its application ID from the process environment.
         mk8_session::steam::configure_process();
+        // (#258) WebKitGTK's DMA-BUF renderer leaves the window gray on some drivers (GBM "permission
+        // denied", seen on Intel Xe/X11). Shared-memory buffers draw everywhere and the launcher UI is
+        // light; setting either variable keeps the player's own choice.
+        if webview_shared_memory(|key| std::env::var_os(key)) {
+            std::env::set_var("WEBKIT_DMABUF_RENDERER_FORCE_SHM", "1");
+        }
     }
     let args: Vec<String> = std::env::args().collect();
     let headless = args
@@ -167,6 +212,22 @@ fn main() {
         }
         return;
     }
+    // (#298) Linux without a system Python 3.12: install the pinned standalone interpreter.
+    #[cfg(target_os = "linux")]
+    if args.get(1).is_some_and(|arg| arg == "--setup-python") {
+        let result = args
+            .get(2)
+            .ok_or_else(|| "Raiz das ferramentas ausente".to_string())
+            .and_then(|root| python_standalone::install(Path::new(root)));
+        match result {
+            Ok(python) => println!("Python 3.12 local: {}", python.display()),
+            Err(error) => {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     if args.get(1).is_some_and(|arg| arg == "--check-vulkan") {
         // Driver worker threads may still notify after SDL_Quit; retain until process exit.
         let _thread_names = match vulkan::ThreadNameHandler::register() {
@@ -200,6 +261,20 @@ fn main() {
             }
         };
         std::process::exit(code);
+    }
+    if args
+        .get(1)
+        .is_some_and(|mode| mode == "--diagnose-mod-crash")
+    {
+        let result = args
+            .get(2)
+            .ok_or_else(|| "Dados do diagnóstico ausentes.".to_owned())
+            .and_then(|input| mod_diagnosis::run(Path::new(input)));
+        if let Err(error) = result {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return;
     }
     if let Some(mode) = args
         .get(1)
@@ -290,6 +365,13 @@ fn project_root() -> Result<PathBuf, Error> {
     installer::project_root()
 }
 
+#[cfg(all(target_os = "macos", mk8_portable))]
+fn project_root() -> Result<PathBuf, Error> {
+    let home = PathBuf::from(std::env::var_os("HOME").ok_or("HOME is unavailable")?);
+    let base = home.join("Library/Application Support/MK8-online");
+    unpack_payload(&base)
+}
+
 /// This version's sources under `<base>/<payload id>` (unpacked once; the installer does it ahead of the first
 /// start), with the shared tool folder set up.
 #[cfg(all(windows, mk8_portable))]
@@ -314,6 +396,54 @@ pub(crate) fn unpack_payload(base: &Path) -> Result<PathBuf, Error> {
     publish_payload(&stage, &root, std::time::Duration::from_secs(15))?;
     std::env::set_var("MK8_NATIVE_TOOLS", share_tools(base, &root)?);
     Ok(root)
+}
+
+#[cfg(all(target_os = "macos", mk8_portable))]
+fn unpack_payload(base: &Path) -> Result<PathBuf, Error> {
+    const PAYLOAD: &[u8] = include_bytes!(env!("MK8_LAUNCHER_PAYLOAD"));
+    let root = base.join(&env!("MK8_LAUNCHER_PAYLOAD_ID")[..16]);
+    if root.is_dir() {
+        std::env::set_var("MK8_NATIVE_TOOLS", share_tools(base, &root)?);
+        return Ok(root);
+    }
+    fs::create_dir_all(base)?;
+    let attempt = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)?
+        .as_nanos();
+    let stage = base.join(format!("preparing-{}-{attempt}", std::process::id()));
+    fs::create_dir(&stage)?;
+    let archive = stage.join("payload.zip");
+    fs::write(&archive, PAYLOAD)?;
+    let output = std::process::Command::new("tar")
+        .args(["-xf"])
+        .arg(&archive)
+        .current_dir(&stage)
+        .output()?;
+    fs::remove_file(&archive)?;
+    if !output.status.success() {
+        return Err(format!(
+            "Could not unpack launcher sources: {}",
+            String::from_utf8_lossy(&output.stderr)
+        )
+        .into());
+    }
+    publish_payload(&stage, &root, std::time::Duration::from_secs(15))?;
+    std::env::set_var("MK8_NATIVE_TOOLS", share_tools(base, &root)?);
+    Ok(root)
+}
+
+#[cfg(all(target_os = "macos", mk8_portable))]
+fn share_tools(base: &Path, root: &Path) -> Result<PathBuf, Error> {
+    fs::create_dir_all(base)?;
+    fs::create_dir_all(root.join("local"))?;
+    let shared = base.join("native-tools");
+    managed::direct(&shared)?;
+    managed::direct(&root.join("local"))?;
+    fs::create_dir_all(&shared)?;
+    if !shared.join(".mk8-managed-tools").is_file() {
+        fs::write(shared.join(".mk8-managed-tools"), b"MK8-online tools v1")?;
+    }
+    Ok(shared)
 }
 
 /// Extracts the payload ZIP into `stage` with Windows' tar. `-m` leaves the extraction time on
@@ -342,7 +472,7 @@ fn extract_payload(archive: &Path, stage: &Path) -> Result<(), Error> {
     Ok(())
 }
 
-#[cfg(any(windows, mk8_portable, test))]
+#[cfg(any(windows, target_os = "linux", mk8_portable, test))]
 fn publish_payload(stage: &Path, root: &Path, timeout: std::time::Duration) -> Result<(), Error> {
     let deadline = std::time::Instant::now() + timeout;
     loop {
@@ -531,7 +661,7 @@ fn run_at(root: PathBuf, args: &[String], headless: bool) -> Result<(), Error> {
             let _ = parent.set(window);
             Ok(())
         })
-        .run(tauri::generate_context!())?;
+        .run(tauri_context::generate())?;
     Ok(())
 }
 
@@ -582,7 +712,7 @@ fn launcher_server(
     Ok((server, app, authority, url, token))
 }
 
-#[cfg(any(windows, mk8_portable))]
+#[cfg(any(windows, all(target_os = "linux", mk8_portable)))]
 fn launcher_after_setup(
     base: &Path,
     parent: Arc<OnceLock<tauri::WebviewWindow>>,

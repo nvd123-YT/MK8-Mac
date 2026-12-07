@@ -118,8 +118,26 @@ pub fn gpu_info() -> Option<GpuInfo> {
 
 #[cfg(windows)]
 const VULKAN_LOADER: &str = "vulkan-1.dll";
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 const VULKAN_LOADER: &str = "libvulkan.so.1";
+#[cfg(target_os = "macos")]
+const VULKAN_LOADER: &str = "libvulkan.dylib";
+
+#[cfg(target_os = "macos")]
+fn macos_sdk_library(name: &str) -> std::path::PathBuf {
+    std::env::var_os("MK8_NATIVE_TOOLS")
+        .map(std::path::PathBuf::from)
+        .map(|path| path.join("macos-sdk/lib").join(name))
+        .filter(|path| path.is_file())
+        .unwrap_or_else(|| std::path::PathBuf::from(name))
+}
+
+#[cfg(target_os = "macos")]
+#[repr(C)]
+struct VkExtensionPropertiesRaw {
+    extension_name: [u8; 256],
+    spec_version: u32,
+}
 
 #[repr(C)]
 struct VkApplicationInfo {
@@ -169,8 +187,10 @@ pub(crate) fn with_best_device<T>(
             windows_sys::Win32::System::LibraryLoader::LOAD_LIBRARY_SEARCH_SYSTEM32,
         )
         .map(libloading::Library::from);
-        #[cfg(not(windows))]
+        #[cfg(target_os = "linux")]
         let loader = libloading::Library::new(VULKAN_LOADER);
+        #[cfg(target_os = "macos")]
+        let loader = libloading::Library::new(macos_sdk_library(VULKAN_LOADER));
         let loader = loader.map_err(|error| format!("Vulkan indisponível: {error}"))?;
         let create: libloading::Symbol<
             unsafe extern "system" fn(
@@ -209,15 +229,61 @@ pub(crate) fn with_best_device<T>(
             engine_version: 0,
             api_version: 1 << 22,
         };
+        #[allow(unused_mut)]
+        let mut instance_flags = 0u32;
+        #[allow(unused_mut, unused_variables)]
+        let mut extension_strings: Vec<std::ffi::CString> = Vec::new();
+        #[allow(unused_mut)]
+        let mut extension_pointers: Vec<*const std::ffi::c_char> = Vec::new();
+        #[cfg(target_os = "macos")]
+        {
+            // MoltenVK is exposed through VK_KHR_portability_enumeration. Vulkan loaders
+            // hide portability devices unless the app opts in at instance creation.
+            type EnumerateExtensions = unsafe extern "system" fn(
+                *const std::ffi::c_char,
+                *mut u32,
+                *mut VkExtensionPropertiesRaw,
+            ) -> i32;
+            let enumerate_extensions: libloading::Symbol<EnumerateExtensions> = loader
+                .get(b"vkEnumerateInstanceExtensionProperties\0")
+                .map_err(|error| error.to_string())?;
+            let mut count = 0u32;
+            if enumerate_extensions(std::ptr::null(), &mut count, std::ptr::null_mut()) == 0
+                && count > 0
+            {
+                let mut available = (0..count)
+                    .map(|_| VkExtensionPropertiesRaw {
+                        extension_name: [0; 256],
+                        spec_version: 0,
+                    })
+                    .collect::<Vec<_>>();
+                if enumerate_extensions(std::ptr::null(), &mut count, available.as_mut_ptr()) == 0
+                    && available.iter().any(|extension| {
+                        extension.extension_name.split(|byte| *byte == 0).next()
+                            == Some(b"VK_KHR_portability_enumeration".as_slice())
+                    })
+                {
+                    let name = std::ffi::CString::new("VK_KHR_portability_enumeration")
+                        .expect("static Vulkan extension name");
+                    extension_pointers.push(name.as_ptr());
+                    extension_strings.push(name);
+                    instance_flags = 1; // VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR
+                }
+            }
+        }
         let create_info = VkInstanceCreateInfo {
             s_type: 1,
             p_next: std::ptr::null(),
-            flags: 0,
+            flags: instance_flags,
             p_application_info: &app,
             enabled_layer_count: 0,
             pp_enabled_layer_names: std::ptr::null(),
-            enabled_extension_count: 0,
-            pp_enabled_extension_names: std::ptr::null(),
+            enabled_extension_count: extension_pointers.len() as u32,
+            pp_enabled_extension_names: if extension_pointers.is_empty() {
+                std::ptr::null()
+            } else {
+                extension_pointers.as_ptr()
+            },
         };
         let mut instance = std::ptr::null_mut();
         let rc = create(&create_info, std::ptr::null(), &mut instance);
@@ -394,24 +460,37 @@ mod windows {
 #[cfg(windows)]
 pub use windows::probe;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub fn probe(_: &Path) -> Result<()> {
     unsafe {
-        let vk = libloading::Library::new("libvulkan.so.1").map_err(|e| e.to_string())?;
+        #[cfg(target_os = "linux")]
+        let (vk_path, sdl_path) = {
+            let sdk = std::env::var_os("MK8_NATIVE_TOOLS").map(std::path::PathBuf::from);
+            (
+                Path::new("libvulkan.so.1").to_path_buf(),
+                sdk.map(|path| path.join("linux-sdk/lib/libSDL3.so.0"))
+                    .filter(|path| path.is_file())
+                    .unwrap_or_else(|| Path::new("libSDL3.so.0").to_path_buf()),
+            )
+        };
+        #[cfg(target_os = "macos")]
+        let (vk_path, sdl_path) = (
+            macos_sdk_library(VULKAN_LOADER),
+            macos_sdk_library("libSDL3.dylib"),
+        );
+        let vk = libloading::Library::new(&vk_path).map_err(|e| e.to_string())?;
         let enumerate = vk
-            .get::<unsafe extern "C" fn(*mut u32) -> i32>(b"vkEnumerateInstanceVersion\0")
+            .get::<unsafe extern "system" fn(*mut u32) -> i32>(b"vkEnumerateInstanceVersion\0")
             .map_err(|e| e.to_string())?;
         let mut version = 0;
         if enumerate(&mut version) != 0 || version < ((1 << 22) | (3 << 12)) {
-            return Err("O loader Vulkan 1.3 é necessário.".into());
+            return Err("Vulkan 1.3 or newer is required.".into());
         }
-        let sdk = std::env::var_os("MK8_NATIVE_TOOLS")
-            .map(|path| std::path::PathBuf::from(path).join("linux-sdk/lib/libSDL3.so.0"))
-            .filter(|path| path.is_file());
-        let sdl = libloading::Library::new(sdk.as_deref().unwrap_or(Path::new("libSDL3.so.0")))
-            .map_err(|e| e.to_string())?;
-        sdl.get::<unsafe extern "C" fn()>(b"SDL_Vulkan_LoadLibrary\0")
-            .map_err(|e| e.to_string())?;
+        let sdl = libloading::Library::new(&sdl_path).map_err(|e| e.to_string())?;
+        sdl.get::<unsafe extern "C" fn(*const std::ffi::c_char) -> bool>(
+            b"SDL_Vulkan_LoadLibrary\0",
+        )
+        .map_err(|e| e.to_string())?;
         sdl.get::<unsafe extern "C" fn()>(b"SDL_CreateWindow\0")
             .map_err(|e| e.to_string())?;
     }

@@ -17,6 +17,10 @@ from build_lock import exclusive_build
 from storage import require_space, describe_io_error
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "toolchain"))
+from native import activate_macos_toolchain  # noqa: E402
+
+activate_macos_toolchain()
 
 
 def sha(path):
@@ -358,6 +362,12 @@ def guest_host_imports(files):
             return elf_undefined_symbols(game['path'])
         except (OSError, ValueError, struct.error, IndexError):
             return None  # (not an ELF64 object: no capability is claimed)
+    if game and game['path'].endswith('.dylib'):
+        try:
+            output = subprocess.check_output(['nm', '-u', game['path']], text=True, stderr=subprocess.STDOUT)
+            return {line.split()[-1].lstrip('_').encode() for line in output.splitlines() if line.split()}
+        except (OSError, subprocess.CalledProcessError):
+            return None  # (not a readable Mach-O image: no capability is claimed)
     return None
 
 
@@ -378,7 +388,7 @@ def finish(config, local, executable=None):
     # A candidate enables only the explicit diagnostic launch, never normal/online play.
     from host import GAME_NAME, build_host, link_game
     from music_voices import prepare as prepare_star_music
-    from native import TARGET, WINDOWS, compiler_path
+    from native import MACOS, TARGET, WINDOWS, compiler_path
     generated = json.loads((local/'generation.json').read_text(encoding='utf-8'))
     native = json.loads((local/'native.json').read_text(encoding='utf-8'))
     if native.get('target', 'x86_64-windows-gnu') != TARGET:
@@ -426,7 +436,8 @@ def finish(config, local, executable=None):
         mirror(extracted/'exefs', exefs)
         mirror(extracted/'romfs', romfs)
     prepare_system_data(config, local)
-    files = {p.name: file_record(p) for p in output.glob('*.dll' if WINDOWS else '*.so')}
+    game_patterns = ('*.dll',) if WINDOWS else ('*.dylib',) if MACOS else ('*.so',)
+    files = {p.name: file_record(p) for pattern in game_patterns for p in output.glob(pattern)}
     files['gamelib'] = files.pop(dll.name)
     files['gamelib-id'] = file_record(output/(GAME_NAME+'.id'))
     files['nacp'] = file_record(nacp)
@@ -449,9 +460,10 @@ def finish(config, local, executable=None):
                  'split_screen_60fps_supported': guest_has_split_screen_hook(files),
                  'pack_supported': True,  # runtime/mk8/support/romfs_overlay.c: MK8_ROMFS_OVERLAY
                  'nextendo_supported': True, 'cups_supported': True, 'temporal_upscaling_supported': True,
+                 'nextendo_romfs_mods_supported': True,
                  'romfs_long_paths_supported': True, 'nextendo_session_supported': True, 'nextendo_launcher_supported': True, 'live_settings_supported': True,
                  'direct_lan_guest_supported': guest_has_direct_lan(files), 'bloom_supported': True,
-                 'controller_vibration_supported': True, 'rumble_intensity_supported': True, 'course_music_supported': True,
+                 'controller_vibration_supported': True, 'rumble_intensity_supported': True, 'stick_deadzone_supported': True, 'course_music_supported': True,
                  'menu_themes_supported': True, 'menu_light_themes_supported': False, 'native_menu_palettes': True}
     if generated.get('guest_key') == generated['identity']:
         candidate['guest_build'] = {'key': generated['guest_key'], 'romfs': str(romfs.resolve())}
@@ -505,6 +517,7 @@ def update_runtime(local, candidate, source, output, identity, *, check_library=
     candidate['romfs_long_paths_supported'] = True
     candidate['nextendo_session_supported'] = True
     candidate['nextendo_launcher_supported'] = True
+    candidate['nextendo_romfs_mods_supported'] = True
     candidate['live_settings_supported'] = True
     candidate['menu_themes_supported'] = True
     candidate['menu_light_themes_supported'] = False
@@ -513,6 +526,7 @@ def update_runtime(local, candidate, source, output, identity, *, check_library=
     candidate['bloom_supported'] = True
     candidate['controller_vibration_supported'] = True
     candidate['rumble_intensity_supported'] = True
+    candidate['stick_deadzone_supported'] = True
     candidate['course_music_supported'] = True  # runtime/mk8/support/course_music.c (#236)
     candidate['direct_lan_guest_supported'] = guest_has_direct_lan(candidate['files'])
     candidate['cups_supported'] = candidate.get('cups_supported', False)  # (the game library's, kept as it was)
@@ -536,7 +550,14 @@ def refresh_runtime(local):
     for file in candidate['files'].values():
         if sha(file['path']) != file['sha256']:
             raise ValueError('Biblioteca/dado alterado; use --finish: '+file['path'])
-    update_runtime(local, candidate, source, Path(candidate['executable']['path']).parent, generated['identity'])
+    # As the launcher's runtime update: the new runtime must still load the kept game library. A guest library
+    # built against exports the runtime no longer has (5-8 players, 2686bea) otherwise fails only at startup
+    # (Windows error 127), after this said it was preserved.
+    try:
+        update_runtime(local, candidate, source, Path(candidate['executable']['path']).parent, generated['identity'],
+                       check_library=True)
+    except GameLibraryMismatch as error:
+        raise ValueError(f'{error} Execute uma preparação completa (sem --runtime-only).') from error
     print('Runtime atualizado; biblioteca do jogo preservada. Gameplay não qualificado.', flush=True)
 
 

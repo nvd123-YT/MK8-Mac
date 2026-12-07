@@ -51,7 +51,11 @@ pub fn installable(portable: bool) -> bool {
     {
         cfg!(mk8_portable) && linux::package_present()
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    {
+        false // macOS releases are downloaded as a DMG and installed by the player in Finder.
+    }
+    #[cfg(all(not(target_os = "linux"), not(target_os = "macos")))]
     {
         cfg!(mk8_portable)
     }
@@ -197,7 +201,9 @@ fn latest(portable_zip: bool) -> Result<Release> {
         serde_json::from_str(&text).map_err(|_| "Resposta inválida do GitHub.")?;
     #[cfg(target_os = "linux")]
     let suffix = linux::release_suffix();
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    let suffix = "-macos-arm64.dmg";
+    #[cfg(all(not(target_os = "linux"), not(target_os = "macos")))]
     let suffix = "-setup.exe";
     let suffix = if portable_zip {
         "-windows-x64-portable.zip"
@@ -236,15 +242,21 @@ pub fn download_and_start(local: &Path, portable: bool) -> Result<PathBuf> {
     if !installable(portable) {
         #[cfg(target_os = "linux")]
         return Err("Esta instalação não oferece atualização automática.".into());
-        #[cfg(not(target_os = "linux"))]
-        return Err("Edição de desenvolvimento: atualize o código com git e recompile.".into());
+        #[cfg(target_os = "macos")]
+        return Err("Download the macOS DMG and replace the app in Finder.".into());
+        #[cfg(all(not(target_os = "linux"), not(target_os = "macos")))]
+        return Err("Development build: update the code with git and rebuild.".into());
     }
     let (release, expected) = verified_release(false)?;
     #[cfg(target_os = "linux")]
     {
         linux::download_and_start(local, &release, &expected)
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    {
+        download_package(local, &release, &expected)
+    }
+    #[cfg(all(not(target_os = "linux"), not(target_os = "macos")))]
     {
         windows_install(local, &release, &expected)
     }
@@ -293,7 +305,7 @@ fn download_package(local: &Path, release: &Release, expected: &str) -> Result<P
     Ok(target)
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(all(not(target_os = "linux"), not(target_os = "macos")))]
 fn windows_install(local: &Path, release: &Release, expected: &str) -> Result<PathBuf> {
     let target = download_package(local, release, expected)?;
     // The setup (installer.rs) installs silently over this copy, with its folders, and starts the new launcher.
