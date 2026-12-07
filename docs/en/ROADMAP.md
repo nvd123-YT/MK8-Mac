@@ -6,7 +6,7 @@ MK8-online is **experimental**: it reaches the menu, completes races and has run
 
 Legend: **[blocker]** prevents normal use · **[visible]** gets in the way but can be tested · **[validation]** works in testing, still needs proof in real use.
 
-## 0.7.2 macOS candidate
+## v1.0 release candidate
 
 - **[validation] Apple Silicon port.** The native `arm64-apple-darwin` launcher/runtime and DMG package are implemented. Finish the native CI run, then validate first launch, base/update import, optional Booster Course Pass, a complete race, controller input, audio, saves and both KosmicKrisp/MoltenVK paths on physical Apple Silicon hardware.
 

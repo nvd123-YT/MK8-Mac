@@ -12,7 +12,7 @@ Upstream MK8-online project by [RatOne](https://github.com/Vnnc1).
 
 **English** · [Português (Brasil)](README.pt-BR.md)
 
-![Release](https://img.shields.io/badge/Release-0.7.2-ef795d)
+![Release](https://img.shields.io/badge/Release-1.0-ef795d)
 ![Status](https://img.shields.io/badge/Status-Public_test-e6a23c)
 ![Platforms](https://img.shields.io/badge/Windows_x64-Linux_amd64-macOS_arm64_%28experimental%29-0078D6)
 ![Graphics](https://img.shields.io/badge/Graphics-Vulkan-AC162C)
@@ -48,11 +48,11 @@ The native **Online → Friends** menu can read the signed-in Nextendo friend li
 
 | Platform | Package |
 | --- | --- |
-| Windows x64 | [Installer](https://github.com/nvd123-YT/MK8-Mac/releases/download/v0.7.2/MK8-online-0.7.2-setup.exe) · [Portable ZIP](https://github.com/nvd123-YT/MK8-Mac/releases/download/v0.7.2/MK8-online-0.7.2-windows-x64-portable.zip) |
-| Linux amd64 (experimental) | [AppImage](https://github.com/nvd123-YT/MK8-Mac/releases/download/v0.7.2/MK8-online-0.7.2-linux-x86_64.AppImage) · [tar.gz](https://github.com/nvd123-YT/MK8-Mac/releases/download/v0.7.2/MK8-online-0.7.2-linux-x86_64.tar.gz) · [Linux guide](docs/en/LINUX.md) |
-| macOS Apple Silicon (experimental) | [DMG](https://github.com/nvd123-YT/MK8-Mac/releases/download/v0.7.2/MK8-online-0.7.2-macos-arm64.dmg) |
+| Windows x64 | [Installer](https://github.com/nvd123-YT/MK8-Mac/releases/download/v1.0/MK8-online-1.0.0-setup.exe) · [Portable ZIP](https://github.com/nvd123-YT/MK8-Mac/releases/download/v1.0/MK8-online-1.0.0-windows-x64-portable.zip) |
+| Linux amd64 (experimental) | [AppImage](https://github.com/nvd123-YT/MK8-Mac/releases/download/v1.0/MK8-online-1.0.0-linux-x86_64.AppImage) · [tar.gz](https://github.com/nvd123-YT/MK8-Mac/releases/download/v1.0/MK8-online-1.0.0-linux-x86_64.tar.gz) · [Linux guide](docs/en/LINUX.md) |
+| macOS Apple Silicon (experimental) | [DMG](https://github.com/nvd123-YT/MK8-Mac/releases/download/v1.0/MK8-online-1.0.0-macos-arm64.dmg) |
 
-[Release 0.7.2](https://github.com/nvd123-YT/MK8-Mac/releases/tag/v0.7.2) · [0.7.2 release notes](docs/releases/0.7.2.md) · [All releases](https://github.com/nvd123-YT/MK8-Mac/releases)
+[Release 1.0](https://github.com/nvd123-YT/MK8-Mac/releases/tag/v1.0) · [1.0 release notes](docs/releases/1.0.0.md) · [All releases](https://github.com/nvd123-YT/MK8-Mac/releases)
 
 To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](docs/en/LINUX.md#steam-deck-ubuntu-via-distrobox).
 

@@ -1,1 +1,2 @@
 - 2026-12-07 GPT-6: removed Homebrew from the Apple Silicon first-run build setup; private micromamba/conda-forge bootstrap, linker PATH propagation, licensing and regression tests added. PR #2 CI pending on final head; physical Mac validation still needed.
+- 2026-12-07 GPT-6: prepared the v1.0 release version: Cargo/Tauri/lock metadata 1.0.0, public Git tag alias v1.0 accepted by all three packagers, bilingual release notes/docs and regression coverage updated. Tag intentionally not pushed until hosted Apple Silicon build and DMG are verified.

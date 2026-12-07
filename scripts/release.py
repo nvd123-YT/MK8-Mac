@@ -37,6 +37,11 @@ def workspace_version():
     return re.search(r'^version\s*=\s*"([^"]+)"', section, re.M).group(1)
 
 
+def release_tag_matches(tag, version):
+    """Accept the short public v1.0 tag for the internally valid 1.0.0 SemVer."""
+    return tag == f"v{version}" or (version == "1.0.0" and tag == "v1.0")
+
+
 def bump(version):
     if not VERSION.match(version):
         raise SystemExit(f"Versão inválida: {version} (use 1.2.3 ou 1.2.3-alpha.1)")
@@ -63,8 +68,8 @@ def build(args):
     version = workspace_version()
     if json.loads(TAURI.read_text(encoding="utf-8"))["version"] != version:
         raise SystemExit("tauri.conf.json e Cargo.toml têm versões diferentes: use --bump")
-    if args.tag and args.tag != f"v{version}":
-        raise SystemExit(f"A tag {args.tag} não corresponde à versão v{version}")
+    if args.tag and not release_tag_matches(args.tag, version):
+        raise SystemExit(f"A tag {args.tag} não corresponde à versão {version} (tag pública v1.0 permitida para 1.0.0)")
     if not os.environ.get("MK8_UPDATE_REPO"):
         print("Aviso: MK8_UPDATE_REPO não definido; esta build não oferecerá atualizações.", flush=True)
     launcher = TARGET / "portable/Launcher.exe"

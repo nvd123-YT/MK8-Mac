@@ -10,24 +10,24 @@ For each new version, bump the compiled version and publish the matching tag wit
 
 ## Versioning
 
-The project uses `MAJOR.MINOR.PATCH`, with a suffix for pre-releases (for example `0.3.0-alpha.1`). 0.5.0 uses the unsuffixed tag `v0.5.0` and is a public experimental release. The workflow keeps the historical exception for tag `v0.3.0`. Its experimental state and CTGP/Steam limits stay explicit in the title and notes.
+The project uses `MAJOR.MINOR.PATCH`, with a suffix for pre-releases (for example `0.3.0-alpha.1`). 0.5.0 uses the unsuffixed tag `v0.5.0` and is a public experimental release. The workflow keeps the historical exception for tag `v0.3.0`. For v1.0, Cargo/Tauri metadata and artifact filenames use valid three-part SemVer `1.0.0`, while the public GitHub tag is exactly `v1.0`; all three platform packagers accept this explicit alias and the launcher treats it as equivalent to `1.0.0`. The public-test status and macOS qualification limits stay explicit in the title and notes.
 
 The version lives in `Cargo.toml` (`[workspace.package]`) and in `apps/launcher/tauri.conf.json`; `scripts/release.py` keeps both in sync. The launcher only offers an update when the release tag is **greater** than the compiled version.
 
 ## Through GitHub Actions (recommended)
 
 ```powershell
-python scripts/release.py --bump 0.5.0   # updates Cargo.toml, tauri.conf.json and Cargo.lock
-git commit -am "Release 0.5.0"
-git tag v0.5.0
-git push origin master v0.5.0
+python scripts/release.py --bump 1.0.0   # Cargo/Tauri/Cargo.lock use SemVer 1.0.0
+git commit -am "Prepare v1.0 release"
+git tag v1.0
+git push origin master v1.0
 ```
 
 The tag triggers `.github/workflows/release.yml`:
 
 - **Windows:** FFmpeg is built on a Linux runner; the installer and ZIP are assembled on Windows, and the portable edition is opened to verify the extracted runtime's key.
 - **Linux:** builds the AppImage and tar.gz, starts the launcher and exercises the importer and updater rollback.
-- **macOS:** runs natively on the `macos-26` Apple Silicon runner, compiles the `arm64-apple-darwin` launcher, builds the app bundle and DMG, and checks architecture, package contents and SHA-256. Gameplay still needs qualification on a physical Mac.
+- **macOS:** runs natively on the `macos-15` Apple Silicon runner, compiles the `arm64-apple-darwin` launcher, builds the app bundle and DMG, and checks architecture, package contents and SHA-256. Gameplay still needs qualification on a physical Mac.
 - **Publish:** depends on all three platform jobs and verifies the SHA-256 files. A suffixed tag, or the historical `v0.3.0`, is published as a pre-release.
 
 The Linux code for this version is pinned by SHA in the `platforms/linux` submodule. Run `git submodule update --init platforms/linux` to build the port locally. When preparing a new version, update the workspace on the Linux line, publish that revision in the same repository and record the new submodule commit on the main branch. The packager checks the version against the tag. [Linux 0.5.0 source](https://github.com/Vnnc1/MK8-online/tree/edfc423697977594b49db64b67c433c73086664f)
@@ -36,7 +36,7 @@ Review `docs/releases/<version>.md`: the first line is the title and the rest fo
 
 ## Locally
 
-Windows requirements: Rust, Python 3.12, PowerShell 7 and .NET 10 x64 (package extractor), plus the native tools in `scripts/setup-native.py` and `scripts/setup-runtime-deps.py`. For a native Mac build, use Apple Silicon macOS with Xcode Command Line Tools, Homebrew, Python 3.12 and .NET 10; `scripts/setup-macos.py` prepares Vulkan, SDL3, FFmpeg, shaderc and importer dependencies.
+Windows requirements: Rust, Python 3.12, PowerShell 7 and .NET 10 x64 (package extractor), plus the native tools in `scripts/setup-native.py` and `scripts/setup-runtime-deps.py`. For a native Mac build, use Apple Silicon macOS with Apple's Xcode Command Line Tools. Homebrew, administrator access and full Xcode are not required; `scripts/setup-macos.py` downloads a pinned private toolchain containing Python 3.12, .NET 10, Vulkan, SDL3, FFmpeg and shaderc.
 
 - Packaging compiles the game runtime (`scripts/prebuild-host.py`, ~1 min) and ships it ready in `prebuilt/host` with the key of its inputs; a player's build uses it only if their key is identical.
 - Minimal FFmpeg (`scripts/build-ffmpeg.py`) is compiled in WSL (Ubuntu with `make`, `gcc` and `curl`; ~6 min the first time, then reused while the script is unchanged). The release attaches `ffmpeg-9.0.2.tar.xz` and `build-ffmpeg.sh` (LGPL).

@@ -14,7 +14,7 @@ import tempfile
 from downloads import fetch
 from package_guard import ForbiddenArtifact, audit_archive, audit_tree
 from recomplauncher import write as write_recomplauncher
-from release import DIST, ROOT, TARGET, TAURI, VERSION, sha256, workspace_version
+from release import DIST, ROOT, TARGET, TAURI, VERSION, sha256, workspace_version, release_tag_matches
 
 PAYLOAD = TARGET / "portable/launcher-source.zip"
 
@@ -125,7 +125,7 @@ def build(tag=None, skip_package=False):
         raise SystemExit("Install file to build the AppImage.")
     version = workspace_version()
     if (not VERSION.fullmatch(version) or json.loads(TAURI.read_text(encoding="utf-8"))["version"] != version
-            or (tag and tag != f"v{version}")):
+            or (tag and not release_tag_matches(tag, version))):
         raise SystemExit("Cargo.toml, tauri.conf.json and the release tag must agree.")
     if not skip_package:
         subprocess.run([sys.executable, ROOT / "scripts/package-launcher.py"], cwd=ROOT, check=True)

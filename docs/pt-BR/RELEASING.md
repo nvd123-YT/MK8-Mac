@@ -10,18 +10,18 @@ Para as versões seguintes, aumente a versão compilada e publique a tag corresp
 
 ## Versões
 
-O projeto usa `MAJOR.MINOR.PATCH`, com sufixo quando a publicação for uma pré-release (por exemplo `0.3.0-alpha.1`). A 0.5.0 usa a tag sem sufixo `v0.5.0` e é uma release pública experimental. O workflow mantém a exceção histórica para a tag `v0.3.0`. Seu estado experimental e as limitações CTGP/Steam permanecem explícitos no título e nas notas. A versão fica em `Cargo.toml` (`[workspace.package]`) e em `apps/launcher/tauri.conf.json`; `scripts/release.py` mantém as duas iguais. O Launcher só oferece atualização quando a tag do Release é **maior** que a versão compilada.
+O projeto usa `MAJOR.MINOR.PATCH`, com sufixo quando a publicação for uma pré-release (por exemplo `0.3.0-alpha.1`). A 0.5.0 usa a tag sem sufixo `v0.5.0` e é uma release pública experimental. O workflow mantém a exceção histórica para a tag `v0.3.0`. Para a v1.0, os metadados Cargo/Tauri e os nomes dos pacotes usam o SemVer obrigatório de três partes `1.0.0`, enquanto a tag pública do GitHub é exatamente `v1.0`; os três empacotadores aceitam esse alias e o launcher trata a tag como equivalente a `1.0.0`. O estado de teste público e as limitações de qualificação do macOS permanecem explícitos no título e nas notas. A versão fica em `Cargo.toml` (`[workspace.package]`) e em `apps/launcher/tauri.conf.json`; `scripts/release.py` mantém as duas iguais. O Launcher só oferece atualização quando a tag do Release é **maior** que a versão compilada.
 
 ## Pelo GitHub Actions (recomendado)
 
 ```powershell
-python scripts/release.py --bump 0.5.0   # altera Cargo.toml, tauri.conf.json e Cargo.lock
-git commit -am "Release 0.5.0"
-git tag v0.5.0
-git push origin master v0.5.0
+python scripts/release.py --bump 1.0.0   # Cargo/Tauri/Cargo.lock usam SemVer 1.0.0
+git commit -am "Preparar release v1.0"
+git tag v1.0
+git push origin master v1.0
 ```
 
-A tag dispara `.github/workflows/release.yml`. O Windows compila o FFmpeg em um runner Linux, monta o instalador e o ZIP no Windows e abre a edição portátil para verificar a chave do runtime extraído. O job Linux compila o AppImage e o tar.gz e exercita o importador. O job macOS roda em um runner Apple Silicon `macos-26`, compila o launcher `arm64-apple-darwin`, monta o app e o DMG e verifica arquitetura, conteúdo e SHA-256; a jogabilidade ainda precisa de validação em um Mac físico. A publicação depende das três plataformas e verifica os arquivos SHA-256. Uma tag com sufixo ou a tag histórica `v0.3.0` é publicada como pré-release.
+A tag dispara `.github/workflows/release.yml`. O Windows compila o FFmpeg em um runner Linux, monta o instalador e o ZIP no Windows e abre a edição portátil para verificar a chave do runtime extraído. O job Linux compila o AppImage e o tar.gz e exercita o importador. O job macOS roda em um runner Apple Silicon `macos-15`, compila o launcher `arm64-apple-darwin`, monta o app e o DMG e verifica arquitetura, conteúdo e SHA-256; a jogabilidade ainda precisa de validação em um Mac físico. A publicação depende das três plataformas e verifica os arquivos SHA-256. Uma tag com sufixo ou a tag histórica `v0.3.0` é publicada como pré-release.
 
 O código Linux desta versão está fixado por SHA no submódulo `platforms/linux`. Use `git submodule update --init platforms/linux` para compilar o porte localmente. Ao preparar uma nova versão, atualize o workspace na linha Linux, publique a revisão no mesmo repositório e registre o novo commit do submódulo na branch principal. O empacotador confere a versão com a tag. [Fonte Linux 0.5.0](https://github.com/Vnnc1/MK8-online/tree/edfc423697977594b49db64b67c433c73086664f)
 
@@ -29,7 +29,7 @@ Revise `docs/releases/<versão>.md`: a primeira linha define o título e o resta
 
 ## Localmente
 
-Requisitos Windows: Rust, Python 3.12, PowerShell 7 e .NET 10 x64 (extrator de pacotes), além das ferramentas nativas em `scripts/setup-native.py` e `scripts/setup-runtime-deps.py`. Para compilar no Mac, use macOS em Apple Silicon com Xcode Command Line Tools, Homebrew, Python 3.12 e .NET 10; `scripts/setup-macos.py` prepara Vulkan, SDL3, FFmpeg, shaderc e as dependências do importador. Para o runtime Windows, o empacotamento compila o runtime do jogo (`scripts/prebuild-host.py`, ~1 min) e o leva pronto em `prebuilt/host`, com a chave das entradas; a build do jogador o usa só se a chave dele for idêntica. O FFmpeg mínimo (`scripts/build-ffmpeg.py`) é compilado no WSL (Ubuntu com `make`, `gcc` e `curl`; ~6 min na primeira vez, depois reaproveitado enquanto o script não mudar) e a release anexa `ffmpeg-9.0.2.tar.xz` e `build-ffmpeg.sh` (LGPL). Para recompilar o extrator, defina `MK8_IMPORT_PWSH` com o caminho do `pwsh.exe` do PowerShell 7 quando ele não estiver no PATH. O setup é o próprio `Launcher.exe` empacotado com o nome `MK8-online-<versão>-setup.exe`: esse nome abre a janela de instalação (`apps/launcher/src/installer.rs`).
+Requisitos Windows: Rust, Python 3.12, PowerShell 7 e .NET 10 x64 (extrator de pacotes), além das ferramentas nativas em `scripts/setup-native.py` e `scripts/setup-runtime-deps.py`. Para compilar no Mac, use macOS em Apple Silicon com o Xcode Command Line Tools da Apple. Não é necessário Homebrew, acesso de administrador nem o Xcode completo; `scripts/setup-macos.py` baixa uma toolchain privada e fixada com Python 3.12, .NET 10, Vulkan, SDL3, FFmpeg e shaderc. Para o runtime Windows, o empacotamento compila o runtime do jogo (`scripts/prebuild-host.py`, ~1 min) e o leva pronto em `prebuilt/host`, com a chave das entradas; a build do jogador o usa só se a chave dele for idêntica. O FFmpeg mínimo (`scripts/build-ffmpeg.py`) é compilado no WSL (Ubuntu com `make`, `gcc` e `curl`; ~6 min na primeira vez, depois reaproveitado enquanto o script não mudar) e a release anexa `ffmpeg-9.0.2.tar.xz` e `build-ffmpeg.sh` (LGPL). Para recompilar o extrator, defina `MK8_IMPORT_PWSH` com o caminho do `pwsh.exe` do PowerShell 7 quando ele não estiver no PATH. O setup é o próprio `Launcher.exe` empacotado com o nome `MK8-online-<versão>-setup.exe`: esse nome abre a janela de instalação (`apps/launcher/src/installer.rs`).
 
 ```powershell
 $env:MK8_UPDATE_REPO = "owner/nome-do-repositorio"

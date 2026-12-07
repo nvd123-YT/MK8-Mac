@@ -34,3 +34,14 @@ Removed the Homebrew dependency from PR #2 (`macos-arm64`) for `nvd123-YT/MK8-Ma
 - A new latest-head run should be visible under Actions after the final documentation commits. Check the current `macos-arm64` branch ref and all jobs, then inspect logs and iterate failures.
 - PR #2 remains open and unmerged.
 - Hosted macOS CI exercises `scripts/setup-macos.py` on `macos-26`. It is not a substitute for physical validation on the user's Mac.
+
+
+## v1.0 version decision and current release gate
+
+- User requested the public release version/tag to be exactly `v1.0`.
+- Cargo package versions require three-component SemVer; set Cargo/Tauri/workspace lock package metadata to `1.0.0`, while documenting and accepting public Git tag `v1.0` as the equivalent alias.
+- Updated Windows, Linux and macOS release packagers to accept that one short-tag alias. Generated package filenames retain `1.0.0` so their compiled metadata and filenames remain SemVer-consistent.
+- Updated bilingual READMEs, status/roadmap/release instructions and added `docs/releases/1.0.0.md` bilingual release notes.
+- PR #2 is merged as `7fa28a06da9880143a3bafa399735db26ba04b3f`. Follow-up commit `64a004b736fac4869e3bafa297195bd4381adecf` changes the hosted macOS runner from `macos-26` to `macos-15` (Apple Silicon ARM64).
+- The macOS hosted runner has repeatedly remained queued before any steps start. Do not claim a DMG is built or push `v1.0` until a successful macOS build and `macos-packages` artifact are verified.
+- The requested v1.0 tag is intentionally not created in this version-bump change. Current public release list was empty at the time of inspection.
