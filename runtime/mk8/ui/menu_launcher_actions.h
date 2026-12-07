@@ -21,6 +21,6 @@ typedef struct {
 
 enum { MENU_MII_PROFILE, MENU_FRIEND_ROOMS, MENU_LAUNCHER_ACTION_COUNT };
 static const Mk8MenuLauncherAction mk8_menu_launcher_actions[MENU_LAUNCHER_ACTION_COUNT] = {
-    {{"Mii profile","Perfil Mii","Perfil Mii"}, mk8_mii_menu_available, mk8_open_mii_menu},
-    {{"Rooms with friends","Salas com amigos","Salas con amigos"}, mk8_room_menu_available, mk8_open_room_menu}
+    {{"Mii profile","Perfil Mii"}, mk8_mii_menu_available, mk8_open_mii_menu},
+    {{"Rooms with friends","Salas con amigos"}, mk8_room_menu_available, mk8_open_room_menu}
 };

@@ -60,7 +60,7 @@ static bool social_lobby(Json *root, Mk8Social *out) {
         snprintf(out->lobby_id,sizeof out->lobby_id,"%llu",(unsigned long long)id->num);
     else return false;
     out->players=(int)count; out->capacity=(int)max;
-    snprintf(out->lobby_mode,sizeof out->lobby_mode,"%s",json_str(json_get(lobby,"mode"),mk8_menu_text(mk8_menu_language(), "Unknown mode", "Modo não informado", "Modo desconocido")));
+    snprintf(out->lobby_mode,sizeof out->lobby_mode,"%s",json_str(json_get(lobby,"mode"),mk8_menu_text(mk8_menu_language(), "Unknown mode", "Modo desconocido")));
     return true;
 }
 
@@ -89,9 +89,9 @@ static bool social_listings(Json *root, Mk8Social *out) {
         if (count<0 || max<1 || max>64 || count>max || count!=(int)count || max!=(int)max) return false;
         Mk8Lobby *room=&out->lobbies[out->lobby_count++];
         room->count=(int)count; room->capacity=(int)max;
-        snprintf(room->mode,sizeof room->mode,"%s",json_str(json_get(entry,"mode"),mk8_menu_text(mk8_menu_language(), "Unknown mode", "Modo não informado", "Modo desconocido")));
+        snprintf(room->mode,sizeof room->mode,"%s",json_str(json_get(entry,"mode"),mk8_menu_text(mk8_menu_language(), "Unknown mode", "Modo desconocido")));
         snprintf(room->kind,sizeof room->kind,"%s",json_str(json_get(entry,"kind"),""));
-        snprintf(room->state,sizeof room->state,"%s",json_str(json_get(entry,"state"),mk8_menu_text(mk8_menu_language(), "Unknown", "Não informado", "Desconocido")));
+        snprintf(room->state,sizeof room->state,"%s",json_str(json_get(entry,"state"),mk8_menu_text(mk8_menu_language(), "Unknown", "Desconocido")));
         if (id && id->type==JSON_STR && strlen(id->str)<sizeof room->id) snprintf(room->id,sizeof room->id,"%s",id->str);
         else if (id && id->type==JSON_NUM && id->num>=0 && id->num<=9007199254740991.0 && (double)(uint64_t)id->num==id->num)
             snprintf(room->id,sizeof room->id,"%llu",(unsigned long long)id->num);
