@@ -156,7 +156,7 @@ fn crashed_ids(dir: &Path) -> io::Result<Vec<String>> {
         }
         Ok(_) => Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "Marcador de falha dos mods inválido.",
+            "Invalid mod failure marker.",
         )),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
         Err(error) => Err(error),
@@ -209,7 +209,7 @@ fn checked_dir(path: &Path, create: bool) -> Result<(), String> {
     }
     let meta = path.symlink_metadata().map_err(|error| error.to_string())?;
     if !meta.is_dir() || is_link(&meta) {
-        return Err("Pasta de mods RomFS inválida ou redirecionada.".into());
+        return Err("Invalid or redirected RomFS mods folder.".into());
     }
     Ok(())
 }
@@ -227,13 +227,13 @@ fn check_destination(
     renamed_from: Option<&str>,
 ) -> Result<PathBuf, String> {
     if !valid_new_id(name) {
-        return Err("Nome de mod inválido.".into());
+        return Err("Invalid mod name.".into());
     }
     for item in fs::read_dir(dir).map_err(|error| error.to_string())? {
         let item = item.map_err(|error| error.to_string())?;
         let existing = item.file_name();
         if existing.eq_ignore_ascii_case(name) && existing.to_str() != renamed_from {
-            return Err("Já existe um mod com esse nome.".into());
+            return Err("A mod with this name already exists.".into());
         }
     }
     Ok(dir.join(name))
@@ -298,7 +298,7 @@ pub fn edit(local: &Path, change: Edit<'_>) -> Result<(), String> {
         before
             .iter()
             .position(|item| item.id == id)
-            .ok_or("Mod RomFS não encontrado.")
+            .ok_or("RomFS mod not found.")
     };
     let mut move_path = None;
     let mut discard = false;
@@ -359,7 +359,7 @@ pub fn edit(local: &Path, change: Edit<'_>) -> Result<(), String> {
         checked_dir(&to, false)?;
         fs::remove_dir_all(&to).map_err(|error| {
             format!(
-                "O mod saiu da lista, mas não foi possível apagar a pasta {}: {error}",
+                "The mod was removed from the list, but its folder could not be deleted {}: {error}",
                 to.display()
             )
         })?;

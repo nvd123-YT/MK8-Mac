@@ -812,7 +812,7 @@ mod tests {
         // Unknown is valid; looking up a missing folder must preserve the parent's result.
         let parent = std::env::temp_dir();
         let missing = parent.join(format!(
-            "mk8-disk-query-{}-{}/ainda/nao",
+            "mk8-disk-query-{}-{}/not-yet",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

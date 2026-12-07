@@ -7,11 +7,11 @@ pub fn portable_home(exe: &Path) -> Result<Option<PathBuf>, crate::Error> {
         return Ok(None);
     }
     if !marker.is_file() {
-        return Err("portable.txt deve ser um arquivo ao lado do Launcher.exe".into());
+        return Err("portable.txt must be a file next to Launcher.exe".into());
     }
     Ok(Some(
         exe.parent()
-            .ok_or("Pasta do launcher ausente")?
+            .ok_or("Launcher folder is missing")?
             .join("portable"),
     ))
 }
@@ -22,7 +22,7 @@ pub fn validate_args(args: &[String]) -> Result<(), crate::Error> {
             .get(i + 1)
             .is_none_or(|value| value.is_empty() || value.starts_with('-'))
         {
-            return Err("--data-dir exige o caminho da pasta de dados".into());
+            return Err("--data-dir requires the data folder path".into());
         }
     }
     if args.iter().any(|arg| arg == "--prepare")
@@ -33,7 +33,7 @@ pub fn validate_args(args: &[String]) -> Result<(), crate::Error> {
             )
         })
     {
-        return Err("--prepare só prepara o jogo; não combine com jogo, sala ou servidor".into());
+        return Err("--prepare only prepares the game; do not combine it with game launch, room, or server modes".into());
     }
     if args.iter().any(|arg| arg == "--play")
         && args.iter().any(|arg| {
@@ -44,7 +44,7 @@ pub fn validate_args(args: &[String]) -> Result<(), crate::Error> {
         })
     {
         return Err(
-            "--play inicia uma sessão solo; não combine com sala Steam ou modo de servidor".into(),
+            "--play starts a solo session; do not combine it with a Steam room or server mode".into(),
         );
     }
     Ok(())

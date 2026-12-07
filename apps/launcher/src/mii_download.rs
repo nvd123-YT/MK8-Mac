@@ -57,7 +57,7 @@ impl Download {
             .take()
             .unwrap()
             .join()
-            .map_err(|_| "O download da biblioteca foi interrompido.".to_string())
+            .map_err(|_| "Mii library download was interrupted.".to_string())
             .and_then(|r| r)
             .and_then(|path| {
                 // A file selected manually while downloading takes precedence.

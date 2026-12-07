@@ -112,7 +112,7 @@ pub fn folder(local: &Path) -> PathBuf {
 
 pub fn github_issue_url(title: &str, body: &str) -> Result<tauri::Url> {
     if title.trim().is_empty() || title.chars().count() > 120 {
-        return Err("Informe um título de até 120 caracteres.".into());
+        return Err("Enter a title of up to 120 characters.".into());
     }
     let mut url = tauri::Url::parse("https://github.com/Vnnc1/MK8-online/issues/new")
         .map_err(|e| e.to_string())?;
@@ -128,7 +128,7 @@ pub fn github_issue_url(title: &str, body: &str) -> Result<tauri::Url> {
 /// Only the report remembered by this launcher session can be downloaded.
 pub fn download(local: &Path, last: Option<&str>) -> Result<Vec<u8>> {
     const LIMIT: u64 = 64 << 20;
-    let path = Path::new(last.ok_or("Gere um relatório antes de baixar o ZIP.")?);
+    let path = Path::new(last.ok_or("Generate a report before downloading the ZIP.")?);
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
     let stamp = name
         .strip_prefix("mk8-report-")
@@ -136,7 +136,7 @@ pub fn download(local: &Path, last: Option<&str>) -> Result<Vec<u8>> {
     if path.parent() != Some(folder(local).as_path())
         || !stamp.is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
     {
-        return Err("Caminho de relatório inválido.".into());
+        return Err("Invalid report path.".into());
     }
     for ancestor in path.ancestors() {
         let meta = fs::symlink_metadata(ancestor).map_err(|e| e.to_string())?;
@@ -147,20 +147,20 @@ pub fn download(local: &Path, last: Option<&str>) -> Result<Vec<u8>> {
             linked || meta.file_attributes() & 0x400 != 0
         };
         if linked {
-            return Err("Relatório em caminho com link recusado.".into());
+            return Err("Report path contains a symlink and was rejected.".into());
         }
     }
     let file = fs::File::open(path).map_err(|e| e.to_string())?;
     let meta = file.metadata().map_err(|e| e.to_string())?;
     if !meta.is_file() || meta.len() > LIMIT {
-        return Err("Relatório excede o limite de download (64 MiB).".into());
+        return Err("Report exceeds the download limit (64 MiB).".into());
     }
     let mut bytes = Vec::new();
     file.take(LIMIT + 1)
         .read_to_end(&mut bytes)
         .map_err(|e| e.to_string())?;
     if bytes.len() as u64 > LIMIT {
-        return Err("Relatório excede o limite de download (64 MiB).".into());
+        return Err("Report exceeds the download limit (64 MiB).".into());
     }
     Ok(bytes)
 }
@@ -265,7 +265,7 @@ pub fn create(
         let output = cmd.output().map_err(|e| e.to_string())?;
         if !output.status.success() {
             return Err(format!(
-                "Falha ao compactar o relatório: {}",
+                "Failed to compress the report: {}",
                 String::from_utf8_lossy(&output.stderr)
             ));
         }
@@ -365,7 +365,7 @@ mod tests {
 
     #[test]
     fn github_draft_keeps_destination_and_encodes_user_text() {
-        let title = "Controle & Mii? #1";
+        let title = "Controller & Mii? #1";
         let body = "Erro\nhttps://example.com/?a=b&x=y";
         let url = github_issue_url(title, body).unwrap();
         assert_eq!(url.host_str(), Some("github.com"));
@@ -376,7 +376,7 @@ mod tests {
         assert_eq!(fields[1].1, body);
         assert!(github_issue_url("  ", "").is_err());
         assert!(github_issue_url(&"x".repeat(121), "").is_err());
-        assert!(github_issue_url("Teste", &"á".repeat(2000)).is_err());
+        assert!(github_issue_url("Test", &"a".repeat(2000)).is_err());
     }
 
     #[test]

@@ -149,7 +149,7 @@ fn handle(setup: &mut Setup, method: &Method, path: &str, body: &str) -> Result<
         }
         ("POST", "/api/install") => {
             if setup.started && setup.progress.lock().unwrap().state == "running" {
-                return Err("A instalação já está em andamento.".into());
+                return Err("Installation is already in progress.".into());
             }
             let folder = |key: &str| {
                 body[key]
