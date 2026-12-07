@@ -1,3 +1,5 @@
+#![cfg_attr(target_os = "macos", allow(dead_code))]
+
 //! Terms-gated AMD FidelityFX SDK download and local provider build.
 //!
 //! # What the launcher does and does not do
