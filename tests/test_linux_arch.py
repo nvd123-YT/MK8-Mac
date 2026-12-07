@@ -25,6 +25,16 @@ class LinuxArchTests(unittest.TestCase):
             # clang refuses -mcmodel=large with -fPIC on AArch64; the default model reaches +-4 GB
             self.assertEqual(model, [])
 
+    def test_macos_arm64_uses_a_native_macho_target(self):
+        target, flags, abi, level, model = build_target(False, "arm64", "darwin")
+        self.assertEqual(target, "arm64-apple-darwin")
+        self.assertEqual(flags, ["-arch", "arm64", "-mmacosx-version-min=14.0", "-mcpu=apple-m1"])
+        self.assertEqual(abi, "mk8-macos-arm64-v1")
+        self.assertEqual(level, "apple-m1")
+        self.assertEqual(model, [])
+        with self.assertRaises(ValueError):
+            build_target(False, "x86_64", "darwin")
+
     def test_windows_is_unchanged(self):
         for machine in ('AMD64', 'ARM64'):  # (Windows on ARM runs the x86-64 build under emulation)
             self.assertEqual(build_target(True, machine),

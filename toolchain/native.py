@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import platform
+import sys
 from pathlib import Path
 import re
 import shutil
@@ -17,15 +18,15 @@ TOOLS = Path(os.environ.get('MK8_NATIVE_TOOLS') or ROOT / 'local/native-tools')
 WINDOWS = os.name == 'nt'
 
 
-def build_target(windows, machine):
-    """The game code's host target: (target, flags, game ABI id, CPU level, extra Linux code-model flags).
-
-    Linux builds the game code for the machine it runs on: x86-64, or AArch64 (#309). The generated C keeps the portable
-    FP/SIMD lowering (profile "simd": "c") on both, so the same guest patches apply; only the host target changes.
-    Windows stays x86-64 (Windows on ARM runs it under emulation).
-    """
+def build_target(windows, machine, system="linux"):
+    """Return the native guest-code target, compiler flags, ABI id, CPU level and code-model flags."""
     if windows:
         return 'x86_64-windows-gnu', ['-target', 'x86_64-windows-gnu', '-mcpu=x86_64_v2'], 'dev', 'x86-64-v2', []
+    if system == "darwin":
+        if machine.lower() not in ("arm64", "aarch64"):
+            raise ValueError("The macOS build currently supports Apple Silicon only.")
+        return 'arm64-apple-darwin', ['-arch', 'arm64', '-mmacosx-version-min=14.0', '-mcpu=apple-m1'], \
+            'mk8-macos-arm64-v1', 'apple-m1', []
     arch = 'aarch64' if machine.lower() in ('aarch64', 'arm64') else 'x86_64'
     level = 'armv8-a' if arch == 'aarch64' else 'x86-64-v2'
     # The x86-64 game library is linked with the large code model. AArch64's default model already reaches +-4 GB
@@ -34,7 +35,8 @@ def build_target(windows, machine):
     return arch + '-linux-gnu', ['--target=' + arch + '-linux-gnu', '-march=' + level], f'mk8-linux-{arch}-v1', level, model
 
 
-TARGET, TARGET_FLAGS, GAME_ABI_ID, CPU_LEVEL, LINUX_CODE_MODEL = build_target(WINDOWS, platform.machine())
+MACOS = sys.platform == "darwin"
+TARGET, TARGET_FLAGS, GAME_ABI_ID, CPU_LEVEL, LINUX_CODE_MODEL = build_target(WINDOWS, platform.machine(), sys.platform)
 DEFAULT_COMPILER = (TOOLS / 'zig-x86_64-windows-0.17.0/zig.exe' if WINDOWS
                     else Path(shutil.which('clang') or 'clang'))
 
@@ -46,8 +48,10 @@ def cc(compiler=DEFAULT_COMPILER, cpp=False):
 
 
 def archiver(compiler=DEFAULT_COMPILER):
-    """Zig is a multicall binary; the Linux build uses the system LLVM archiver."""
-    return [str(Path(compiler).absolute()), 'ar'] if WINDOWS else [shutil.which('llvm-ar') or 'llvm-ar']
+    """Zig is a multicall binary; Unix builds use LLVM's archive tool."""
+    if WINDOWS:
+        return [str(Path(compiler).absolute()), 'ar']
+    return [shutil.which('llvm-ar') or shutil.which('ar') or 'ar']
 
 
 def write_archive(compiler, archive, objects):

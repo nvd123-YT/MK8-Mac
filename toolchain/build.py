@@ -358,6 +358,12 @@ def guest_host_imports(files):
             return elf_undefined_symbols(game['path'])
         except (OSError, ValueError, struct.error, IndexError):
             return None  # (not an ELF64 object: no capability is claimed)
+    if game and game['path'].endswith('.dylib'):
+        try:
+            output = subprocess.check_output(['nm', '-u', game['path']], text=True, stderr=subprocess.STDOUT)
+            return {line.split()[-1].lstrip('_').encode() for line in output.splitlines() if line.split()}
+        except (OSError, subprocess.CalledProcessError):
+            return None  # (not a readable Mach-O image: no capability is claimed)
     return None
 
 
@@ -378,7 +384,7 @@ def finish(config, local, executable=None):
     # A candidate enables only the explicit diagnostic launch, never normal/online play.
     from host import GAME_NAME, build_host, link_game
     from music_voices import prepare as prepare_star_music
-    from native import TARGET, WINDOWS, compiler_path
+    from native import MACOS, TARGET, WINDOWS, compiler_path
     generated = json.loads((local/'generation.json').read_text(encoding='utf-8'))
     native = json.loads((local/'native.json').read_text(encoding='utf-8'))
     if native.get('target', 'x86_64-windows-gnu') != TARGET:
@@ -426,7 +432,8 @@ def finish(config, local, executable=None):
         mirror(extracted/'exefs', exefs)
         mirror(extracted/'romfs', romfs)
     prepare_system_data(config, local)
-    files = {p.name: file_record(p) for p in output.glob('*.dll' if WINDOWS else '*.so')}
+    game_patterns = ('*.dll',) if WINDOWS else ('*.dylib',) if MACOS else ('*.so',)
+    files = {p.name: file_record(p) for pattern in game_patterns for p in output.glob(pattern)}
     files['gamelib'] = files.pop(dll.name)
     files['gamelib-id'] = file_record(output/(GAME_NAME+'.id'))
     files['nacp'] = file_record(nacp)
