@@ -50,7 +50,7 @@ impl Default for Manager {
 /// Where a build is, from its log: (percent, phase). Shares measured on a first build from packages (1218 s:
 /// import and translation 261 s, native compilation 660 s, linking and game data 297 s): import 0-8 %
 /// (skipped when reused), runtime adaptation 8-9 %, translation of the game modules to C 9-21 %
-/// (`<module>: progress done/total`), native compilation 21-75 % (`Native compilation: i/n unidades`),
+/// (`<module>: progress done/total`), native compilation 21-75 % (`Native compilation: i/n units`),
 /// linking 75-90 % (a line per module, then the runtime libraries), game data 90-100 %.
 pub fn progress(log: &str) -> (f64, String) {
     const TRANSLATE: &str = "Translating game code";
@@ -135,7 +135,7 @@ pub fn progress(log: &str) -> (f64, String) {
             set(88.0, "Copying runtime libraries");
         } else if line.starts_with("Step: prepare game data") {
             set(90.0, "Preparing game data");
-        } else if line.starts_with("Build experimental integrada")
+        } else if line.starts_with("Experimental build integrated")
             || line.starts_with("Runtime and linking:")
             || line.starts_with("Runtime updated; game library preserved.")
         {
@@ -571,7 +571,7 @@ mod tests {
     fn progress_reports_runtime_update_and_full_fallback() {
         let update = "Step: verify game library compatibility.\n\
                       Step: update runtime only.\n\
-                      Runtime x86_64-windows-gnu: 2/4 unidades\n";
+                      Runtime x86_64-windows-gnu: 2/4 units\n";
         assert_eq!(
             progress(update),
             (47.5, "Updating the runtime only".into())
@@ -591,7 +591,7 @@ mod tests {
 
     #[test]
     fn a_reused_import_and_out_of_order_lines_never_go_back() {
-        let log = "Import: reusing extracted files.\nNative compilation: 400/484 unidades\nsubsdk0: progress 1/10 files 1\n";
+        let log = "Import: reusing extracted files.\nNative compilation: 400/484 units\nsubsdk0: progress 1/10 files 1\n";
         assert!(progress(log).0 > 65.0);
         assert_eq!(
             progress("Import: reusing extracted files.\n").0,

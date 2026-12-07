@@ -117,14 +117,14 @@ fn get_text(url: &str, max_bytes: u64) -> Result<String> {
             url,
         ])
         .output()
-        .map_err(|_| "Não foi possível iniciar o cliente HTTPS (curl).")?;
+        .map_err(|_| "Could not start the HTTPS client (curl).")?;
     if !output.status.success() {
         return Err(format!(
-            "Falha ao consultar atualizações: {}",
+            "Failed to check for updates: {}",
             String::from_utf8_lossy(&output.stderr).trim()
         ));
     }
-    String::from_utf8(output.stdout).map_err(|_| "Resposta inválida do GitHub.".into())
+    String::from_utf8(output.stdout).map_err(|_| "Invalid response from GitHub.".into())
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -192,13 +192,13 @@ fn pick(releases: &Value, suffix: &str) -> Option<Release> {
 
 fn latest(portable_zip: bool) -> Result<Release> {
     let repo =
-        repository().ok_or("Atualizações não configuradas nesta edição (MK8_UPDATE_REPO).")?;
+        repository().ok_or("Updates are not configured in this edition (MK8_UPDATE_REPO).")?;
     let text = get_text(
         &format!("https://api.github.com/repos/{repo}/releases?per_page=10"),
         4 << 20,
     )?;
     let releases: Value =
-        serde_json::from_str(&text).map_err(|_| "Resposta inválida do GitHub.")?;
+        serde_json::from_str(&text).map_err(|_| "Invalid response from GitHub.")?;
     #[cfg(target_os = "linux")]
     let suffix = linux::release_suffix();
     #[cfg(target_os = "macos")]
@@ -210,7 +210,7 @@ fn latest(portable_zip: bool) -> Result<Release> {
     } else {
         suffix
     };
-    pick(&releases, suffix).ok_or_else(|| "Nenhuma versão com este pacote publicada ainda.".into())
+    pick(&releases, suffix).ok_or_else(|| "No release with this package has been published yet.".into())
 }
 
 pub fn check(portable: bool) -> Result<Value> {
@@ -224,9 +224,9 @@ pub fn check(portable: bool) -> Result<Value> {
         "portable_zip": portable_zip(portable),
         "managed": managed_externally(),
         "message": if available {
-            format!("Versão {} disponível.", release.tag)
+            format!("Version {} is available.", release.tag)
         } else {
-            format!("Você já está na versão mais recente ({CURRENT}).")
+            format!("You already have the latest version ({CURRENT}).")
         },
     }))
 }
@@ -234,14 +234,14 @@ pub fn check(portable: bool) -> Result<Value> {
 /// Starts the verified package update. The caller exits the launcher after the handoff starts.
 pub fn download_and_start(local: &Path, portable: bool) -> Result<PathBuf> {
     if managed_externally() {
-        return Err("O RecompLauncher gerencia esta instalação: atualize por ele.".into());
+        return Err("This installation is managed by RecompLauncher; update it there.".into());
     }
     if portable_zip(portable) {
-        return Err("Use Baixar ZIP portátil para atualizar esta cópia.".into());
+        return Err("Use Download Portable ZIP to update this copy.".into());
     }
     if !installable(portable) {
         #[cfg(target_os = "linux")]
-        return Err("Esta instalação não oferece atualização automática.".into());
+        return Err("This installation does not support automatic updates.".into());
         #[cfg(target_os = "macos")]
         return Err("Download the macOS DMG and replace the app in Finder.".into());
         #[cfg(all(not(target_os = "linux"), not(target_os = "macos")))]
@@ -264,10 +264,10 @@ pub fn download_and_start(local: &Path, portable: bool) -> Result<PathBuf> {
 
 pub fn download_portable(local: &Path, portable: bool) -> Result<PathBuf> {
     if managed_externally() {
-        return Err("O RecompLauncher gerencia esta instalação: atualize por ele.".into());
+        return Err("This installation is managed by RecompLauncher; update it there.".into());
     }
     if !portable_zip(portable) {
-        return Err("Esta instalação não usa o ZIP portátil.".into());
+        return Err("This installation does not use the portable ZIP.".into());
     }
     let (release, expected) = verified_release(true)?;
     download_package(local, &release, &expected)
@@ -276,7 +276,7 @@ pub fn download_portable(local: &Path, portable: bool) -> Result<PathBuf> {
 fn verified_release(portable_zip: bool) -> Result<(Release, String)> {
     let release = latest(portable_zip)?;
     if !newer(&release.tag, CURRENT) {
-        return Err(format!("Você já está na versão mais recente ({CURRENT})."));
+        return Err(format!("You already have the latest version ({CURRENT})."));
     }
     let expected = match (&release.sha256, &release.sha256_url) {
         (Some(hash), _) => hash.clone(),
@@ -284,13 +284,13 @@ fn verified_release(portable_zip: bool) -> Result<(Release, String)> {
             .split_whitespace()
             .next()
             .filter(|h| h.len() == 64 && h.chars().all(|c| c.is_ascii_hexdigit()))
-            .ok_or("Arquivo .sha256 inválido na versão publicada.")?
+            .ok_or("The published .sha256 file is invalid.")?
             .to_ascii_lowercase(),
-        (None, None) => return Err("A versão publicada não informa o SHA-256 do pacote.".into()),
+        (None, None) => return Err("The published release does not provide the package SHA-256.".into()),
     };
     let safe = |c: char| c.is_ascii_alphanumeric() || "-_.".contains(c);
     if !release.setup_name.chars().all(safe) {
-        return Err("Nome de pacote inesperado.".into());
+        return Err("Unexpected package name.".into());
     }
     Ok((release, expected))
 }
@@ -317,7 +317,7 @@ fn windows_install(local: &Path, release: &Release, expected: &str) -> Result<Pa
             "/CLOSEAPPLICATIONS",
         ])
         .spawn()
-        .map_err(|e| format!("Falha ao iniciar o instalador: {e}"))?;
+        .map_err(|e| format!("Failed to start the installer: {e}"))?;
     Ok(target)
 }
 
@@ -333,11 +333,11 @@ fn download_verified(url: &str, expected: &str, partial: &Path, max_bytes: u64) 
         .arg(partial)
         .args(["--url", url])
         .output()
-        .map_err(|_| "Não foi possível iniciar o cliente HTTPS (curl).")?;
+        .map_err(|_| "Could not start the HTTPS client (curl).")?;
     if !output.status.success() {
         let _ = std::fs::remove_file(partial);
         return Err(format!(
-            "Download falhou: {}",
+            "Download failed: {}",
             String::from_utf8_lossy(&output.stderr).trim()
         ));
     }
@@ -348,7 +348,7 @@ fn verify_download(expected: &str, partial: &Path) -> Result<()> {
     let actual = hash_file(partial)?.sha256;
     if actual != expected {
         let _ = std::fs::remove_file(partial);
-        return Err("O download não confere com o SHA-256 publicado.".into());
+        return Err("The download does not match the published SHA-256.".into());
     }
     Ok(())
 }

@@ -1914,7 +1914,7 @@ impl App {
                 if self.tools.iter().all(|tool| tool["ok"] == true) {
                     self.start_build(prefer_runtime_update)?;
                     self.prepare_dlc = dlc;
-                    Ok(json!({"message":"Preparando o jogo."}))
+                    Ok(json!({"message":"Preparing the game."}))
                 } else {
                     self.setup.start_guarded(&self.root, &self.local)?;
                     self.prepare_dlc = dlc;
@@ -2622,7 +2622,7 @@ fn browse(req: Request, body: &str, parent: &DialogParent) {
         .as_str()
         .unwrap_or(crate::language::pick(
             &language,
-            "Selecionar",
+            "Select",
             "Select",
             "Seleccionar",
         ))
@@ -3746,8 +3746,8 @@ mod tests {
         );
         assert_eq!(app.config.base_package, "");
         assert_eq!(
-            headless_text("Linha um\n  linha dois"),
-            "Linha um linha dois"
+            headless_text("Line one\n  line two"),
+            "Line one line two"
         );
         drop(app);
         fs::remove_dir_all(root).unwrap();

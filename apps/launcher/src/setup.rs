@@ -642,7 +642,7 @@ pub fn tool_checks(root: &Path) -> Vec<Value> {
         Some(version) => {
             let zig = tools_dir(root).join(format!("zig-x86_64-windows-{version}/zig.exe"));
             checks.push(check(
-                format!("Compilador Zig {version}"),
+                format!("Zig compiler {version}"),
                 zig.is_file(),
                 if zig.is_file() {
                     "Found; the downloaded file is checked with SHA-256 during installation.".into()
@@ -652,7 +652,7 @@ pub fn tool_checks(root: &Path) -> Vec<Value> {
             ));
         }
         None => checks.push(check(
-            "Compilador Zig".into(),
+            "Zig compiler".into(),
             false,
             "Pinned version not found in scripts/setup-native.py.".into(),
         )),
@@ -753,7 +753,7 @@ pub fn tool_checks(root: &Path) -> Vec<Value> {
     vec![
         python_check(root),
         check(
-            "Compilador e bibliotecas Linux".into(),
+            "Linux compiler and libraries".into(),
             ready,
             if ready {
                 "Dependencies found.".into()

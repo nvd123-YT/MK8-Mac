@@ -64,7 +64,7 @@ impl Format {
                     || header[8..11] != *b"AI\x02"
                     || header[18..20] != 62u16.to_le_bytes()
                 {
-                    return Err(invalid("AppImage x86-64 inválido."));
+                    return Err(invalid("Invalid x86-64 AppImage."));
                 }
             }
             Self::Tar => {
@@ -77,7 +77,7 @@ impl Format {
                     || !executable.is_file()
                     || executable.mode() & 0o111 == 0
                 {
-                    return Err(invalid("Pacote Linux x86-64 inválido."));
+                    return Err(invalid("Invalid x86-64 Linux package."));
                 }
             }
         }
@@ -115,7 +115,7 @@ fn validate_inventory(root: &Path) -> io::Result<()> {
             }
             if !entries.remove(relative) || (!file_type.is_file() && !file_type.is_dir()) {
                 return Err(invalid(
-                    "A pasta do aplicativo contém arquivos extras. Mova os seus arquivos para a pasta de dados antes de atualizar.",
+                    "The application folder contains extra files. Move your files to the data folder before updating.",
                 ));
             }
             if file_type.is_dir() {
@@ -126,7 +126,7 @@ fn validate_inventory(root: &Path) -> io::Result<()> {
     if entries.is_empty() {
         Ok(())
     } else {
-        Err(invalid("Faltam arquivos na pasta do aplicativo."))
+        Err(invalid("Files are missing from the application folder."))
     }
 }
 
@@ -141,7 +141,7 @@ impl Package {
         let name = target
             .file_name()
             .filter(|_| target.is_absolute())
-            .ok_or_else(|| invalid("Destino do pacote inválido."))?;
+            .ok_or_else(|| invalid("Invalid package destination."))?;
         let mut stage = OsString::from(".");
         stage.push(name);
         stage.push(".mk8-update");
@@ -171,11 +171,11 @@ impl Package {
         };
         let target = PathBuf::from(
             std::env::var_os(key)
-                .ok_or_else(|| invalid("Abra o pacote distribuído para atualizar."))?,
+                .ok_or_else(|| invalid("Open the distributed package to update."))?,
         )
         .canonicalize()?;
         if format == Format::Tar && std::env::current_exe()? != target.join("usr/bin/Launcher") {
-            return Err(invalid("Pasta do aplicativo incompatível."));
+            return Err(invalid("Incompatible application folder."));
         }
         format.validate(&target, None)?;
         Self::new(target, format)
@@ -207,7 +207,7 @@ impl Package {
             || metadata.mode() & 0o077 != 0
             || metadata.uid() != unsafe { libc::geteuid() }
         {
-            return Err(invalid("Pasta de atualização inesperada."));
+            return Err(invalid("Unexpected update folder."));
         }
         Ok(serde_json::from_reader(File::open(
             self.stage.join("journal.json"),
@@ -305,7 +305,7 @@ impl Package {
             return Ok(true);
         }
         Err(invalid(
-            "O pacote foi alterado durante a atualização. A cópia anterior foi preservada.",
+            "The package changed during the update. The previous copy was preserved.",
         ))
     }
 
@@ -350,7 +350,7 @@ fn available(path: &Path) -> io::Result<u64> {
     free_bytes
         .checked_sub(RESERVE)
         .filter(|free| *free > 0)
-        .ok_or_else(|| invalid("A atualização precisa preservar a reserva de 4 GiB."))
+        .ok_or_else(|| invalid("The update must preserve the 4 GiB free-space reserve."))
 }
 
 fn extract_tar(archive: &Path, stage: &Path) -> io::Result<()> {
@@ -365,7 +365,7 @@ fn extract_tar(archive: &Path, stage: &Path) -> io::Result<()> {
         if parts.next() != Some(Component::Normal(OsStr::new(PACKAGE_DIR)))
             || !parts.all(|c| matches!(c, Component::Normal(_)))
         {
-            return Err(invalid("Caminho inesperado no pacote Linux."));
+            return Err(invalid("Unexpected path in the Linux package."));
         }
         let path = stage.join(path.strip_prefix(PACKAGE_DIR).map_err(io::Error::other)?);
         let kind = entry.header().entry_type();
@@ -392,7 +392,7 @@ fn extract_tar(archive: &Path, stage: &Path) -> io::Result<()> {
             out.sync_all()?;
         } else {
             return Err(invalid(
-                "O pacote Linux contém um tipo de arquivo inesperado.",
+                "The Linux package contains an unexpected file type.",
             ));
         }
     }
@@ -408,7 +408,7 @@ fn nonce() -> String {
 
 pub fn download_and_start(local: &Path, release: &Release, expected: &str) -> Result<PathBuf> {
     start(local, release, expected)
-        .map_err(|e| format!("Falha ao preparar a atualização Linux: {e}"))
+        .map_err(|e| format!("Failed to prepare the Linux update: {e}"))
 }
 
 fn start(local: &Path, release: &Release, expected: &str) -> io::Result<PathBuf> {
@@ -421,7 +421,7 @@ fn start(local: &Path, release: &Release, expected: &str) -> io::Result<PathBuf>
             || shared_tools.is_some_and(|p| p.starts_with(&package.target)))
     {
         return Err(invalid(
-            "A pasta de dados deve ficar fora da pasta do aplicativo.",
+            "The data folder must be outside the application folder.",
         ));
     }
 
@@ -430,7 +430,7 @@ fn start(local: &Path, release: &Release, expected: &str) -> io::Result<PathBuf>
     }
     let lock = package
         .lock()?
-        .ok_or_else(|| invalid("Uma atualização já está em andamento."))?;
+        .ok_or_else(|| invalid("An update is already in progress."))?;
     DirBuilder::new().mode(0o700).create(&package.stage)?;
     let result = (|| {
         let archive = package.stage.join("download");
@@ -520,7 +520,7 @@ pub fn is_handoff(args: &[String]) -> bool {
 }
 
 pub fn run_handoff(args: &[String]) -> Result<()> {
-    handoff(args).map_err(|e| format!("Falha na atualização Linux: {e}"))
+    handoff(args).map_err(|e| format!("Linux update failed: {e}"))
 }
 
 fn handoff(args: &[String]) -> io::Result<()> {
@@ -530,7 +530,7 @@ fn handoff(args: &[String]) -> io::Result<()> {
         args
     };
     let [_, _, target, wait, lock] = args else {
-        return Err(invalid("Argumentos de atualização inválidos."));
+        return Err(invalid("Invalid update arguments."));
     };
     let target = PathBuf::from(target);
     let format = if target.is_dir() {
@@ -541,7 +541,7 @@ fn handoff(args: &[String]) -> io::Result<()> {
     let package = Package::new(target, format)?;
     let journal = package.read_journal()?;
     if journal.format != package.format {
-        return Err(invalid("Formato de atualização incompatível."));
+        return Err(invalid("Incompatible update format."));
     }
 
     let inherit = |text: &str| -> io::Result<OwnedFd> {
@@ -549,14 +549,14 @@ fn handoff(args: &[String]) -> io::Result<()> {
             .parse::<RawFd>()
             .ok()
             .filter(|fd| *fd > 2)
-            .ok_or_else(|| invalid("Descritor de atualização inválido."))?;
+            .ok_or_else(|| invalid("Invalid update descriptor."))?;
         if unsafe { libc::fcntl(fd, libc::F_SETFD, libc::FD_CLOEXEC) } < 0 {
             return Err(io::Error::last_os_error());
         }
         Ok(unsafe { OwnedFd::from_raw_fd(fd) })
     };
     if wait == lock {
-        return Err(invalid("Descritores de atualização repetidos."));
+        return Err(invalid("Duplicate update descriptors."));
     }
     let _lock = inherit(lock)?;
     let wait = inherit(wait)?;
@@ -567,7 +567,7 @@ fn handoff(args: &[String]) -> io::Result<()> {
     };
     if unsafe { libc::poll(&mut poll, 1, 30_000) } != 1 || poll.revents & libc::POLLIN == 0 {
         return Err(invalid(
-            "O launcher precisa fechar antes da troca do pacote.",
+            "The launcher must close before the package can be replaced.",
         ));
     }
     activate(&package, &journal)
@@ -575,7 +575,7 @@ fn handoff(args: &[String]) -> io::Result<()> {
 
 fn activate(package: &Package, journal: &Journal) -> io::Result<()> {
     if package.exchanged(journal)? || Identity::read(&package.payload())? != journal.after {
-        return Err(invalid("O pacote mudou antes da instalação."));
+        return Err(invalid("The package changed before installation."));
     }
     let swap = (|| {
         if package.format == Format::Tar {
@@ -587,7 +587,7 @@ fn activate(package: &Package, journal: &Journal) -> io::Result<()> {
         fs::remove_dir_all(&package.stage)?;
         package.launch(journal, None)?;
         return Err(io::Error::other(format!(
-            "Não foi possível trocar o pacote neste sistema de arquivos: {error}"
+            "Could not replace the package on this file system: {error}"
         )));
     }
 
@@ -600,12 +600,12 @@ fn activate(package: &Package, journal: &Journal) -> io::Result<()> {
             }
             match child.try_wait() {
                 Ok(Some(status)) => {
-                    break format!("O novo launcher fechou durante a abertura ({status}).")
+                    break format!("The new launcher exited during startup ({status}).")
                 }
                 Ok(None) if Instant::now() < deadline => {
                     std::thread::sleep(Duration::from_millis(100))
                 }
-                Ok(None) => break "O novo launcher não confirmou a abertura.".into(),
+                Ok(None) => break "The new launcher did not confirm that it opened successfully.".into(),
                 Err(error) => break error.to_string(),
             }
         };
@@ -615,7 +615,7 @@ fn activate(package: &Package, journal: &Journal) -> io::Result<()> {
     });
     if result.is_err() {
         if !package.exchanged(journal)? {
-            return Err(invalid("A cópia anterior do pacote não está disponível."));
+            return Err(invalid("The previous package copy is unavailable."));
         }
         package.exchange()?;
         package.sync()?;
@@ -652,7 +652,7 @@ pub fn mark_ready() {
 }
 
 pub fn recover_interrupted() -> Result<bool> {
-    recover().map_err(|e| format!("Falha ao recuperar a atualização Linux: {e}"))
+    recover().map_err(|e| format!("Failed to recover the Linux update: {e}"))
 }
 
 fn recover() -> io::Result<bool> {
@@ -683,7 +683,7 @@ fn reconcile(package: &Package) -> io::Result<bool> {
         Err(e) => return Err(e),
     };
     if journal.format != package.format {
-        return Err(invalid("Formato de atualização incompatível."));
+        return Err(invalid("Incompatible update format."));
     }
     let rollback = package.exchanged(&journal)? && !package.healthy(&journal);
     if rollback {

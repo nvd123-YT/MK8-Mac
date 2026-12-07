@@ -191,7 +191,7 @@ pub(crate) fn with_best_device<T>(
         let loader = libloading::Library::new(VULKAN_LOADER);
         #[cfg(target_os = "macos")]
         let loader = libloading::Library::new(macos_sdk_library(VULKAN_LOADER));
-        let loader = loader.map_err(|error| format!("Vulkan indisponível: {error}"))?;
+        let loader = loader.map_err(|error| format!("Vulkan is unavailable: {error}"))?;
         let create: libloading::Symbol<
             unsafe extern "system" fn(
                 *const VkInstanceCreateInfo,
@@ -294,7 +294,7 @@ pub(crate) fn with_best_device<T>(
         let rc = enumerate(instance, &mut count, std::ptr::null_mut());
         if rc != 0 || count == 0 {
             destroy(instance, std::ptr::null());
-            return Err(format!("Nenhum dispositivo Vulkan (código {rc})."));
+            return Err(format!("No Vulkan devices (code {rc})."));
         }
         let mut devices = vec![std::ptr::null_mut(); count as usize];
         let rc = enumerate(instance, &mut count, devices.as_mut_ptr());
@@ -335,7 +335,7 @@ pub(crate) fn with_best_device<T>(
         }
         let result = best
             .map(|(info, _, device)| use_device(&info, device, device_proc))
-            .ok_or_else(|| "Nenhum dispositivo Vulkan utilizável.".into());
+            .ok_or_else(|| "No usable Vulkan device.".into());
         destroy(instance, std::ptr::null());
         result
     }
@@ -376,7 +376,7 @@ mod windows {
             use std::os::windows::ffi::OsStrExt;
             if !path.is_file() {
                 return Err(format!(
-                "DLL ausente ou inacessível: {}. Execute Ferramentas e Build; preserve os saves.",
+                "Missing or inaccessible DLL: {}. Run Tools and Build; preserve your saves.",
                 path.display()
             ));
             }
@@ -391,17 +391,17 @@ mod windows {
             if handle.is_null() {
                 let error = std::io::Error::last_os_error();
                 let reason = match error.raw_os_error() {
-                    Some(193) => "Formato de DLL incompatível ou inválido (arquivo principal ou dependência); confira arquitetura x64 e integridade.",
-                    Some(126) => "Um módulo não foi encontrado; pode ser uma dependência da DLL indicada.",
-                    _ => "O código do Windows não identifica sozinho qual dependência falhou.",
+                    Some(193) => "Incompatible or invalid DLL format (main file or dependency); check x64 architecture and file integrity.",
+                    Some(126) => "A module was not found; it may be a dependency of the specified DLL.",
+                    _ => "The Windows error code alone does not identify which dependency failed.",
                 };
-                return Err(format!("Falha ao carregar {} ou suas dependências: {error}. {reason} Repare Ferramentas/Build sem apagar os dados.", path.display()));
+                return Err(format!("Failed to load {} or its dependencies: {error}. {reason} Repair Tools/Build without deleting data.", path.display()));
             }
             Ok(Self(handle))
         }
         fn symbol(&self, name: &CStr) -> Result<unsafe extern "system" fn() -> isize> {
             unsafe { GetProcAddress(self.0, name.as_ptr().cast()) }
-                .ok_or_else(|| format!("DLL sem função exigida: {}", name.to_string_lossy()))
+                .ok_or_else(|| format!("DLL is missing a required function: {}", name.to_string_lossy()))
         }
     }
 
@@ -428,7 +428,7 @@ mod windows {
         let failure = |stage: &str| {
             let ptr = unsafe { error() };
             let detail = if ptr.is_null() {
-                "SDL não forneceu detalhes".into()
+                "SDL provided no details".into()
             } else {
                 unsafe { CStr::from_ptr(ptr) }
                     .to_string_lossy()
@@ -439,7 +439,7 @@ mod windows {
         eprintln!("Vulkan preflight: initializing SDL video");
         if !unsafe { init(0x20) } {
             // SDL_INIT_VIDEO, no window created.
-            let detail = failure("SDL_Init(VIDEO) falhou");
+            let detail = failure("SDL_Init(VIDEO) failed");
             unsafe { quit() };
             return Err(detail);
         }
@@ -448,7 +448,7 @@ mod windows {
             unsafe { unload() };
             Ok(())
         } else {
-            Err(failure("SDL_Vulkan_LoadLibrary falhou"))
+            Err(failure("SDL_Vulkan_LoadLibrary failed"))
         };
         eprintln!("Vulkan preflight: stopping SDL video");
         unsafe { quit() };
@@ -507,7 +507,7 @@ pub fn check(install: &mk8_manifest::Installation, local: &Path) -> Result<()> {
         .executable
         .path
         .parent()
-        .ok_or("Pasta do runtime ausente")?;
+        .ok_or("Runtime folder is missing")?;
     let log_path = local.join("vulkan-check.log");
     let log = fs::File::create(&log_path).map_err(|e| e.to_string())?;
     // Check the exact local files, even when Windows has a different system loader.
@@ -517,11 +517,11 @@ pub fn check(install: &mk8_manifest::Installation, local: &Path) -> Result<()> {
             .files
             .get(name)
             .ok_or_else(|| {
-                format!("Manifesto sem {name}; execute Ferramentas e Build sem apagar os dados.")
+                format!("Manifest is missing {name}; run Tools and Build without deleting your data.")
             })
             .and_then(|file| {
                 if file.path != folder.join(name) {
-                    return Err(format!("Caminho inesperado para {name}"));
+                    return Err(format!("Unexpected path for {name}"));
                 }
                 mk8_manifest::verify(file)
             });
@@ -551,12 +551,12 @@ pub fn check(install: &mk8_manifest::Installation, local: &Path) -> Result<()> {
                 return Ok(());
             }
             let detail = fs::read_to_string(&log_path).unwrap_or_default();
-            return Err(format!("Verificação Vulkan falhou ({status}): {detail}. Consulte Suporte. Jogo e saves preservados."));
+            return Err(format!("Vulkan check failed ({status}): {detail}. See Support. Game and saves are preserved."));
         }
         if Instant::now() >= deadline {
             child.kill().map_err(|e| e.to_string())?;
             child.wait().map_err(|e| e.to_string())?;
-            let error = "Verificação Vulkan excedeu 20 segundos; jogo não iniciado. Confira drivers e bloqueios. Saves preservados.";
+            let error = "Vulkan check timed out after 20 seconds; the game was not started. Check drivers and blockers. Saves are preserved.";
             fs::write(&log_path, error).map_err(|e| e.to_string())?;
             return Err(error.into());
         }
