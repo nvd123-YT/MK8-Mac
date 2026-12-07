@@ -58,7 +58,7 @@ async function api(path, body) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const value = await response.json();
-  if (!value.ok) throw Error(value.error || "Falha na operação");
+  if (!value.ok) throw Error(value.error || "Operation failed");
   return value.data;
 }
 let noticeTimer;
@@ -92,7 +92,7 @@ document.addEventListener("invalid", event => {
   setTimeout(() => {
     const missing = firstMissingField;
     firstMissingField = null;
-    notice("Preencha os campos obrigatórios.", true);
+    notice("Please fill the missing field(s).", true);
     missing.focus();
   }, 0);
 }, true);
@@ -234,7 +234,7 @@ async function loadGraphics() {
 const temporalUpscalers = new Set(["fsr3", "fsr4", "dlss"]);
 function upscaleHint(mode, resolution, screenHeight) {
   if (!temporalUpscalers.has(mode)) return "";
-  if (resolution === "match") return "Com a resolução interna igual à tela, a ampliação só suaviza as bordas. Para ganhar desempenho, use 50% ou 75%.";
+  if (resolution === "match") return "With the internal resolution matching the display, upscaling only smooths edges. For better performance, use 50% or 75%.";
   const multiple = Number(resolution);
   if (Number.isInteger(multiple) && multiple >= 1 && 1080 * multiple >= screenHeight)
     return `A resolução interna (${1080 * multiple}p) é igual ou maior que a da tela (${screenHeight}p), então a ampliação não tem efeito. Use 50% ou 75%.`;
@@ -275,16 +275,16 @@ function updateGraphics() {
     graphicsTermsVendor = vendor; graphicsReadVendor = "";
     $("graphics-consent").checked = false; $("graphics-license-text").hidden = true;
   }
-  const described = mode === "fsr4" && !caps?.rdna4 ? "FSR 4 requer uma GPU AMD RDNA 4 compatível." :
-    mode === "dlss" && !caps?.rtx ? "DLSS requer uma GPU RTX compatível." :
-    missingVersion ? "A biblioteca AMD não oferece esta versão." :
-    needed ? "Instale o componente opcional para usar esta ampliação." : "";
+  const described = mode === "fsr4" && !caps?.rdna4 ? "FSR 4 requires a compatible AMD RDNA 4 GPU." :
+    mode === "dlss" && !caps?.rtx ? "DLSS requires a compatible RTX GPU." :
+    missingVersion ? "The AMD library does not offer this version." :
+    needed ? "Install the optional component to use this upscaler." : "";
   const info = [caps?.gpu, i18n.t(described)];
-  if (caps?.gpu && !caps.rdna4 && !caps.rtx && !described) info.push(i18n.t("FSR 4 requer RDNA 4. DLSS requer RTX."));
+  if (caps?.gpu && !caps.rdna4 && !caps.rtx && !described) info.push(i18n.t("FSR 4 requires RDNA 4. DLSS requires RTX."));
   $("graphics-gpu").textContent = info.filter(Boolean).join(" · ");
   $("graphics-consent").disabled = graphicsBusy || !vendor || graphicsReadVendor !== vendor;
   $("graphics-install").disabled = graphicsBusy || !$("graphics-consent").checked || graphicsReadVendor !== vendor;
-  i18n.text($("graphics-install"), graphicsBusy ? "Instalando…" : "Instalar componente");
+  i18n.text($("graphics-install"), graphicsBusy ? "Installing…" : "Install component");
   $("graphics-active").textContent = graphicsResult;
 }
 let settingsLoaded = false;
@@ -326,9 +326,9 @@ function updateSettingsLock() {
   const mode = document.querySelector('[data-key="upscaler"]')?.value;
   const pendingProvider = mode && mode !== settingsBaseline.upscaler && !graphicsReady(mode);
   $("settings-save").disabled = locked || !settingsLoaded || !settingsDirty || pendingProvider;
-  const pending = gamePid ? "Encerre o jogo para alterar as configurações."
-    : settingsSyncPending ? "Sincronizando configurações…"
-    : settingsDirty ? "Alterações não salvas." : "";
+  const pending = gamePid ? "Close the game to change settings."
+    : settingsSyncPending ? "Syncing settings…"
+    : settingsDirty ? "Unsaved changes." : "";
   if ($("settings-pending").textContent !== i18n.t(pending)) i18n.text($("settings-pending"), pending);
 }
 function updateRangeValue(input) {
@@ -377,42 +377,42 @@ async function loadGameSettings(force = false) {
         const note = document.createElement("p");
         note.id = "video-runtime-upgrade";
         note.className = "hint";
-        i18n.text(note, "Atualize a build usada para jogar para ajustar os 60 FPS em tela dividida.");
+        i18n.text(note, "Update the game build you play with to adjust 60 FPS split-screen.");
         card.append(note);
       }
       if (group.fields.some((field) => field.key === "bloom")) {
         const note = document.createElement("p");
         note.id = "bloom-runtime-upgrade";
         note.className = "hint";
-        i18n.text(note, "Atualize o runtime do jogo para ajustar o bloom.");
+        i18n.text(note, "Update the game runtime to adjust bloom.");
         card.append(note);
       }
       if (group.fields.some((field) => field.key === "course_music")) {
         const note = document.createElement("p");
         note.id = "music-runtime-upgrade";
         note.className = "hint";
-        i18n.text(note, "Atualize a build do jogo para desligar a música das pistas.");
+        i18n.text(note, "Update the game build to turn off course music.");
         card.append(note);
       }
       if (group.fields.some((field) => field.key === "stick_deadzone")) {
         const note = document.createElement("p");
         note.id = "deadzone-runtime-upgrade";
         note.className = "hint";
-        i18n.text(note, "Atualize a build do jogo para ajustar a zona morta dos analógicos.");
+        i18n.text(note, "Update the game build to adjust the stick dead zone.");
         card.append(note);
       }
       if (group.fields.some((field) => field.key === "rumble_intensity")) {
         const note = document.createElement("p");
         note.id = "vibration-runtime-upgrade";
         note.className = "hint";
-        i18n.text(note, "Atualize a build do jogo para ajustar a intensidade da vibração.");
+        i18n.text(note, "Update the game build to adjust rumble intensity.");
         card.append(note);
       }
       if (group.binding) {
         const reset = document.createElement("button");
         reset.type = "button";
         reset.className = "link";
-        i18n.text(reset, "Restaurar mapeamento padrão");
+        i18n.text(reset, "Restore default bindings");
         reset.onclick = () => {
           for (const field of group.fields) {
             const input = document.querySelector('[data-key="' + field.key + '"]');
@@ -517,7 +517,7 @@ async function loadGameSettings(force = false) {
           linuxFsr.type = "button";
           linuxFsr.className = "graphics-components link";
           linuxFsr.hidden = true;
-          i18n.text(linuxFsr, "Configurar FSR 3 ou FSR 4 na página FSR");
+          i18n.text(linuxFsr, "Configure FSR 3 or FSR 4 on the FSR page");
           linuxFsr.onclick = () => showTab("fsr");
           grid.append(linuxFsr);
           const panel = document.createElement("div");
@@ -641,7 +641,7 @@ document.querySelectorAll("[data-log]").forEach((button) => {
   button.onclick = () => {
     const log = $(button.dataset.log);
     log.hidden = !log.hidden;
-    i18n.text(button, log.hidden ? "Ver log" : "Ocultar log");
+    i18n.text(button, log.hidden ? "Show log" : "Hide log");
     if (!log.hidden) log.scrollTop = log.scrollHeight;
   };
 });
@@ -661,7 +661,7 @@ function clock(seconds) {
   return (h ? h + ":" + two(m) : two(m)) + ":" + two(s);
 }
 function minutes(seconds) {
-  if (seconds < 60) return i18n.t("menos de 1 min");
+  if (seconds < 60) return i18n.t("less than 1 min");
   const m = Math.round(seconds / 60);
   return m < 60 ? "~" + m + " min" : "~" + Math.floor(m / 60) + " h " + (m % 60) + " min";
 }
@@ -676,7 +676,7 @@ function saveChangedGameFiles() {
       return $("game-folder").value.trim() ? selectGameFolder() : viewOnly;
     }
     await saveGameFileConfig();
-    return { message: "Arquivos salvos." };
+    return { message: "Files saved." };
   });
 }
 function gameFilesEdited() {
@@ -712,30 +712,30 @@ document.querySelectorAll("[data-browse]").forEach((button) => {
         title: button.getAttribute("aria-label"),
         current: input.value.trim(),
       });
-      if (!result.path) return { message: "Nenhum arquivo selecionado." };
+      if (!result.path) return { message: "No file selected." };
       input.value = result.path;
       if (input.id === "mod-zip") {
         input.dispatchEvent(new Event("input", { bubbles: true }));
         return viewOnly;
       }
-      if (input.id === "save-import-source") return { message: "Pasta selecionada." };
-      if (input.id === "font-folder") return { message: "Pasta selecionada." };
+      if (input.id === "save-import-source") return { message: "Folder selected." };
+      if (input.id === "font-folder") return { message: "Folder selected." };
       if (input.id === "game-folder") return selectGameFolder();
       if (input.id.startsWith("dlc-")) {
         await refreshDlcFiles();
-        return { message: "Arquivo selecionado." };
+        return { message: "File selected." };
       }
-      if (input.id === "ctgp-source") return { message: "Pasta selecionada." };
+      if (input.id === "ctgp-source") return { message: "Folder selected." };
       if (input.id === "prepare-dlc-package") {
         showGameSource();
-        return { message: "Arquivo selecionado." };
+        return { message: "File selected." };
       }
       if (input.id === "fsr-provider" || input.id === "fsr-dxc") {
         return await window.mk8Fsr.afterBrowse(input.id);
       }
       if (usingFolder()) await selectGameFolder();
       else await saveGameFileConfig();
-      return { message: "Arquivo selecionado." };
+      return { message: "File selected." };
     });
 });
 async function selectGameFolder() {
@@ -773,7 +773,7 @@ function renderFolderChecks(status) {
   for (const [name, check] of [
     ["architecture-state", executable],
     ["romfs-state", byName("RomFS extraído")],
-    ["folder-version-state", byName("Versão do jogo extraído")],
+    ["folder-version-state", byName("Extracted game version")],
   ]) {
     const field = $(name);
     field.parentElement.dataset.ok = String(Boolean(check?.ok));
@@ -795,7 +795,7 @@ $("build").onclick = () =>
   });
 $("cancel").onclick = () =>
   action(async () => {
-    if (!confirm(i18n.t("Cancelar a build? O que já foi feito é reaproveitado na próxima vez."))) return { message: "A build continua." };
+    if (!confirm(i18n.t("Cancel the build? Completed work will be reused next time."))) return { message: "The build is still running." };
     return api("build/cancel", {});
   });
 $("go-play").onclick = () => showTab("play");
@@ -830,10 +830,10 @@ function showModCrash(result) {
   }
   if (crashDialogShown || document.querySelector("dialog[open]")) return;
   const detail = !result.disabled
-    ? "Estes mods estavam ativos durante a falha registrada no log do jogo. Confira-os na lista de mods RomFS."
+    ? "These mods were active when the crash was recorded in the game log. Review them in the RomFS mod list."
     : result.confirmed
-      ? "Os mods a seguir causaram uma falha que foi registrada no log do jogo. Eles foram desativados. Verifique se todos os mods são compatíveis com a versão mais recente do jogo."
-      : "Estes mods estavam ativos durante a falha registrada no log do jogo. A causa não pôde ser isolada, então eles foram desativados. Verifique se todos os mods são compatíveis com a versão mais recente do jogo.";
+      ? "The following mod(s) caused a crash, which was saved in the game log. They have been disabled for you. Please ensure that every mod is compatible with the latest game version."
+      : "These mods were active when the crash was recorded in the game log. The launcher could not isolate the cause, so it disabled them for you. Please ensure that every mod is compatible with the latest game version.";
   i18n.text($("mod-crash-detail"), detail);
   $("mod-crash-list").replaceChildren(...result.mods.map(name => {
     const item = document.createElement("li");
@@ -891,8 +891,8 @@ function renderRomfsMods({ mods, crashed, recovery }) {
     order.className = "mod-order";
     const position = document.createElement("span");
     position.textContent = String(index + 1);
-    const up = modButton("Mover para cima", "up", id, () => updateRomfsMods({ action: "up", id }), "↑");
-    const down = modButton("Mover para baixo", "down", id, () => updateRomfsMods({ action: "down", id }), "↓");
+    const up = modButton("Move up", "up", id, () => updateRomfsMods({ action: "up", id }), "↑");
+    const down = modButton("Move down", "down", id, () => updateRomfsMods({ action: "down", id }), "↓");
     up.disabled = index === 0;
     down.disabled = index === mods.length - 1;
     order.append(position, up, down);
@@ -908,7 +908,7 @@ function renderRomfsMods({ mods, crashed, recovery }) {
     if (flagged.has(id)) {
       const flag = document.createElement("span");
       flag.className = "mod-flag";
-      i18n.text(flag, "Ativo na última falha");
+      i18n.text(flag, "Active during last crash");
       name.append(flag);
     }
     row.append(name);
@@ -928,8 +928,8 @@ function renderRomfsMods({ mods, crashed, recovery }) {
 
     const actions = document.createElement("div");
     actions.className = "mod-actions";
-    actions.append(modButton("Renomear", "rename", id, () => openModEditor(id)),
-      modButton("Excluir", "delete", id, () => {
+    actions.append(modButton("Rename", "rename", id, () => openModEditor(id)),
+      modButton("Delete", "delete", id, () => {
         deleteModId = id;
         $("mod-delete-error").hidden = true;
         i18n.text($("mod-delete-warning"), `Tem certeza de que deseja excluir o mod ${id}? Isso não pode ser desfeito.`);
@@ -991,7 +991,7 @@ function updateModImport(job) {
   const status = $("romfs-mod-import-status");
   status.hidden = !modsImporting && !["done", "failed"].includes(job.state);
   status.classList.toggle("error", job.state === "failed");
-  const message = { running: "Instalando mod RomFS…", done: "Mod instalado. Ative-o na lista para usar.", failed: job.detail };
+  const message = { running: "Installing RomFS mod…", done: "Mod installed. Enable it in the list to use it.", failed: job.detail };
   i18n.text(status, message[job.state] || "", { translateFields: true });
   if (wasInstalling && !modsImporting) refreshRomfsMods();
 }
@@ -1007,8 +1007,8 @@ function openModEditor(id = null) {
     field.classList.remove("missing-field");
     field.removeAttribute("aria-invalid");
   }
-  i18n.text($("mod-edit-title"), id === null ? "Instalar de um ZIP" : "Renomear mod");
-  i18n.text($("mod-edit-submit"), id === null ? "Instalar" : "Salvar");
+  i18n.text($("mod-edit-title"), id === null ? "Install from ZIP" : "Rename mod");
+  i18n.text($("mod-edit-submit"), id === null ? "Install" : "Save");
   modEditDialog.showModal();
   $("mod-name").focus();
 }
@@ -1021,7 +1021,7 @@ for (const dialog of [modEditDialog, modDeleteDialog])
 for (const input of ["mod-name", "mod-zip"])
   $(input).addEventListener("invalid", () => {
     $("mod-edit-error").hidden = false;
-    i18n.text($("mod-edit-error"), "Preencha os campos obrigatórios.");
+    i18n.text($("mod-edit-error"), "Please fill the missing field(s).");
   });
 $("mod-edit-form").onsubmit = async event => {
   event.preventDefault();
@@ -1039,7 +1039,7 @@ $("mod-delete-confirm").onclick = async () => {
 $("recover-mods").onclick = async () => {
   if (await updateRomfsMods({ action: "recover" })) {
     $("review-crashed-mods").hidden = true;
-    notice("Mods sinalizados desativados.");
+    notice("Flagged mods disabled.");
   }
 };
 $("review-crashed-mods").onclick = () => {
@@ -1065,7 +1065,7 @@ async function refreshDlcFiles() {
   $("tile-dlc-package").dataset.ok = String(files.package_ok);
   $("tile-dlc-keys").dataset.ok = String(files.keys_ok);
   i18n.text($("dlc-keys-hint"), files.keys_ok && files.keys_detected
-    ? "Encontrado automaticamente: " + files.keys : "Chaves do seu console para importar o DLC");
+    ? "Encontrado automaticamente: " + files.keys : "Your console keys for DLC import");
 }
 for (const id of ["dlc-package", "dlc-keys"]) {
   $(id).addEventListener("input", () => {
@@ -1091,7 +1091,7 @@ $("dlc-import").onclick = () => action(async () => {
 });
 $("ctgp-import").onclick = () => action(async () => {
   const source = $("ctgp-source").value.trim();
-  if (!source) throw new Error(i18n.t("Selecione a pasta extraída do CTGP Deluxe."));
+  if (!source) throw new Error(i18n.t("Select the folder extracted from CTGP Deluxe."));
   const layout = $("ctgp-layout").value;
   const result = await api("ctgp/import", { source, reinstall: !!lastCtgp?.installed, layout });
   lastCtgpImport = "running";
@@ -1305,8 +1305,8 @@ function renderInstall(status) {
     ((status.candidate || status.installed) && !["running", "failed", "cancelled"].includes(build.state)));
   $("build-stale").hidden = !stale;
   if (stale)
-    i18n.text($("build-stale"), dlcUpgrade ? "Atualize a build para usar DLC." :
-      status.candidate_version === status.version ? "Atualize a build do jogo para usar os recursos desta edição do launcher." :
+    i18n.text($("build-stale"), dlcUpgrade ? "Update the build to use DLC." :
+      status.candidate_version === status.version ? "Update the game build to use the features in this edition of the launcher." :
       "O jogo deste computador foi preparado por " + (status.candidate_version ? "a versão " + status.candidate_version : "uma versão anterior") +
       " do launcher. Atualize a build para aplicar as correções da versão " + status.version +
       ". A biblioteca do jogo será reaproveitada se for compatível.");
@@ -1315,8 +1315,8 @@ function renderInstall(status) {
   $("build-done").hidden = !done || buildRunning;
   $("build-actions").hidden = setupRunning || buildRunning || dlcRunning;
   $("go-play").hidden = !done;
-  i18n.text($("build"), done ? "Recompilar jogo" : setupInterrupted || build.state === "failed" || build.state === "cancelled"
-    ? "Tentar de novo" : stale ? "Atualizar a build" : "Preparar jogo");
+  i18n.text($("build"), done ? "Rebuild game" : setupInterrupted || build.state === "failed" || build.state === "cancelled"
+    ? "Try again" : stale ? "Update build" : "Prepare game");
   $("build").classList.toggle("primary", !done);
   $("build").classList.toggle("ghost", done);
   $("build").disabled = busyNow;
@@ -1325,14 +1325,14 @@ function renderInstall(status) {
   $("cancel").hidden = !buildRunning;
   if (buildRunning || build.state === "failed") {
     const pct = build.percent || 0;
-    i18n.text($("build-phase"), build.state === "failed" ? "A build parou" : build.phase || "Iniciando");
-    i18n.text($("build-sub"), build.state === "failed" ? "Veja o motivo abaixo; ao tentar de novo, o que já foi feito é reaproveitado." : "Etapa atual");
+    i18n.text($("build-phase"), build.state === "failed" ? "Build stopped" : build.phase || "Starting");
+    i18n.text($("build-sub"), build.state === "failed" ? "See the reason below. Retrying will reuse completed work." : "Current step");
     i18n.text($("build-pct"), percentText(pct));
     $("build-bar").style.width = pct + "%";
     $("build-live").classList.toggle("failed", build.state === "failed");
     if (buildRunning) {
       const left = remaining(build);
-      i18n.text($("build-eta"), left === null ? "calculando…" : minutes(left));
+      i18n.text($("build-eta"), left === null ? "calculating…" : minutes(left));
       i18n.text($("build-finish"), left === null ? "—" : new Date(Date.now() + left * 1000).toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" }));
       tick();
     } else {
@@ -1344,32 +1344,32 @@ function renderInstall(status) {
   }
   i18n.text($("build-took"), build.duration_s && build.state === "candidate"
     ? "Concluída em " + clock(build.duration_s) + "."
-    : "Build do jogo pronta para jogar.");
+    : "Game build ready to play.");
   i18n.text($("build-detail"), dlcRunning || status.dlc_import?.state === "failed" ? status.dlc_import.detail
     : !setupRunning && (build.state === "failed" || build.state === "cancelled") ? build.detail : "", { translateFields: true });
   $("build-detail").classList.toggle("error", build.state === "failed");
   let buildStep = "pending";
   if (dlcRunning) {
-    setStep("stage-build", "prepare-state", "running", "Importando DLC…");
+    setStep("stage-build", "prepare-state", "running", "Importing DLC…");
     buildStep = "running";
   } else if (buildRunning) {
     setStep("stage-build", "prepare-state", "running", percentText(build.percent || 0));
     buildStep = "running";
   } else if (build.state === "failed") {
-    setStep("stage-build", "prepare-state", "failed", "Requer atenção");
+    setStep("stage-build", "prepare-state", "failed", "Needs attention");
     buildStep = "failed";
-  } else if (build.state === "cancelled") setStep("stage-build", "prepare-state", "pending", "Cancelada");
-  else if (stale) setStep("stage-build", "prepare-state", "pending", "Atualizar");
+  } else if (build.state === "cancelled") setStep("stage-build", "prepare-state", "pending", "Cancelled");
+  else if (stale) setStep("stage-build", "prepare-state", "pending", "Update");
   else if (done) {
-    setStep("stage-build", "prepare-state", "done", "Pronta");
+    setStep("stage-build", "prepare-state", "done", "Ready");
     buildStep = "done";
-  } else setStep("stage-build", "prepare-state", "pending", "Pendente");
+  } else setStep("stage-build", "prepare-state", "pending", "Pending");
   $("step-build").dataset.state = buildStep;
   i18n.text($("build-summary"), buildRunning
-    ? (build.phase || "Em andamento")
+    ? (build.phase || "In progress")
     : done
-      ? "Jogo pronto."
-      : "Traduz e compila o jogo para o seu PC.");
+      ? "Game ready."
+      : "Translates and compiles the game for your PC.");
   if (buildRunning) i18n.append($("build-summary"), " · " + percentText(build.percent || 0));
 
   // The step to act on is open; finished ones close unless the user opened them.
@@ -1417,17 +1417,17 @@ async function loadNextendo() {
     $("nextendo-login").disabled = !supported || !canChange;
     $("nextendo-logout").hidden = !signedIn && !signingIn;
     $("nextendo-logout").disabled = !canChange;
-    i18n.text($("nextendo-logout"), signingIn ? "Cancelar login" : "Sair do Nextendo");
+    i18n.text($("nextendo-logout"), signingIn ? "Cancel sign-in" : "Sign out of Nextendo");
     const profile = $("nextendo-profile");
-    if (signingIn) i18n.text(profile, "Conclua o login no navegador.");
+    if (signingIn) i18n.text(profile, "Finish signing in in your browser.");
     else if (signedIn && info.username) i18n.text(profile, `Jogando como: ${info.username}`);
-    else i18n.text(profile, signedIn ? "Conta conectada. Nome indisponível."
-      : info.login_failed ? "O login não foi concluído. Tente novamente."
-      : supported ? "Você não entrou no Nextendo." : "Prepare ou atualize a build para entrar no Nextendo.");
+    else i18n.text(profile, signedIn ? "Signed in. Account name unavailable."
+      : info.login_failed ? "Sign-in did not finish. Try again."
+      : supported ? "Signed out of Nextendo." : "Prepare or update the game to sign in to Nextendo.");
     const count = $("nextendo-count");
     if (signedIn && Number.isInteger(info.players)) {
       i18n.text(count, info.stale ? `${info.players} jogadores na última atualização.` : `${info.players} jogadores online`);
-    } else i18n.text(count, signedIn ? "Dados das salas indisponíveis." : "Entre no Nextendo para ver jogadores e salas.");
+    } else i18n.text(count, signedIn ? "Room data unavailable." : "Sign in to see players and rooms.");
     if (signedIn && Array.isArray(info.rooms)) {
       $("nextendo-rooms").replaceChildren(...info.rooms.map(room => {
         const occupancy = document.createElement("span");
@@ -1436,7 +1436,7 @@ async function loadNextendo() {
       }));
     } else $("nextendo-rooms").replaceChildren();
   } catch (_) {
-    i18n.text($("nextendo-profile"), "Não foi possível consultar o Nextendo.");
+    i18n.text($("nextendo-profile"), "Could not reach Nextendo.");
   } finally {
     nextendoLoading = false;
   }
@@ -1945,7 +1945,7 @@ async function refresh() {
   if (atEnd) buildLog.scrollTop = buildLog.scrollHeight;
   if (status.build.state === "failed" && buildLog.hidden) {
     buildLog.hidden = false;
-    i18n.text(document.querySelector('[data-log="build-log"]'), "Ocultar log");
+    i18n.text(document.querySelector('[data-log="build-log"]'), "Hide log");
   }
   if (status.setup.state !== "idle") {
     const setupLog = await api("setup/log");
@@ -1980,7 +1980,7 @@ async function refresh() {
     else if (!pendingPilotPlay && $("step-build").dataset.state === "done") showTab("play");
     i18n.text($("update-state"), "Versão instalada: " + status.version);
     if (status.updates.configured) api("update/check", {}).then(renderUpdate).catch(() => {});
-    else i18n.append($("update-state"), ". Atualizações automáticas não configuradas nesta edição.");
+    else i18n.append($("update-state"), ". Automatic updates are not configured in this build.");
   } catch (error) {
     notice(error.message, true);
   }

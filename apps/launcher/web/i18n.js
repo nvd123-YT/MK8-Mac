@@ -1,20 +1,20 @@
 "use strict";
-// Portuguese source messages stay separate from protocol values and user data.
-// Each other language has a catalog (/<language>.json) keyed by the Portuguese source.
+// English source messages stay separate from protocol values and user data.
+// Spanish translations are loaded from /es.json and keyed by English source text.
 window.i18n = (() => {
-  const languages = ["es", "en", "pt-BR"];
+  const languages = ["en", "es"];
   const saved = document.querySelector('meta[name="mk8-language"]').content;
   // Without a saved choice: the browser language for Portuguese and Spanish, English otherwise.
   const browser = navigator.language.toLowerCase();
-  let language = languages.includes(saved) ? saved : browser.startsWith("pt") ? "pt-BR" : browser.startsWith("es") ? "es" : "en";
+  let language = languages.includes(saved) ? saved : browser.startsWith("es") ? "es" : "en";
   let catalog = {};
   let patterns = [];
   const catalogs = new Map();
   function load(next) {
-    if (next === "pt-BR") return Promise.resolve({ catalog: {}, patterns: [] });
+    if (next === "en") return Promise.resolve({ catalog: {}, patterns: [] });
     if (!catalogs.has(next)) {
       const pending = fetch(`/${next}.json`).then((response) => {
-        if (!response.ok) throw Error("Cannot load language catalog / No se pudo cargar el idioma / Falha ao carregar idiomas");
+        if (!response.ok) throw Error("Could not load the language catalog.");
         return response.json();
       }).then((value) => ({
         catalog: value,
@@ -42,7 +42,7 @@ window.i18n = (() => {
   function t(value, translateFields = false) {
     if (value == null) return "";
     const source = String(value);
-    if (language === "pt-BR") return source;
+    if (language === "en") return source;
     const key = source.trim();
     let translated = Object.hasOwn(catalog, key) ? catalog[key] : undefined;
     if (translated === undefined) {
@@ -143,7 +143,7 @@ window.i18n = (() => {
         body: JSON.stringify({ language: next }),
       });
       const result = await response.json();
-      if (!response.ok || !result.ok) throw Error(result.error || "Falha ao salvar o idioma.");
+      if (!response.ok || !result.ok) throw Error(result.error || "Could not save the language setting.");
       use(next, loaded);
       render();
       window.dispatchEvent(new Event("languagechange"));

@@ -2,7 +2,7 @@
 (() => {
   const get = id => document.getElementById(id);
   const install = get('install');
-  const pages = ['Arquivos do jogo', 'Preparar jogo'];
+  const pages = ['Game files', 'Prepare game'];
   install.classList.add('installation-wizard');
   const root = document.createElement('div'); root.id = 'install-flow';
   i18n.html(root, `<div class="flow-shell">
@@ -24,15 +24,15 @@
       button.classList.toggle('completed', complete[i]);
       if (i === step) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
       button.querySelector('b').textContent = complete[i] ? '✓' : i + 1;
-      i18n.text(button.querySelector('small'), complete[i] ? 'Concluído' : '');
+      i18n.text(button.querySelector('small'), complete[i] ? 'Completed' : '');
       page.inert = i !== step; page.setAttribute('aria-hidden', String(i !== step));
     }
     get('flow-back').disabled = step === 0;
     const next = get('flow-next');
     next.hidden = step === 1;
     next.disabled = step === 0 && !done && get('build').disabled;
-    i18n.text(next, done ? 'Ir para Jogar →' : 'Preparar jogo');
-    i18n.text(get('flow-guidance'), !files && !done ? 'Selecione base, atualização 4.0.1 e chaves, ou uma pasta extraída válida.' : '');
+    i18n.text(next, done ? 'Go to Play →' : 'Prepare game');
+    i18n.text(get('flow-guidance'), !files && !done ? 'Select the base game, update 4.0.1 and keys, or a valid extracted folder.' : '');
   }
   function go(next) {
     if (next < 0 || next >= pages.length) return;
