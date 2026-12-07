@@ -54,3 +54,14 @@ Removed the Homebrew dependency from PR #2 (`macos-arm64`) for `nvd123-YT/MK8-Ma
 - Commits on `master`: `2f503628e695e31cb64e5618b2988d8cc59a1672` (setup), `fbc56286d7690b43032226a97c340fde7963448f` (regression), `81d73d4da5cbae33eb7c58e6b588a7953f480879` (verification workflow).
 - Added `.github/workflows/verify-macos.yml`; it calls the same reusable macOS package job on relevant pushes to master and supports manual dispatch.
 - Latest verification run `47899575067` is queued. The original tag-based v1.0 release run is failed on its old tagged commit; publish was skipped. No macOS DMG is available, so v1.0 is not ready to publish.
+
+## 2026-12-07 — Published v1.0 release trigger and stale-run cleanup
+
+- Confirmed GitHub Release #472781671 (v1.0) was published at 2026-12-07 19:15:56 UTC with no assets. The tag resolves to commit 363275387b56cbfbcf9916438a4260eed11970a6, which includes the corrected LGPL FFmpeg selector.
+- release.yml previously listened for tag pushes and workflow_dispatch, but not the GitHub release.published event. The user-created release page therefore did not trigger a run.
+- A manual release workflow run 47899798515 was dispatched against master, not tag v1.0; its ref is a branch and cannot publish the v1.0 release. It remained queued in the latest inspected API state.
+- Updated release workflow on master to trigger on release: [published, edited] and workflow_dispatch; all package jobs now require github.ref_type == tag. A branch-selected workflow_dispatch therefore skips release builds instead of consuming runners without publishing.
+- Updated publish logic: if the release already exists, upload assets with gh release upload --clobber (instead of trying to download nonexistent assets), then download the attached assets and verify all SHA-256 manifests.
+- Added a Linux preflight job with actions: write. When the correct tag workflow starts, it cancels obsolete queued master CI/verification runs, the incorrect master release dispatch, and any older same-tag attempt while preserving the current tag run.
+- The v1.0 release was published before the new release.edited listener was on the default branch; GitHub does not replay the earlier published event. To trigger the fixed pipeline now, edit and save the existing v1.0 release once. Its edited event uses the tag ref and the preflight will clean up stale queued workflows.
+- No release assets or macOS DMG have yet been uploaded. Do not mark v1.0 complete until all expected assets and checksums are present and verified.
