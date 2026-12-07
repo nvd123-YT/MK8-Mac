@@ -22,7 +22,13 @@ fetch() { # url sha file [fallback-url...]
   echo "Unable to download a verified copy of $file from any configured mirror." >&2
   return 1
 }
-fetch https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz 1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026 zig.tar.xz
+fetch https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz 1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026 zig.tar.xz \
+  https://pkg.hexops.org/zig/zig-x86_64-linux-0.17.0.tar.xz \
+  https://zig.linus.dev/zig/zig-x86_64-linux-0.17.0.tar.xz \
+  https://zigmirror.hryx.net/zig/zig-x86_64-linux-0.17.0.tar.xz \
+  https://zig.mirror.mschae23.de/zig/zig-x86_64-linux-0.17.0.tar.xz \
+  https://ziglang.freetls.fastly.net/zig-x86_64-linux-0.17.0.tar.xz \
+  https://zigmirror.com/zig-x86_64-linux-0.17.0.tar.xz
 fetch https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/nasm-2.16.03.tar.xz 1412a1c760bbd05db026b6c0d1657affd6631cd0a63cddb6f73cc6d4aa616148 nasm.tar.xz \
   https://mirror.sobukus.de/files/src/nasm/nasm-2.16.03.tar.xz \
   https://sources.voidlinux.org/nasm-2.16.03/nasm-2.16.03.tar.xz
