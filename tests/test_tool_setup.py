@@ -170,6 +170,18 @@ class DotnetRuntimeLayoutTests(unittest.TestCase):
             )
             self.assertEqual(actual, expected)
 
+    def test_dotnet_third_party_notices_use_the_pinned_runtime_notice(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
+            engine = Path(folder) / "lib/dotnet"
+            actual = runpy.run_path(str(ROOT / "scripts/setup-import-tool.py"))["dotnet_license"](
+                engine, "ThirdPartyNotices.txt", macos=True, windows=False
+            )
+            self.assertEqual(
+                actual,
+                ROOT / "licenses/third-party/dotnet/THIRD-PARTY-NOTICES.TXT"
+            )
+            self.assertGreater(actual.stat().st_size, 70000)
+
     def test_macos_setup_bootstraps_without_homebrew(self):
         source = (ROOT / "scripts/setup-macos.py").read_text(encoding="utf-8")
         wrapper = (ROOT / "scripts/setup-macos.sh").read_text(encoding="utf-8")
