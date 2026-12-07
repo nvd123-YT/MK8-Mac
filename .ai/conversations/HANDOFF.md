@@ -65,3 +65,13 @@ Removed the Homebrew dependency from PR #2 (`macos-arm64`) for `nvd123-YT/MK8-Ma
 - Added a Linux preflight job with actions: write. When the correct tag workflow starts, it cancels obsolete queued master CI/verification runs, the incorrect master release dispatch, and any older same-tag attempt while preserving the current tag run.
 - The v1.0 release was published before the new release.edited listener was on the default branch; GitHub does not replay the earlier published event. To trigger the fixed pipeline now, edit and save the existing v1.0 release once. Its edited event uses the tag ref and the preflight will clean up stale queued workflows.
 - No release assets or macOS DMG have yet been uploaded. Do not mark v1.0 complete until all expected assets and checksums are present and verified.
+
+## 2026-12-07 — Actions startup-failure diagnosis
+
+- Inspected CI runs 47900382653, 47900447914, 47900466049, 47899847061 and macOS verification 47899575067. Each startup-failure run has zero jobs; run-log download returns 404 because no job log exists. This confirms failure before checkout/build/test steps. The API evidence does not expose the underlying runner-host error.
+- GitHub's official status page currently reports Actions operational and no public incident on 2026-12-07. Do not claim a declared global Actions incident; characterize the affected runs as per-run workflow/hosted-runner startup failures pending GitHub-side detail.
+- The dedicated macOS verification uses a single native macos-15 job; it also ended startup_failure without a job record, consistent with the earlier ARM hosted-runner provisioning problem.
+- Two intermediate checks named .github/workflows/release.yml failed while I was editing the workflow because the Windows FFmpeg job briefly had duplicate if YAML keys. Removed the duplicate in commit 8244199; current release workflow has one tag condition per package job.
+- SonarCloud's independent check on these commits reports D Security Rating on New Code (required A). This is a separate Quality Gate failure, not an Actions startup failure.
+- Updated .github/workflows/ci.yml in 89b3403 to run the inexpensive changes detector on pushes as well as PRs; new CI run 47900599291 is queued and has not yet created a job record, so this change is not verified as a startup fix.
+- The v1.0 Release remains published with no assets. The release workflow now listens for published/edited events and handles uploads into an existing release; the current existing release still needs a fresh edit event after the workflow update. Do not claim a successful v1.0 run or DMG.

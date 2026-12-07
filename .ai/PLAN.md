@@ -19,3 +19,7 @@ The v1.0 release attempt finally acquired a macOS ARM64 runner (attempt 8). Rust
 ## Published v1.0 event correction (2026-12-07)
 
 The existing v1.0 Release was published before release.yml listened for release.published; the event was not replayed. The workflow now also listens for release.edited, only runs package jobs on tag refs, uploads into a pre-existing empty release and verifies remote checksums. A release preflight cancels stale master workflow runs. Edit/save the current release once to fire edited. Keep the release gate open until the full asset set and macOS DMG/checksum are verified.
+
+## Actions startup failure status (2026-12-07)
+
+Multiple CI / macOS verification runs ended with conclusion startup_failure and zero jobs. The run API provides no job logs or specific infrastructure error, so no code/build failure can be inferred. GitHub Status reports Actions operational and no Dec 7 incident. Separate issues include two intermediate release workflow YAML edit failures (duplicate if, now fixed) and SonarCloud's independent D security rating on new code. CI change-gate push handling updated in commit 89b3403; run 47900599291 remains queued and unverified. Continue gating v1.0 until the tagged release run uploads and verifies all assets including macOS ARM64 DMG.
