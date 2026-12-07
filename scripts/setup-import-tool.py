@@ -13,6 +13,7 @@ SOURCE = ROOT / "toolchain/import-native/Program.cs"
 COMPILE = ROOT / "scripts/compile-import-tool.ps1"
 DEST = ROOT / "tools/mk8-import"
 WINDOWS = os.name == "nt"
+MACOS = sys_platform_is_macos = __import__("sys").platform == "darwin"
 DOTNET = "dotnet.exe" if WINDOWS else "dotnet"
 LIBHAC_SHA256 = "bbbdba4ed64bd117e3f2631d0e33ebf9b6d6ae518d4a800a180768ce1a76a5a5"
 LIBHAC_URL = "https://api.nuget.org/v3-flatcontainer/libhac/0.18.0/libhac.0.18.0.nupkg"
@@ -29,14 +30,14 @@ def main():
     pwsh = os.environ.get("MK8_IMPORT_PWSH") or shutil.which("pwsh")
     dotnet = shutil.which("dotnet")
     if not dotnet or (WINDOWS and not pwsh):
-        raise ValueError("Instale o SDK .NET 10 x64 (e PowerShell 7 no Windows).")
+        raise ValueError("A .NET 10 SDK/runtime is required (PowerShell 7 on Windows).")
     engine = Path(dotnet).resolve().parent
     shared = engine / "shared/Microsoft.NETCore.App"
     runtime = max((p for p in shared.glob("10.0.*") if p.name.replace(".", "").isdigit()),
                   key=lambda p: tuple(map(int, p.name.split("."))), default=None)
-    hostfxr = "hostfxr.dll" if WINDOWS else "libhostfxr.so"
+    hostfxr = "hostfxr.dll" if WINDOWS else "libhostfxr.dylib" if MACOS else "libhostfxr.so"
     if runtime is None or not (engine / "host/fxr" / runtime.name / hostfxr).is_file():
-        raise ValueError("Runtime .NET 10 x64 incompleto no ambiente de empacotamento.")
+        raise ValueError("The .NET 10 runtime is incomplete for this platform.")
     with tempfile.TemporaryDirectory(prefix="mk8-import-build-") as temp:
         work = Path(temp)
         package = ROOT / "local/libhac-import/libhac.0.18.0.nupkg"
@@ -45,7 +46,7 @@ def main():
             subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location",
                             "--proto", "=https", "--max-time", "90", "-o", str(package), LIBHAC_URL], check=True)
         if hashlib.sha256(package.read_bytes()).hexdigest() != LIBHAC_SHA256:
-            raise ValueError("Hash da biblioteca de extração divergente.")
+            raise ValueError("The LibHac package SHA-256 does not match the pinned version.")
         lib = work / "LibHac.dll"
         with ZipFile(package) as archive:
             lib.write_bytes(archive.read("lib/net7.0/LibHac.dll"))
@@ -58,7 +59,7 @@ def main():
                       key=lambda p: tuple(map(int, p.parents[2].name.split("."))), default=None)
             refs = engine / "packs/Microsoft.NETCore.App.Ref" / runtime.name / "ref/net10.0"
             if not sdk or not refs.is_dir():
-                raise ValueError("O SDK .NET 10 não contém o compilador ou as referências do runtime.")
+                raise ValueError("The .NET 10 SDK compiler or reference pack is missing.")
             subprocess.run([dotnet, sdk, "-nologo", "-nostdlib+", "-target:exe", "-optimize+",
                             f"-out:{built}", f"-r:{lib}", *[f"-r:{p}" for p in sorted(refs.glob("*.dll"))],
                             SOURCE], check=True)
@@ -78,8 +79,8 @@ def main():
             "tfm": "net10.0", "rollForward": "Disable",
             "framework": {"name": "Microsoft.NETCore.App", "version": runtime.name}
         }}), encoding="utf-8")
-        receipt.write_text(identity + "\n" + hashlib.sha256(dll.read_bytes()).hexdigest() + "\n")
-    print("Extrator pronto.", flush=True)
+        receipt.write_text(identity + "\\n" + hashlib.sha256(dll.read_bytes()).hexdigest() + "\\n")
+    print("Package importer is ready.", flush=True)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,188 @@
+"""Install and verify the Apple Silicon macOS build dependencies."""
+import argparse
+import os
+import platform
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+from downloads import fetch
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOLS = Path(os.environ.get("MK8_NATIVE_TOOLS") or ROOT / "local/native-tools")
+SDK = TOOLS / "macos-sdk"
+VMA_PACKAGE = "mingw-w64-ucrt-x86_64-vulkan-memory-allocator-3.4.0-1-any.pkg.tar.zst"
+VMA_SHA256 = "44c81162337915afecda3185f66fd98268a54454580b2717080c9dfef57fe781"
+VMA_URL = "https://repo.msys2.org/mingw/ucrt64/" + VMA_PACKAGE
+BREW_PACKAGES = (
+    "sdl3",
+    "shaderc",
+    "ffmpeg",
+    "molten-vk",
+    "vulkan-loader",
+    "vulkan-headers",
+    "pkgconf",
+    "zstd",
+    "python@3.12",
+    "dotnet",
+)
+PKG_CONFIG_PACKAGES = ("sdl3", "shaderc", "libavformat", "libavcodec", "libavutil", "libswscale")
+
+
+def brew():
+    path = shutil.which("brew")
+    if not path:
+        raise ValueError("Homebrew is required. Install Homebrew, reopen the launcher, then run Tools again.")
+    return path
+
+
+def brew_prefix():
+    return Path(subprocess.check_output([brew(), "--prefix"], text=True).strip())
+
+
+def python312():
+    candidates = [
+        Path(shutil.which("python3.12") or "/nonexistent"),
+        brew_prefix() / "opt/python@3.12/bin/python3.12",
+        brew_prefix() / "bin/python3.12",
+    ]
+    for candidate in candidates:
+        try:
+            result = subprocess.run(
+                [candidate, "-I", "-c", "import sys,struct; print(sys.version_info[:2],struct.calcsize('P'))"],
+                capture_output=True, text=True, check=True, timeout=10,
+            )
+            if "(3, 12) 8" in result.stdout:
+                return candidate
+        except (OSError, subprocess.SubprocessError):
+            pass
+    raise ValueError("CPython 3.12 arm64 was not found after installing python@3.12.")
+
+
+def ensure_brew_packages():
+    missing = []
+    for package in BREW_PACKAGES:
+        result = subprocess.run([brew(), "list", "--versions", package],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if result.returncode:
+            missing.append(package)
+    if missing:
+        print("Installing macOS build dependencies: " + ", ".join(missing), flush=True)
+        subprocess.run([brew(), "install", *missing], check=True)
+
+
+def install_vma_header():
+    archive = fetch(VMA_URL, TOOLS / VMA_PACKAGE, sha256=VMA_SHA256)
+    decompressed = subprocess.run(["zstd", "-dc", str(archive)], check=True, capture_output=True).stdout
+    header = subprocess.run(
+        ["tar", "-xOf", "-", "ucrt64/include/vma/vk_mem_alloc.h"],
+        input=decompressed, check=True, capture_output=True,
+    ).stdout
+    if not header.startswith(b"//") or b"Vulkan Memory Allocator" not in header[:4096]:
+        raise ValueError("The verified Vulkan Memory Allocator header has an unexpected format.")
+    include = SDK / "include"
+    include.mkdir(parents=True, exist_ok=True)
+    pending = include / "vk_mem_alloc.h.pending"
+    pending.write_bytes(header)
+    pending.replace(include / "vk_mem_alloc.h")
+
+
+def link_tool(source, destination):
+    if not source.is_file():
+        raise ValueError(f"Required macOS library is missing: {source}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.is_symlink() and destination.resolve() == source.resolve():
+        return
+    if destination.exists() or destination.is_symlink():
+        destination.unlink()
+    destination.symlink_to(source.resolve())
+
+
+def configure_sdk():
+    prefix = brew_prefix()
+    lib = SDK / "lib"
+    lib.mkdir(parents=True, exist_ok=True)
+    link_tool(prefix / "lib/libvulkan.dylib", lib / "libvulkan.dylib")
+    sdl_candidates = sorted((prefix / "lib").glob("libSDL3*.dylib"))
+    sdl = next((path for path in sdl_candidates if path.name == "libSDL3.dylib"), None)
+    if sdl is None:
+        sdl = next(iter(sdl_candidates), None)
+    if sdl is None:
+        raise ValueError("Homebrew SDL3 dylib was not found.")
+    link_tool(sdl, lib / "libSDL3.dylib")
+    icd = prefix / "etc/vulkan/icd.d/MoltenVK_icd.json"
+    if not icd.is_file():
+        raise ValueError(f"MoltenVK ICD manifest is missing: {icd}")
+    (SDK / "MoltenVK_icd.path").write_text(str(icd.resolve()) + "\\n", encoding="utf-8")
+    (SDK / "homebrew-prefix.path").write_text(str(prefix.resolve()) + "\\n", encoding="utf-8")
+
+
+def check_dependencies():
+    if sys.platform != "darwin" or platform.machine().lower() not in ("arm64", "aarch64"):
+        raise ValueError("This target is native Apple Silicon only; build it on an arm64 macOS machine.")
+    for command in ("clang", "clang++", "pkg-config", "curl", "tar", "zstd"):
+        if not shutil.which(command):
+            raise ValueError(f"Required command is missing: {command}")
+    prefix = brew_prefix()
+    if not (SDK / "include/vk_mem_alloc.h").is_file():
+        raise ValueError("Vulkan Memory Allocator header is missing; run Tools again.")
+    if not (SDK / "lib/libvulkan.dylib").is_file() or not (SDK / "lib/libSDL3.dylib").is_file():
+        raise ValueError("Vulkan loader or SDL3 is missing; run Tools again.")
+    for path in ("etc/vulkan/icd.d/MoltenVK_icd.json",):
+        if not (prefix / path).is_file():
+            raise ValueError("MoltenVK ICD manifest is missing; reinstall molten-vk.")
+    env = dict(os.environ)
+    pkg_path = [prefix / "lib/pkgconfig", prefix / "share/pkgconfig"]
+    pkg_path.extend(
+        prefix / "opt" / name / "lib/pkgconfig"
+        for name in PKG_CONFIG_PACKAGES
+        if (prefix / "opt" / name / "lib/pkgconfig").is_dir()
+    )
+    if env.get("PKG_CONFIG_PATH"):
+        pkg_path.append(Path(env["PKG_CONFIG_PATH"]))
+    env["PKG_CONFIG_PATH"] = os.pathsep.join(str(path) for path in pkg_path)
+    subprocess.run(["pkg-config", "--print-errors", "--exists", *PKG_CONFIG_PACKAGES],
+                   env=env, check=True)
+    if not (prefix / "opt/python@3.12/bin/python3.12").is_file():
+        python312()
+    runtimes = subprocess.check_output([shutil.which("dotnet") or "dotnet", "--list-runtimes"],
+                                       text=True, stderr=subprocess.STDOUT)
+    if "Microsoft.NETCore.App 10.0." not in runtimes:
+        raise ValueError(".NET 10 arm64 runtime is required. Install the Homebrew dotnet formula.")
+
+
+def setup():
+    ensure_brew_packages()
+    check_python = python312()
+    TOOLS.mkdir(parents=True, exist_ok=True)
+    configure_sdk()
+    install_vma_header()
+    env = dict(os.environ, MK8_NATIVE_TOOLS=str(TOOLS))
+    python_env = TOOLS / "python-env"
+    del python_env  # The project's shared venv lives under local/python.
+    local_python = ROOT / "local/python/bin/python"
+    if not local_python.is_file():
+        subprocess.run([check_python, "-I", "-m", "venv", ROOT / "local/python"], check=True)
+    subprocess.run(
+        [local_python, "-I", "-m", "pip", "--isolated", "install", "--only-binary=:all:",
+         "--require-hashes", "-r", ROOT / "upstream/smm2recomp/recomp/tools/requirements-gen.txt",
+         "-r", ROOT / "toolchain/requirements-host.txt"],
+        cwd=ROOT, env=env, check=True,
+    )
+    subprocess.run([local_python, ROOT / "scripts/setup-import-tool.py"], cwd=ROOT, env=env, check=True)
+    check_dependencies()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    if args.check:
+        check_dependencies()
+    else:
+        setup()
+
+
+if __name__ == "__main__":
+    main()
