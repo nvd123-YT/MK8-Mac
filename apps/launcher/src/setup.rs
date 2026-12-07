@@ -60,7 +60,7 @@ pub fn steps(root: &Path) -> Result<Vec<Step>, String> {
 #[cfg(target_os = "macos")]
 pub fn steps(root: &Path) -> Result<Vec<Step>, String> {
     Ok(vec![Step::new(
-        "Apple Silicon, Vulkan/MoltenVK, SDL3 and .NET tools",
+        "Apple Silicon, Vulkan (KosmicKrisp/MoltenVK), SDL3 and .NET tools",
         "python3",
         &[&"-u", &root.join("scripts/setup-macos.py")],
     )])
@@ -775,7 +775,7 @@ pub fn tool_checks(root: &Path) -> Vec<Value> {
     vec![
         python_check(root),
         check(
-            "Apple Silicon toolchain, Vulkan/MoltenVK, SDL3 and FFmpeg".into(),
+            "Apple Silicon toolchain, Vulkan (KosmicKrisp/MoltenVK), SDL3 and FFmpeg".into(),
             ready,
             if ready {
                 "Native Apple Silicon dependencies are ready.".into()

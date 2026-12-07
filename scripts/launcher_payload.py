@@ -21,7 +21,7 @@ FFMPEG_NOTICES = ("manifest.json", "LICENSE.md", "COPYING.LGPLv2.1", "configurat
 
 def tracked(*folders):
     output = subprocess.check_output(["git", "ls-files", "-z", "--", *folders], cwd=ROOT)
-    return (ROOT / name.decode("utf-8") for name in output.split(b"\\0") if name)
+    return (ROOT / name.decode("utf-8") for name in output.split(b"\0") if name)
 
 
 def payload_files(windows, importer, host, host_manifest, ffmpeg, macos=False):

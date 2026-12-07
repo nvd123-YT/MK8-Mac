@@ -141,7 +141,7 @@ pub fn run() -> Result<i32> {
             if loader.is_file() {
                 std::env::set_var("SDL_VULKAN_LIBRARY", loader);
             }
-            if let Ok(icd) = std::fs::read_to_string(sdk.join("MoltenVK_icd.path")) {
+            if let Ok(icd) = std::fs::read_to_string(sdk.join("vulkan-driver.path")) {
                 let icd = icd.trim();
                 if !icd.is_empty() && std::path::Path::new(icd).is_file() {
                     std::env::set_var("VK_ICD_FILENAMES", icd);

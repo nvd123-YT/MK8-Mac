@@ -99,11 +99,36 @@ def link_tool(source, destination):
     destination.symlink_to(source.resolve())
 
 
+def driver_candidates(prefix):
+    sdk = Path(os.environ.get("VULKAN_SDK") or "/nonexistent")
+    return (
+        sdk / "macOS/share/vulkan/icd.d/KosmicKrisp_icd.json",
+        Path("/usr/local/share/vulkan/icd.d/KosmicKrisp_icd.json"),
+        prefix / "etc/vulkan/icd.d/KosmicKrisp_icd.json",
+        prefix / "share/vulkan/icd.d/KosmicKrisp_icd.json",
+        sdk / "macOS/share/vulkan/icd.d/MoltenVK_icd.json",
+        Path("/usr/local/share/vulkan/icd.d/MoltenVK_icd.json"),
+        prefix / "etc/vulkan/icd.d/MoltenVK_icd.json",
+        prefix / "share/vulkan/icd.d/MoltenVK_icd.json",
+    )
+
+
 def configure_sdk():
     prefix = brew_prefix()
+    sdk_root = Path(os.environ.get("VULKAN_SDK") or "/nonexistent")
+    loader_candidates = (
+        sdk_root / "macOS/lib/libvulkan.1.dylib",
+        sdk_root / "macOS/lib/libvulkan.dylib",
+        prefix / "lib/libvulkan.dylib",
+        Path("/usr/local/lib/libvulkan.1.dylib"),
+        Path("/usr/local/lib/libvulkan.dylib"),
+    )
+    loader = next((path for path in loader_candidates if path.is_file()), None)
+    if loader is None:
+        raise ValueError("A Vulkan loader was not found. Install the LunarG Vulkan SDK or Homebrew vulkan-loader.")
     lib = SDK / "lib"
     lib.mkdir(parents=True, exist_ok=True)
-    link_tool(prefix / "lib/libvulkan.dylib", lib / "libvulkan.dylib")
+    link_tool(loader, lib / "libvulkan.dylib")
     sdl_candidates = sorted((prefix / "lib").glob("libSDL3*.dylib"))
     sdl = next((path for path in sdl_candidates if path.name == "libSDL3.dylib"), None)
     if sdl is None:
@@ -111,10 +136,16 @@ def configure_sdk():
     if sdl is None:
         raise ValueError("Homebrew SDL3 dylib was not found.")
     link_tool(sdl, lib / "libSDL3.dylib")
-    icd = prefix / "etc/vulkan/icd.d/MoltenVK_icd.json"
-    if not icd.is_file():
-        raise ValueError(f"MoltenVK ICD manifest is missing: {icd}")
-    (SDK / "MoltenVK_icd.path").write_text(str(icd.resolve()) + "\n", encoding="utf-8")
+    driver = next((path for path in driver_candidates(prefix) if path.is_file()), None)
+    if driver is None:
+        raise ValueError(
+            "No Vulkan driver ICD was found. Install the LunarG Vulkan SDK (KosmicKrisp is preferred) "
+            "or install Homebrew molten-vk for the MoltenVK fallback."
+        )
+    (SDK / "vulkan-driver.path").write_text(str(driver.resolve()) + "\n", encoding="utf-8")
+    (SDK / "vulkan-driver.name").write_text(
+        "KosmicKrisp" if "KosmicKrisp" in driver.name else "MoltenVK", encoding="utf-8"
+    )
     (SDK / "homebrew-prefix.path").write_text(str(prefix.resolve()) + "\n", encoding="utf-8")
 
 
@@ -129,9 +160,10 @@ def check_dependencies():
         raise ValueError("Vulkan Memory Allocator header is missing; run Tools again.")
     if not (SDK / "lib/libvulkan.dylib").is_file() or not (SDK / "lib/libSDL3.dylib").is_file():
         raise ValueError("Vulkan loader or SDL3 is missing; run Tools again.")
-    for path in ("etc/vulkan/icd.d/MoltenVK_icd.json",):
-        if not (prefix / path).is_file():
-            raise ValueError("MoltenVK ICD manifest is missing; reinstall molten-vk.")
+    driver_file = SDK / "vulkan-driver.path"
+    driver = Path(driver_file.read_text(encoding="utf-8").strip()) if driver_file.is_file() else None
+    if driver is None or not driver.is_file():
+        raise ValueError("Vulkan driver ICD is missing; rerun Tools and install KosmicKrisp or MoltenVK.")
     env = dict(os.environ)
     pkg_path = [prefix / "lib/pkgconfig", prefix / "share/pkgconfig"]
     pkg_path.extend(

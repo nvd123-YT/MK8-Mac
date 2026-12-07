@@ -718,7 +718,7 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     }
 #endif
 '''
-        text = text.replace(loop, loop + '\\n' + portability)
+        text = text.replace(loop, loop + '\n' + portability)
         create_info = 'VkInstanceCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &app,'
         if text.count(create_info) != 1:
             raise ValueError('Vulkan instance create-info boundary changed')
