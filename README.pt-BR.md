@@ -58,14 +58,14 @@ Para iniciar o modo Solo por um atalho no Steam Deck, consulte o [comando para D
 
 ## Requisitos
 
-- Windows x64 com WebView2, Linux amd64 ([detalhes](docs/pt-BR/LINUX.md)) ou macOS 14+ em Apple Silicon (experimental); no macOS, a primeira configuração também exige Xcode Command Line Tools e Homebrew
-- GPU e driver com **Vulkan 1.3** ou mais novo; no macOS, prefira macOS 26 com KosmicKrisp do LunarG, usando MoltenVK do Homebrew como alternativa
+- Windows x64 com WebView2, Linux amd64 ([detalhes](docs/pt-BR/LINUX.md)) ou macOS 14+ em Apple Silicon (experimental); no macOS, é necessário o Xcode Command Line Tools. Homebrew e acesso de administrador não são necessários
+- GPU e driver com **Vulkan 1.3** ou mais novo; no macOS, prefira macOS 26 com KosmicKrisp do LunarG, usando o pacote privado MoltenVK como alternativa
 - Seu próprio jogo base, a **atualização 4.0.1** e o `prod.keys`
 - Cerca de **28 GiB** livres em disco (SSD recomendado) e internet na primeira configuração
 
 ## Início rápido
 
-No Apple Silicon, instale o Xcode Command Line Tools com `xcode-select --install` e o Homebrew antes da primeira configuração de Ferramentas. Depois, abra o DMG, arraste **MK8-online.app** para Aplicativos e abra o app. A primeira configuração de Ferramentas exige Homebrew; no macOS 26, prefira o SDK LunarG com KosmicKrisp. MoltenVK do Homebrew é a alternativa. Salas Steam com convites de amigos ainda não são suportadas nesta primeira build para macOS.
+No Apple Silicon, instale o Xcode Command Line Tools da Apple com `xcode-select --install` caso ainda não estejam presentes. Depois, abra o DMG, arraste **MK8-online.app** para Aplicativos e abra o app. A primeira configuração de Ferramentas baixa uma toolchain ARM64 privada para a pasta de dados do aplicativo. É necessária uma conexão com a internet, mas não Homebrew, gerenciador de pacotes do sistema ou acesso de administrador. O driver KosmicKrisp do SDK Vulkan da LunarG é preferido quando instalado; caso contrário, usa-se o pacote privado MoltenVK. Salas Steam com convites de amigos ainda não são suportadas nesta primeira build para macOS.
 
 O launcher salva automaticamente os caminhos dos pacotes e das chaves em **Arquivos do jogo**.
 
