@@ -17,6 +17,10 @@ from build_lock import exclusive_build
 from storage import require_space, describe_io_error
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "toolchain"))
+from native import activate_macos_toolchain  # noqa: E402
+
+activate_macos_toolchain()
 
 
 def sha(path):
