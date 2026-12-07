@@ -42,7 +42,7 @@ fn plain(path: &Path) -> Result<()> {
             #[cfg(not(windows))]
             let linked = meta.file_type().is_symlink();
             if linked {
-                return Err("Fontes: caminho com link recusado.".into());
+                return Err("Fonts: refusing a path containing a symlink.".into());
             }
         }
     }

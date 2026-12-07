@@ -231,7 +231,7 @@ pub fn run() -> Result<i32> {
     std::env::remove_var("MK8_NEXTENDO_ROMFS_MODS");
     if request.nextendo && request.nextendo_romfs_mods {
         if !request.install.nextendo_romfs_mods_supported {
-            return Err("Atualize a build do jogo para usar mods no Nextendo.".into());
+            return Err("Update the game build to use mods with Nextendo.".into());
         }
         std::env::set_var("MK8_NEXTENDO_ROMFS_MODS", "1");
     }
@@ -301,7 +301,7 @@ fn ctgp_menu_overlay(request: &Request, pack: &std::path::Path) -> Result<Option
         .install
         .files
         .get("settings-layout")
-        .ok_or("Atualize a build do jogo para combinar o CTGP com o menu da chave inglesa.")?;
+        .ok_or("Update the game build to integrate CTGP with the wrench menu.")?;
     if !custom_menu {
         // The legacy host requires an explicit layout even if the pack keeps the original menu.
         return menu
@@ -430,35 +430,17 @@ pub fn nextendo_startup_timeout(log: &str) -> bool {
 pub fn nextendo_message(reason: &str, language: &str) -> String {
     let pick = |pt, en, es| crate::language::pick(language, pt, en, es);
     match reason {
-        "discord_unlinked" => pick(
-            "Link Discord under Online → Nextendo → Manage account, then try again.",
-            "Link Discord under Online → Nextendo → Manage account, then try again.",
-            "Vincula Discord en En línea → Nextendo → Gestionar cuenta y vuelve a intentarlo.",
+        "discord_unlinked" => pick("Link Discord under Online → Nextendo → Manage account, then try again.", "Link Discord under Online → Nextendo → Manage account, then try again.", "Vincula Discord en En línea → Nextendo → Gestionar cuenta y vuelve a intentarlo.",
         ),
-        "unverified" => pick(
-            "Nextendo refused online play for this account: verify its email address using the Nextendo message or nextendo.network.",
-            "Nextendo refused online play for this account: verify its e-mail address (Nextendo's message or nextendo.network).",
-            "Nextendo rechazó el juego en línea de esta cuenta: verifica el correo electrónico (mensaje de Nextendo o nextendo.network).",
+        "unverified" => pick("Nextendo refused online play for this account: verify its e-mail address (Nextendo's message or nextendo.network).", "Nextendo refused online play for this account: verify its e-mail address (Nextendo's message or nextendo.network).", "Nextendo rechazó el juego en línea de esta cuenta: verifica el correo electrónico (mensaje de Nextendo o nextendo.network).",
         ),
-        "elsewhere" => pick(
-            "Nextendo refused online play for this account: it is playing on another device right now.",
-            "Nextendo refused online play for this account: it is playing on another device right now.",
-            "Nextendo rechazó el juego en línea de esta cuenta: está jugando en otro dispositivo ahora.",
+        "elsewhere" => pick("Nextendo refused online play for this account: it is playing on another device right now.", "Nextendo refused online play for this account: it is playing on another device right now.", "Nextendo rechazó el juego en línea de esta cuenta: está jugando en otro dispositivo ahora.",
         ),
-        "disabled" => pick(
-            "Nextendo refused online play: the account is disabled.",
-            "Nextendo refused online play: the account is disabled.",
-            "Nextendo rechazó el juego en línea: la cuenta está desactivada.",
+        "disabled" => pick("Nextendo refused online play: the account is disabled.", "Nextendo refused online play: the account is disabled.", "Nextendo rechazó el juego en línea: la cuenta está desactivada.",
         ),
-        "unknown" => pick(
-            "Nextendo does not recognize this account: sign in again through your browser.",
-            "Nextendo does not know this account: sign in again through the browser.",
-            "Nextendo no reconoce esta cuenta: vuelve a iniciar sesión en el navegador.",
+        "unknown" => pick("Nextendo does not know this account: sign in again through the browser.", "Nextendo does not know this account: sign in again through the browser.", "Nextendo no reconoce esta cuenta: vuelve a iniciar sesión en el navegador.",
         ),
-        "" => pick(
-            "Nextendo refused online play for this account.",
-            "Nextendo refused online play for this account.",
-            "Nextendo rechazó el juego en línea de esta cuenta.",
+        "" => pick("Nextendo refused online play for this account.", "Nextendo refused online play for this account.", "Nextendo rechazó el juego en línea de esta cuenta.",
         ),
         code => return format!("{} {code}", pick("Nextendo refused online access:", "Nextendo refused online access:", "Nextendo rechazó el acceso en línea:")),
     }.to_owned()
@@ -483,45 +465,27 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
         let library: String = library.chars().take(120).collect();
         return Some(format!(
             "{} {library}. {}",
-            pick(
-                "Could not load the Linux library",
-                "Could not load the Linux library",
-                "No se pudo cargar la biblioteca de Linux",
+            pick("Could not load the Linux library", "Could not load the Linux library", "No se pudo cargar la biblioteca de Linux",
             ),
-            pick(
-                "Open the launcher in the environment where you built the game, or use Update Build in the environment where you want to play.",
-                "Open the launcher in the environment where you built the game, or use Update build in the environment where you want to play.",
-                "Abre el launcher en el entorno donde compilaste el juego o usa Actualizar compilación en el entorno donde quieres jugar.",
+            pick("Open the launcher in the environment where you built the game, or use Update build in the environment where you want to play.", "Open the launcher in the environment where you built the game, or use Update build in the environment where you want to play.", "Abre el launcher en el entorno donde compilaste el juego o usa Actualizar compilación en el entorno donde quieres jugar.",
             )
         ));
     }
     if nextendo_startup_timeout(log)
         && log.contains("[nextendo] game token: not requested (the sign-in refresh failed)")
     {
-        return Some(pick(
-            "Nextendo did not respond in time to refresh the saved sign-in. Try again or start offline.",
-            "Nextendo did not respond in time to refresh the saved sign-in. Try again or start offline.",
-            "Nextendo no respondió a tiempo para renovar la sesión guardada. Inténtalo de nuevo o inicia sin conexión.",
+        return Some(pick("Nextendo did not respond in time to refresh the saved sign-in. Try again or start offline.", "Nextendo did not respond in time to refresh the saved sign-in. Try again or start offline.", "Nextendo no respondió a tiempo para renovar la sesión guardada. Inténtalo de nuevo o inicia sin conexión.",
         ).to_owned());
     }
     // (runtime/mk8/net/nextendo_probe.c: signed in, but Nextendo gave no game token in time, #125)
     if log.contains("OAuth accepted; NEX token unavailable.") {
-        return Some(pick(
-            "Nextendo accepted the sign-in but did not deliver the game token in time. Check your connection and try again; if the problem continues, the Nextendo server may be unavailable.",
-            "Nextendo accepted the sign-in but did not hand over the game token in time. Check the connection and try again; if it keeps happening, the Nextendo server may be unavailable.",
-            "Nextendo aceptó el inicio de sesión, pero no entregó el token del juego a tiempo. Revisa la conexión e inténtalo de nuevo; si sigue pasando, el servidor de Nextendo puede no estar disponible.",
+        return Some(pick("Nextendo accepted the sign-in but did not hand over the game token in time. Check the connection and try again; if it keeps happening, the Nextendo server may be unavailable.", "Nextendo accepted the sign-in but did not hand over the game token in time. Check the connection and try again; if it keeps happening, the Nextendo server may be unavailable.", "Nextendo aceptó el inicio de sesión, pero no entregó el token del juego a tiempo. Revisa la conexión e inténtalo de nuevo; si sigue pasando, el servidor de Nextendo puede no estar disponible.",
         ).to_owned());
     }
     let reason = match code.map(|n| n as u32) {
-        Some(0xc0000135) => pick(
-            "Windows could not find a DLL required to start the game.",
-            "Windows could not find a DLL required to start the game.",
-            "Windows no encontró una DLL necesaria para iniciar el juego.",
+        Some(0xc0000135) => pick("Windows could not find a DLL required to start the game.", "Windows could not find a DLL required to start the game.", "Windows no encontró una DLL necesaria para iniciar el juego.",
         ),
-        Some(0xc000007b) => pick(
-            "Windows rejected the format of a game executable or DLL.",
-            "Windows rejected the format of a game executable or DLL.",
-            "Windows rechazó el formato de un ejecutable o una DLL del juego.",
+        Some(0xc000007b) => pick("Windows rejected the format of a game executable or DLL.", "Windows rejected the format of a game executable or DLL.", "Windows rechazó el formato de un ejecutable o una DLL del juego.",
         ),
         Some(0xc0000005)
             if log.lines().any(|line| {
@@ -529,10 +493,7 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
                     || line.starts_with("[vk] instance layer available: VK_LAYER_RTSS (")
             }) =>
         {
-            pick(
-                "The game exited with an access violation and Vulkan detected the RTSS layer. In RTSS, set Application detection level to None for mk8drecomp.exe, then try again.",
-                "The game exited with an access violation and Vulkan found the RTSS layer. In RTSS, set Application detection level to None for mk8drecomp.exe, then try again.",
-                "El juego se cerró con una infracción de acceso y Vulkan encontró la capa de RTSS. En RTSS, establece Application detection level en None para mk8drecomp.exe y vuelve a intentarlo.",
+            pick("The game exited with an access violation and Vulkan found the RTSS layer. In RTSS, set Application detection level to None for mk8drecomp.exe, then try again.", "The game exited with an access violation and Vulkan found the RTSS layer. In RTSS, set Application detection level to None for mk8drecomp.exe, then try again.", "El juego se cerró con una infracción de acceso y Vulkan encontró la capa de RTSS. En RTSS, establece Application detection level en None para mk8drecomp.exe y vuelve a intentarlo.",
             )
         }
         _ => return None,
@@ -623,9 +584,9 @@ mod tests {
         assert!(exit_reason(token, Some(2), "en")
             .unwrap()
             .contains("game token"));
-        assert!(exit_reason(token, Some(2), "pt-BR")
+        assert!(exit_reason(token, Some(2), "fr-FR")
             .unwrap()
-            .contains("token do jogo"));
+            .contains("game token"));
         assert_eq!(
             exit_reason(
                 &format!("{refusal}[nextendo] online status: allowed"),
@@ -641,7 +602,7 @@ mod tests {
     fn suggests_per_game_rtss_setting_for_an_access_violation_with_the_layer() {
         let access_violation = Some(0xc0000005u32 as i32);
         let layer = "[vk] instance layer available: VK_LAYER_RTSS (spec 1.3.224, version 1)\r\n";
-        for language in ["en", "pt-BR", "es"] {
+        for language in ["en", "fr-FR", "es"] {
             let detail = exit_reason(layer, access_violation, language).unwrap();
             assert!(detail.contains("Application detection level"));
             assert!(detail.contains("mk8drecomp.exe"));
@@ -671,7 +632,7 @@ mod tests {
         let log = "/home/player/builds/id/host-optimized/mk8drecomp: error while loading shared libraries: libavformat.so.63: cannot open shared object file: No such file or directory\n";
         for (language, guidance) in [
             ("en", "environment where you built the game"),
-            ("pt-BR", "ambiente em que compilou o jogo"),
+            ("fr-FR", "ambiente em que compilou o jogo"),
             ("es", "entorno donde compilaste el juego"),
         ] {
             let message = exit_reason(log, Some(127), language).unwrap();
@@ -729,7 +690,7 @@ mod tests {
         assert!(nextendo_refusal(log, "en")
             .unwrap()
             .contains("Online → Nextendo → Manage account"));
-        assert!(nextendo_refusal(log, "pt-BR")
+        assert!(nextendo_refusal(log, "fr-FR")
             .unwrap()
             .contains("Online → Nextendo → Gerenciar conta"));
         assert!(nextendo_refusal(log, "es")

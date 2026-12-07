@@ -135,7 +135,7 @@ fn find_python312() -> Result<PathBuf, String> {
         .ok_or_else(|| {
             "Python 3.12 was not found. The tools require exactly Python 3.12 (64-bit). \
              If Python 3.12 is not available in your distribution (for example, Debian 13), \
-             execute uv python install 3.12. Depois reabra o launcher ou defina MK8_PYTHON312 \
+             run uv python install 3.12. Then reopen the launcher ou defina MK8_PYTHON312 \
              with the path to the executable."
                 .into()
         })

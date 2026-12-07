@@ -543,7 +543,7 @@ pub fn configure(local: &Path) -> Result<()> {
         let gate = fsr4_gate(&settings);
         if fsr4_selection_blocked(&settings, &gate) {
             return Err(format!(
-                "{} Selecione FSR 3.1.6 ou informe um provedor RDNA 4 manual.",
+                "{} Select FSR 3.1.6 or enter an AMD RDNA 4 provider manually.",
                 gate.reason
             ));
         }
