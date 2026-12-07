@@ -6,7 +6,9 @@
 
 ### Prepare uma vez. Corra nativamente. Conecte-se com amigos.
 
-**Criado e mantido por [RatOne](https://github.com/Vnnc1)**
+**Este fork e seu porte para Apple Silicon são mantidos por [nvd123-YT](https://github.com/nvd123-YT).**
+
+Projeto MK8-online original por [RatOne](https://github.com/Vnnc1).
 
 [English](README.md) · **Português (Brasil)**
 
