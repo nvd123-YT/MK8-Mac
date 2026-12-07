@@ -43,7 +43,7 @@ fn stored(local: &Path) -> Result<Option<Options>> {
     match fs::metadata(&path) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error.to_string()),
-        Ok(meta) if meta.len() > 4096 => Err("Preferências de depuração grandes demais.".into()),
+        Ok(meta) if meta.len() > 4096 => Err("Debug preferences are too large.".into()),
         Ok(_) => load(&path).map(Some),
     }
 }

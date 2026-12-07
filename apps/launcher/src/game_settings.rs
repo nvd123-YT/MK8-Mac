@@ -7,7 +7,7 @@ use std::{
 };
 
 fn schema() -> Value {
-    serde_json::from_str(include_str!("../game-settings.json")).expect("esquema de configurações")
+    serde_json::from_str(include_str!("../game-settings.json")).expect("settings schema")
 }
 
 fn path(local: &Path) -> Result<PathBuf> {
@@ -23,7 +23,7 @@ fn path(local: &Path) -> Result<PathBuf> {
                 #[cfg(not(windows))]
                 let linked = meta.file_type().is_symlink();
                 if linked {
-                    return Err("Configurações: caminho com link recusado.".into());
+                    return Err("Settings: refusing a path containing a symlink.".into());
                 }
             }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
@@ -36,7 +36,7 @@ fn path(local: &Path) -> Result<PathBuf> {
 fn contents(path: &Path) -> Result<String> {
     match fs::metadata(path) {
         Ok(meta) if meta.len() > 1024 * 1024 => {
-            return Err("Arquivo de configurações excede o limite.".into())
+            return Err("Settings file exceeds the size limit.".into())
         }
         Ok(_) => (),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(String::new()),
@@ -189,17 +189,17 @@ pub fn read(local: &Path, _build: MenuBuild) -> Result<Value> {
 }
 
 pub fn write(local: &Path, patch: &Value, build: MenuBuild) -> Result<()> {
-    let patch = patch.as_object().ok_or("Configurações inválidas.")?;
+    let patch = patch.as_object().ok_or("Invalid settings.")?;
     let schema = schema();
     for (key, value) in patch {
         let field = fields(&schema)
             .find(|field| field["key"] == *key)
-            .ok_or("Opção de configuração desconhecida.")?;
+            .ok_or("Unknown settings option.")?;
         if !value
             .as_str()
             .is_some_and(|value| valid(&schema, field, value))
         {
-            return Err(format!("Valor inválido para {key}."));
+            return Err(format!("Invalid value for {key}."));
         }
     }
     if patch.is_empty() {
@@ -256,8 +256,8 @@ fn migrate_theme(local: &Path) -> Result<()> {
     Ok(())
 }
 
-const UPDATE_FOR_NATIVE: &str = "Atualize a build do jogo para usar o tema Nativo do menu.";
-const UPDATE_FOR_PALETTES: &str = "Atualize a build do jogo para usar as novas cores do menu.";
+const UPDATE_FOR_NATIVE: &str = "Update the game build to use the Native menu theme.";
+const UPDATE_FOR_PALETTES: &str = "Update the game build to use the new menu colors.";
 
 fn ini_theme(local: &Path) -> Result<String> {
     Ok(contents(&path(local)?)?
@@ -579,7 +579,7 @@ mod tests {
             .join(format!("mk8-settings-{}", std::process::id()));
         std::fs::create_dir_all(local.join("user-no-mii")).unwrap();
         let path = local.join("user-no-mii/mk8d.ini");
-        let original = "# meu arquivo\r\nfuture_option = keep\r\nvolume = 1.00\r\nvolume = 1.50\r\nmenu_tip_seen = 1\r\n";
+        let original = "# my file\r\nfuture_option = keep\r\nvolume = 1.00\r\nvolume = 1.50\r\nmenu_tip_seen = 1\r\n";
         std::fs::write(&path, original).unwrap();
         write(
             &local,
@@ -588,7 +588,7 @@ mod tests {
         )
         .unwrap();
         let saved = std::fs::read_to_string(&path).unwrap();
-        assert!(saved.contains("# meu arquivo\r\nfuture_option = keep\r\n"));
+        assert!(saved.contains("# my file\r\nfuture_option = keep\r\n"));
         assert!(saved.contains("menu_tip_seen = 1\r\n"));
         assert_eq!(saved.matches("volume = 0.65").count(), 2);
         let settings = read(&local).unwrap();

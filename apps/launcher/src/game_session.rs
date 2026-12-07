@@ -93,7 +93,7 @@ pub fn request_close(pid: u32) -> Result<()> {
     if target.posted {
         Ok(())
     } else {
-        Err("A janela do jogo ainda não está disponível. Tente novamente.".into())
+        Err("The game window is not available yet. Try again.".into())
     }
 }
 
@@ -225,7 +225,7 @@ pub fn run() -> Result<i32> {
         mk8_installer::launch
     };
     if request.nextendo && (request.network.is_some() || request.auto_lan.is_some()) {
-        return Err("validate game mode: Nextendo não pode usar uma sala LAN/Steam.".into());
+        return Err("validate game mode: Nextendo cannot use a LAN/Steam room.".into());
     }
     std::env::remove_var("MK8_NEXTENDO_CREDENTIAL");
     std::env::remove_var("MK8_NEXTENDO_ROMFS_MODS");
@@ -253,7 +253,7 @@ pub fn run() -> Result<i32> {
                 .next()
                 .is_some()
         {
-            return Err("Pasta vazia de recuperação de mods inválida.".into());
+            return Err("Invalid empty mod recovery folder.".into());
         }
         std::env::set_var("RECOMP_MOD_DIR", empty);
     }
@@ -309,7 +309,7 @@ fn ctgp_menu_overlay(request: &Request, pack: &std::path::Path) -> Result<Option
             .ancestors()
             .nth(3)
             .map(|p| Some(p.to_path_buf()))
-            .ok_or_else(|| "Caminho do layout do menu inválido.".into());
+            .ok_or_else(|| "Invalid menu layout path.".into());
     }
     let output = request.local.join("derived/settings-ctgp");
     let mut command = std::process::Command::new(crate::setup::local_python(&request.root));
@@ -431,36 +431,36 @@ pub fn nextendo_message(reason: &str, language: &str) -> String {
     let pick = |pt, en, es| crate::language::pick(language, pt, en, es);
     match reason {
         "discord_unlinked" => pick(
-            "Vincule o Discord em Online → Nextendo → Gerenciar conta e tente novamente.",
+            "Link Discord under Online → Nextendo → Manage account, then try again.",
             "Link Discord under Online → Nextendo → Manage account, then try again.",
             "Vincula Discord en En línea → Nextendo → Gestionar cuenta y vuelve a intentarlo.",
         ),
         "unverified" => pick(
-            "O Nextendo recusou o jogo online desta conta: confirme o e-mail pela mensagem do Nextendo ou em nextendo.network.",
+            "Nextendo refused online play for this account: verify its email address using the Nextendo message or nextendo.network.",
             "Nextendo refused online play for this account: verify its e-mail address (Nextendo's message or nextendo.network).",
             "Nextendo rechazó el juego en línea de esta cuenta: verifica el correo electrónico (mensaje de Nextendo o nextendo.network).",
         ),
         "elsewhere" => pick(
-            "O Nextendo recusou o jogo online desta conta: ela está jogando em outro dispositivo agora.",
+            "Nextendo refused online play for this account: it is playing on another device right now.",
             "Nextendo refused online play for this account: it is playing on another device right now.",
             "Nextendo rechazó el juego en línea de esta cuenta: está jugando en otro dispositivo ahora.",
         ),
         "disabled" => pick(
-            "O Nextendo recusou o jogo online: a conta está desativada.",
+            "Nextendo refused online play: the account is disabled.",
             "Nextendo refused online play: the account is disabled.",
             "Nextendo rechazó el juego en línea: la cuenta está desactivada.",
         ),
         "unknown" => pick(
-            "O Nextendo não reconhece esta conta: entre novamente pelo navegador.",
+            "Nextendo does not recognize this account: sign in again through your browser.",
             "Nextendo does not know this account: sign in again through the browser.",
             "Nextendo no reconoce esta cuenta: vuelve a iniciar sesión en el navegador.",
         ),
         "" => pick(
-            "O Nextendo recusou o jogo online desta conta.",
+            "Nextendo refused online play for this account.",
             "Nextendo refused online play for this account.",
             "Nextendo rechazó el juego en línea de esta cuenta.",
         ),
-        code => return format!("{} {code}", pick("O Nextendo recusou o acesso online:", "Nextendo refused online access:", "Nextendo rechazó el acceso en línea:")),
+        code => return format!("{} {code}", pick("Nextendo refused online access:", "Nextendo refused online access:", "Nextendo rechazó el acceso en línea:")),
     }.to_owned()
 }
 
@@ -484,12 +484,12 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
         return Some(format!(
             "{} {library}. {}",
             pick(
-                "Não foi possível carregar a biblioteca Linux",
+                "Could not load the Linux library",
                 "Could not load the Linux library",
                 "No se pudo cargar la biblioteca de Linux",
             ),
             pick(
-                "Abra o launcher no ambiente em que compilou o jogo ou use Atualizar a build no ambiente em que quer jogar.",
+                "Open the launcher in the environment where you built the game, or use Update Build in the environment where you want to play.",
                 "Open the launcher in the environment where you built the game, or use Update build in the environment where you want to play.",
                 "Abre el launcher en el entorno donde compilaste el juego o usa Actualizar compilación en el entorno donde quieres jugar.",
             )
@@ -499,7 +499,7 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
         && log.contains("[nextendo] game token: not requested (the sign-in refresh failed)")
     {
         return Some(pick(
-            "O Nextendo não respondeu a tempo ao renovar a sessão salva. Tente novamente ou inicie offline.",
+            "Nextendo did not respond in time to refresh the saved sign-in. Try again or start offline.",
             "Nextendo did not respond in time to refresh the saved sign-in. Try again or start offline.",
             "Nextendo no respondió a tiempo para renovar la sesión guardada. Inténtalo de nuevo o inicia sin conexión.",
         ).to_owned());
@@ -507,19 +507,19 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
     // (runtime/mk8/net/nextendo_probe.c: signed in, but Nextendo gave no game token in time, #125)
     if log.contains("OAuth accepted; NEX token unavailable.") {
         return Some(pick(
-            "O Nextendo aceitou o login, mas não entregou o token do jogo a tempo. Confira a conexão e tente de novo; se continuar, o servidor do Nextendo pode estar indisponível.",
+            "Nextendo accepted the sign-in but did not deliver the game token in time. Check your connection and try again; if the problem continues, the Nextendo server may be unavailable.",
             "Nextendo accepted the sign-in but did not hand over the game token in time. Check the connection and try again; if it keeps happening, the Nextendo server may be unavailable.",
             "Nextendo aceptó el inicio de sesión, pero no entregó el token del juego a tiempo. Revisa la conexión e inténtalo de nuevo; si sigue pasando, el servidor de Nextendo puede no estar disponible.",
         ).to_owned());
     }
     let reason = match code.map(|n| n as u32) {
         Some(0xc0000135) => pick(
-            "O Windows não encontrou uma DLL necessária para iniciar o jogo.",
+            "Windows could not find a DLL required to start the game.",
             "Windows could not find a DLL required to start the game.",
             "Windows no encontró una DLL necesaria para iniciar el juego.",
         ),
         Some(0xc000007b) => pick(
-            "O Windows recusou o formato de um executável ou de uma DLL do jogo.",
+            "Windows rejected the format of a game executable or DLL.",
             "Windows rejected the format of a game executable or DLL.",
             "Windows rechazó el formato de un ejecutable o una DLL del juego.",
         ),
@@ -530,7 +530,7 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
             }) =>
         {
             pick(
-                "O jogo encerrou com uma violação de acesso e o Vulkan encontrou a camada do RTSS. No RTSS, defina Application detection level como None no perfil de mk8drecomp.exe e tente de novo.",
+                "The game exited with an access violation and Vulkan detected the RTSS layer. In RTSS, set Application detection level to None for mk8drecomp.exe, then try again.",
                 "The game exited with an access violation and Vulkan found the RTSS layer. In RTSS, set Application detection level to None for mk8drecomp.exe, then try again.",
                 "El juego se cerró con una infracción de acceso y Vulkan encontró la capa de RTSS. En RTSS, establece Application detection level en None para mk8drecomp.exe y vuelve a intentarlo.",
             )
@@ -734,7 +734,7 @@ mod tests {
             .contains("Online → Nextendo → Gerenciar conta"));
         assert!(nextendo_refusal(log, "es")
             .unwrap()
-            .contains("En línea → Nextendo → Gestionar cuenta"));
+            .contains("Manage account"));
         let unverified = "[nextendo] online status: refused: unverified\n";
         assert!(nextendo_refusal(unverified, "en")
             .unwrap()

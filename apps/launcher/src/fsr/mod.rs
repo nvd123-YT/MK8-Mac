@@ -84,22 +84,22 @@ impl Settings {
     pub fn validate(&self) -> Result<()> {
         match self.upscaling.as_str() {
             FSR_OFF | FSR_316 | FSR_412 => (),
-            value => return Err(format!("Versão de ampliação FSR inválida: {value}.")),
+            value => return Err(format!("Invalid FSR upscaling version: {value}.")),
         }
         match self.frame_generation.as_str() {
             FG_OFF | FG_FSR3 => (),
             "fsr4" => {
                 return Err(
-                    "FSR 4 MLFI ainda não está disponível: faltam os modelos do provedor.".into(),
+                    "FSR 4 MLFI is not yet available: provider models are missing.".into(),
                 )
             }
-            value => return Err(format!("Geração de quadros FSR inválida: {value}.")),
+            value => return Err(format!("Invalid FSR frame generation setting: {value}.")),
         }
         if self.provider_lib.chars().any(char::is_control) {
-            return Err("Caminho do provedor FSR inválido.".into());
+            return Err("Invalid FSR provider path.".into());
         }
         if self.dxc.chars().any(char::is_control) {
-            return Err("Caminho do DXC inválido.".into());
+            return Err("Invalid DXC path.".into());
         }
         Ok(())
     }
@@ -114,7 +114,7 @@ impl Settings {
 
 fn provider_platform_error(provider_lib: &str, windows: bool) -> Option<String> {
     (windows && provider_lib.to_ascii_lowercase().ends_with(".so")).then(|| {
-        "O provedor FSR salvo é um arquivo .so de Linux; no Windows escolha uma DLL (.dll) ou deixe o campo vazio para usar a DLL assinada da AMD."
+        "The saved FSR provider is a Linux .so file; on Windows, select a DLL (.dll) or leave the field blank to use AMD's signed DLL."
             .into()
     })
 }
@@ -174,15 +174,15 @@ pub fn windows_fsr4_gate(
         (
             true,
             "gpu-missing",
-            "Não foi possível identificar a GPU Vulkan. FSR 4.1.2 exige AMD RDNA 4; sem identificação, use um provedor manual ou selecione FSR 3.1.6.".to_owned(),
+            "Could not identify the Vulkan GPU. FSR 4.1.2 requires AMD RDNA 4; if the GPU cannot be identified, use a manual provider or select FSR 3.1.6.".to_owned(),
         )
     } else if !rdna4 {
         (
             true,
             "not-rdna4",
             format!(
-                "FSR 4.1.2 exige AMD RDNA 4; as DLLs assinadas da AMD expõem FSR 3.1.6 nesta GPU ({}).",
-                gpu_label.as_deref().unwrap_or("GPU desconhecida")
+                "FSR 4.1.2 requires AMD RDNA 4; AMD's signed DLLs expose FSR 3.1.6 on this GPU ({}).",
+                gpu_label.as_deref().unwrap_or("unknown GPU")
             ),
         )
     // The installed DLL's null-device list is informational. The runtime
@@ -210,7 +210,7 @@ pub fn fsr4_gate(settings: &Settings) -> Fsr4Gate {
             blocked: false,
             override_active: !settings.provider_lib.is_empty(),
             reason_code: "native",
-            reason: "FSR 4.1.2 é o provedor nativo Linux deste projeto.".into(),
+            reason: "FSR 4.1.2 is this project's native Linux provider.".into(),
             gpu: None,
             vendor: None,
             versions: Vec::new(),
@@ -265,10 +265,10 @@ pub fn read_settings(local: &Path) -> Result<Settings> {
         Err(error) => return Err(format!("{}: {error}", path.display())),
     };
     let value: Value = serde_json::from_str(&text)
-        .map_err(|error| format!("{}: JSON inválido ({error})", path.display()))?;
+        .map_err(|error| format!("{}: invalid JSON ({error})", path.display()))?;
     let fsr = value.get("fsr").cloned().unwrap_or_else(|| json!({}));
     let settings: Settings = serde_json::from_value(fsr)
-        .map_err(|error| format!("{}: configurações FSR inválidas ({error})", path.display()))?;
+        .map_err(|error| format!("{}: invalid FSR settings ({error})", path.display()))?;
     settings.validate()?;
     Ok(settings)
 }
@@ -284,7 +284,7 @@ pub fn write_settings(local: &Path, settings: &Settings) -> Result<()> {
         let gate = fsr4_gate(settings);
         if fsr4_selection_blocked(settings, &gate) {
             return Err(format!(
-                "{} Se você tem um provedor AMD RDNA 4, informe o caminho manual.",
+                "{} If you have an AMD RDNA 4 provider, enter its path manually.",
                 gate.reason
             ));
         }
@@ -292,13 +292,13 @@ pub fn write_settings(local: &Path, settings: &Settings) -> Result<()> {
     let path = settings_path(local);
     let mut root: Value = match fs::read_to_string(&path) {
         Ok(text) => serde_json::from_str(&text)
-            .map_err(|error| format!("{}: JSON inválido ({error})", path.display()))?,
+            .map_err(|error| format!("{}: invalid JSON ({error})", path.display()))?,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => json!({}),
         Err(error) => return Err(format!("{}: {error}", path.display())),
     };
     if !root.is_object() {
         return Err(format!(
-            "{}: o arquivo de configurações do launcher não é um objeto JSON.",
+            "{}: the launcher settings file is not a JSON object.",
             path.display()
         ));
     }
@@ -312,7 +312,7 @@ static TEMP: AtomicU64 = AtomicU64::new(0);
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let parent = path
         .parent()
-        .ok_or_else(|| format!("Caminho sem pasta: {}", path.display()))?;
+        .ok_or_else(|| format!("Path has no parent folder: {}", path.display()))?;
     fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

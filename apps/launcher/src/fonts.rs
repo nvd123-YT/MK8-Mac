@@ -55,13 +55,13 @@ fn read(local: &Path) -> Result<Selection> {
         return Ok(Selection::default());
     }
     if fs::metadata(&path).map_err(|e| e.to_string())?.len() > 65536 {
-        return Err("Manifesto de fontes grande demais.".into());
+        return Err("Font manifest is too large.".into());
     }
     load(&path)
 }
 fn validate_selection(local: &Path, selection: &Selection) -> Result<PathBuf> {
     if selection.files.len() > NAMES.len() {
-        return Err("Manifesto de fontes inválido.".into());
+        return Err("Invalid font manifest.".into());
     }
     let root = local.join("font-library");
     plain(&root)?;
@@ -70,25 +70,25 @@ fn validate_selection(local: &Path, selection: &Selection) -> Result<PathBuf> {
     for file in &selection.files {
         plain(&file.path)?;
         let path = fs::canonicalize(&file.path).map_err(|e| e.to_string())?;
-        let parent = path.parent().ok_or("Pasta de fontes inválida.")?;
+        let parent = path.parent().ok_or("Invalid font folder.")?;
         if parent.parent() != Some(root.as_path())
             || directory.as_deref().is_some_and(|d| d != parent)
         {
-            return Err("Pasta de fontes inválida.".into());
+            return Err("Invalid font folder.".into());
         }
         verify(file)?;
         directory = Some(parent.to_path_buf());
     }
-    let directory = directory.ok_or("Importe as fontes primeiro.")?;
+    let directory = directory.ok_or("Import the fonts first.")?;
     if directory.to_string_lossy().len() > 3900 {
-        return Err("Caminho de fontes longo demais.".into());
+        return Err("Font path is too long.".into());
     }
     if !selection.files.iter().any(|f| {
         f.path
             .file_name()
             .is_some_and(|n| n == "nintendo_udsg-r_std_003.ttf")
     }) {
-        return Err("Fonte padrão do console ausente.".into());
+        return Err("Console default font is missing.".into());
     }
     Ok(directory)
 }
@@ -128,14 +128,14 @@ fn decode(mut bytes: Vec<u8>, encoded: bool) -> Result<Vec<u8>> {
                 break;
             }
         }
-        bytes = decoded.ok_or("Arquivo BFTTF inválido.")?;
+        bytes = decoded.ok_or("Invalid BFTTF file.")?;
     }
     if bytes.len() < 12 || !bytes.starts_with(&[0, 1, 0, 0]) {
-        return Err("Selecione fontes TrueType do console (.ttf ou .bfttf).".into());
+        return Err("Select console TrueType fonts (.ttf or .bfttf).".into());
     }
     let count = u16::from_be_bytes([bytes[4], bytes[5]]) as usize;
     if count == 0 || count > 128 || 12 + count * 16 > bytes.len() {
-        return Err("Diretório de fonte inválido.".into());
+        return Err("Invalid font directory.".into());
     }
     let mut tags = std::collections::BTreeSet::new();
     for table in bytes[12..12 + count * 16].as_chunks::<16>().0 {
@@ -146,14 +146,14 @@ fn decode(mut bytes: Vec<u8>, encoded: bool) -> Result<Vec<u8>> {
             || size > bytes.len()
             || offset > bytes.len() - size
         {
-            return Err("Tabela de fonte inválida.".into());
+            return Err("Invalid font table.".into());
         }
     }
     for tag in [
         b"cmap", b"glyf", b"head", b"hhea", b"hmtx", b"loca", b"maxp",
     ] {
         if !tags.contains(tag.as_slice()) {
-            return Err("Tabelas TrueType obrigatórias ausentes.".into());
+            return Err("Required TrueType tables are missing.".into());
         }
     }
     Ok(bytes)
@@ -161,7 +161,7 @@ fn decode(mut bytes: Vec<u8>, encoded: bool) -> Result<Vec<u8>> {
 pub fn import(local: &Path, source: &Path) -> Result<Value> {
     plain(source)?;
     if !source.is_dir() {
-        return Err("Escolha a pasta das fontes do console.".into());
+        return Err("Choose the console font folder.".into());
     }
     let mut validated = Vec::new();
     for (name, alias) in NAMES {
@@ -182,7 +182,7 @@ pub fn import(local: &Path, source: &Path) -> Result<Value> {
             plain(&path)?;
             let meta = fs::metadata(&path).map_err(|e| e.to_string())?;
             if !meta.is_file() || meta.len() > 32 * 1024 * 1024 {
-                return Err("Arquivo de fonte inválido ou grande demais.".into());
+                return Err("Invalid font file or file is too large.".into());
             }
             let mut bytes = Vec::new();
             fs::File::open(path)
@@ -191,14 +191,14 @@ pub fn import(local: &Path, source: &Path) -> Result<Value> {
                 .read_to_end(&mut bytes)
                 .map_err(|e| e.to_string())?;
             if bytes.len() > 32 * 1024 * 1024 {
-                return Err("Arquivo de fonte grande demais.".into());
+                return Err("Font file is too large.".into());
             }
             validated.push((name, decode(bytes, encoded)?));
         }
     }
     if !validated.iter().any(|(name, _)| *name == NAMES[0].0) {
         return Err(
-            "Fonte padrão ausente: FontStandard.ttf ou nintendo_udsg-r_std_003.ttf/.bfttf.".into(),
+            "Default font is missing: FontStandard.ttf or nintendo_udsg-r_std_003.ttf/.bfttf.".into(),
         );
     }
     let library = local.join("font-library");
