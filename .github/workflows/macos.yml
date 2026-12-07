@@ -13,7 +13,9 @@ permissions:
 jobs:
   build:
     if: ${{ !inputs.docs_only }}
-    runs-on: macos-26
+    # macos-15 is still an Apple Silicon ARM64 runner, and avoids the macos-26
+    # hosted pool that has repeatedly failed to allocate a VM for this repository.
+    runs-on: macos-15
     env:
       MK8_UPDATE_REPO: ${{ github.repository }}
       MK8_RELAY_URL: ${{ vars.MK8_RELAY_URL }}
