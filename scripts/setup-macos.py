@@ -36,6 +36,8 @@ CONDA_PACKAGES = (
     "moltenvk=1.4.2",
     "pkgconf",
     "zstd",
+    "cmake",
+    "ninja",
 )
 PKG_CONFIG_PACKAGES = ("sdl3", "shaderc", "libavformat", "libavcodec", "libavutil", "libswscale")
 
@@ -196,7 +198,7 @@ def check_dependencies():
     if sys.platform != "darwin" or platform.machine().lower() not in ("arm64", "aarch64"):
         raise ValueError("This target is native Apple Silicon only; build it on an arm64 macOS machine.")
     env = tool_environment()
-    for command in ("clang", "clang++", "pkg-config", "curl", "tar", "zstd"):
+    for command in ("clang", "clang++", "pkg-config", "curl", "tar", "zstd", "cmake", "ninja"):
         if not shutil.which(command, path=env["PATH"]):
             raise ValueError(f"Required command is missing: {command}")
     if not (SDK / "include/vk_mem_alloc.h").is_file():
