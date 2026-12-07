@@ -1,7 +1,5 @@
 //! Owns the private refresh-token slot and the launcher-only account queries.
-#[cfg(any(windows, target_os = "linux"))]
-use mk8_manifest::verify;
-use mk8_manifest::{Installation, Result};
+use mk8_manifest::{verify, Installation, Result};
 use serde_json::{json, Value};
 use std::{
     io::{BufRead, BufReader},
