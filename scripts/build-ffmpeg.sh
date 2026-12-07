@@ -32,7 +32,11 @@ fetch https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz 1cbe9df
 fetch https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/nasm-2.16.03.tar.xz 1412a1c760bbd05db026b6c0d1657affd6631cd0a63cddb6f73cc6d4aa616148 nasm.tar.xz \
   https://mirror.sobukus.de/files/src/nasm/nasm-2.16.03.tar.xz \
   https://sources.voidlinux.org/nasm-2.16.03/nasm-2.16.03.tar.xz
-fetch https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz $FFMPEG_SHA ffmpeg-9.0.2.tar.xz
+fetch https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz $FFMPEG_SHA ffmpeg-9.0.2.tar.xz \
+  https://www.ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz \
+  https://fossies.org/linux/misc/ffmpeg-9.0.2.tar.xz \
+  https://mirrors.omnios.org/ffmpeg/ffmpeg-9.0.2.tar.xz \
+  https://mirror.csclub.uwaterloo.ca/slackware/slackware64-current/source/l/ffmpeg/ffmpeg-9.0.2.tar.xz
 cd "$W"
 [ -x zig/zig ] || { rm -rf zig; mkdir zig; tar -xJf src/zig.tar.xz -C zig --strip-components=1; }
 if [ ! -x nasm/bin/nasm ]; then

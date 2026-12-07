@@ -83,6 +83,14 @@ class BuildFfmpegTests(unittest.TestCase):
         self.assertIn("zigmirror.hryx.net/zig/zig-x86_64-linux-0.17.0.tar.xz", script)
         self.assertIn('echo "$sha  $file.part" | sha256sum -c --quiet', script)
 
+    def test_ffmpeg_source_download_has_checksum_verified_mirrors(self):
+        script = (SCRIPT.parent / "build-ffmpeg.sh").read_text(encoding="utf-8")
+        self.assertIn("8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e", script)
+        self.assertIn("fossies.org/linux/misc/ffmpeg-9.0.2.tar.xz", script)
+        self.assertIn("mirrors.omnios.org/ffmpeg/ffmpeg-9.0.2.tar.xz", script)
+        self.assertIn("mirror.csclub.uwaterloo.ca/slackware/slackware64-current/source/l/ffmpeg/ffmpeg-9.0.2.tar.xz", script)
+        self.assertIn('echo "$sha  $file.part" | sha256sum -c --quiet', script)
+
     def test_changed_dll_or_bad_manifest_invalidates_the_cache(self):
         path = self.output / FFMPEG.DLLS[0]
         contents = path.read_bytes()
