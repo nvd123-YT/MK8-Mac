@@ -789,7 +789,7 @@ def build_host(source, output, workers=None, game_library=None):
     if WINDOWS:
         for header in ['SDL3/SDL.h', 'vulkan/vulkan.h', 'shaderc/shaderc.h', 'libavcodec/avcodec.h']:
             if not (DEPS/'include'/header).is_file():
-                raise ValueError('DependÃªncias do runtime ausentes: execute scripts/setup-runtime-deps.py')
+                raise ValueError('Runtime dependencies are missing: run scripts/setup-runtime-deps.py')
     if MACOS and not (MACOS_SDK/'include/vk_mem_alloc.h').is_file():
         raise ValueError('VMA header missing; run scripts/setup-macos.py')
     env = dict(compiler_env(), PYTHONUTF8='1')
@@ -881,7 +881,7 @@ def build_host(source, output, workers=None, game_library=None):
     prebuilt = use_prebuilt(key, output) if WINDOWS else None
     if prebuilt:
         copy_runtime_dlls(output)
-        print('Runtime Windows prÃ©-compilado do pacote: chave e hashes conferidos, sem recompilar.', flush=True)
+        print('Prebuilt Windows runtime from the package: key and hashes verified; skipping compilation.', flush=True)
         return prebuilt
 
     def compile_one(src):
@@ -939,7 +939,7 @@ def build_host(source, output, workers=None, game_library=None):
     run([DEFAULT_COMPILER, 'dlltool', '-m', 'i386:x86-64', '-d', exports, '-l', output/'mk8drecomp.dll.a'], output/'exports.log', env)
     copy_runtime_dlls(output)
     (output/'host-key.json').write_text(json.dumps({'key': key, 'files': {name: digest(output/name) for name in HOST_FILES}}, indent=2), encoding='utf-8')
-    print('ExecutÃ¡vel do runtime ligado; gameplay ainda nÃ£o verificado.', flush=True)
+    print('Runtime executable linked; gameplay has not yet been verified.', flush=True)
     return exe
 
 
@@ -1035,7 +1035,7 @@ def use_prebuilt(key, output):
         pending = output/(name+'.pending')
         shutil.copyfile(PREBUILT/name, pending)
         if digest(pending) != recorded['files'][name]:
-            raise ValueError('Runtime prÃ©-compilado alterado durante a cÃ³pia: '+name)
+            raise ValueError('Prebuilt runtime changed during copy: '+name)
         os.replace(pending, output/name)
     (output/'host-key.json').write_text(json.dumps(recorded, indent=2), encoding='utf-8')
     return output/'mk8drecomp.exe'
@@ -1071,7 +1071,7 @@ def prepare_dll_link(output):
     source.write_text('int mk8_link_probe(void) { return 0; }\n', encoding='utf-8')
     run([DEFAULT_COMPILER, 'cc', '-target', 'x86_64-windows-gnu', '-shared', '-s',
          '-o', output/'probe.dll', source], output/'probe.log', compiler_env())
-    print('LigaÃ§Ã£o de DLL do Zig pronta.', flush=True)
+    print('Zig DLL linking is ready.', flush=True)
 
 
 def link_game(archive, output, source=None, modules=None):
@@ -1139,7 +1139,7 @@ def link_game(archive, output, source=None, modules=None):
             files = [objects/module/(module+'_table.o')]
         rsp = output/(name+'.rsp')
         rsp.write_text('\n'.join('"'+str(p).replace('\\','/')+'"' for p in files), encoding='utf-8')
-        print('Ligando mÃ³dulo '+module+'...', flush=True)
+        print('Linking module '+module+'...', flush=True)
         run([DEFAULT_COMPILER, 'cc', '-target', 'x86_64-windows-gnu', '-shared', '-s', '-o', output/(name+'.dll'),
              '@'+str(rsp), export_obj, diagnostics, output/'mk8drecomp.dll.a', *extra_imports], output/(name+'-link.log'), env)
         definition = output/(name+'.def')
