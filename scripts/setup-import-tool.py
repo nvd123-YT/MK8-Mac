@@ -32,7 +32,11 @@ def main():
     dotnet = shutil.which("dotnet")
     if not dotnet or (WINDOWS and not pwsh):
         raise ValueError("A .NET 10 SDK/runtime is required (PowerShell 7 on Windows).")
-    engine = Path(dotnet).resolve().parent
+    engine = Path(os.environ.get("DOTNET_ROOT") or Path(dotnet).resolve().parent).expanduser().resolve()
+    if not (engine / "shared/Microsoft.NETCore.App").is_dir():
+        raise ValueError(f"The .NET runtime root is missing or incomplete: {engine}")
+    if not (engine / DOTNET).is_file():
+        raise ValueError(f"The .NET host executable is missing from the runtime root: {engine / DOTNET}")
     shared = engine / "shared/Microsoft.NETCore.App"
     runtime = max((p for p in shared.glob("10.0.*") if p.name.replace(".", "").isdigit()),
                   key=lambda p: tuple(map(int, p.name.split("."))), default=None)

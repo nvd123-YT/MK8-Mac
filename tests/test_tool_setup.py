@@ -10,6 +10,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import zstandard
 
@@ -126,6 +127,30 @@ class DllCacheTests(unittest.TestCase):
             self.script['unpack'](self.NAME, '0' * 64, 'libdemo-1.dll', cache)
         self.assertEqual(cache, {})
         self.assertFalse((self.tools / 'deps/dlls/libdemo-1.dll').exists())
+
+
+
+class DotnetRuntimeLayoutTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dotnet_engine = runpy.run_path(str(ROOT / "scripts/setup-import-tool.py"))["dotnet_engine"]
+
+    def test_homebrew_dotnet_root_is_not_the_bin_shim_directory(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
+            root = Path(folder)
+            shim = root / "bin/dotnet"
+            engine = root / "opt/dotnet/libexec"
+            engine.mkdir(parents=True)
+            with patch.dict(os.environ, {"DOTNET_ROOT": str(engine)}):
+                self.assertEqual(self.dotnet_engine(shim), engine.resolve())
+
+    def test_falls_back_to_the_resolved_host_executable_directory(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
+            root = Path(folder)
+            executable = touch(root / "dotnet/dotnet")
+            with patch.dict(os.environ):
+                os.environ.pop("DOTNET_ROOT", None)
+                self.assertEqual(self.dotnet_engine(executable), executable.resolve().parent)
 
 
 if __name__ == '__main__':

@@ -44,6 +44,11 @@ def brew_prefix():
     return Path(subprocess.check_output([brew(), "--prefix"], text=True).strip())
 
 
+def dotnet_root(prefix=None):
+    """Homebrew's command shim is in bin; the SDK/runtime live under opt/dotnet/libexec."""
+    return (prefix or brew_prefix()) / "opt/dotnet/libexec"
+
+
 def python312():
     candidates = [
         Path(shutil.which("python3.12") or "/nonexistent"),
@@ -213,7 +218,11 @@ def setup():
     TOOLS.mkdir(parents=True, exist_ok=True)
     configure_sdk()
     install_vma_header()
-    env = dict(os.environ, MK8_NATIVE_TOOLS=str(TOOLS))
+    prefix = brew_prefix()
+    engine = dotnet_root(prefix)
+    if not (engine / "dotnet").is_file():
+        raise ValueError(f"Homebrew .NET host executable was not found: {engine / 'dotnet'}")
+    env = dict(os.environ, MK8_NATIVE_TOOLS=str(TOOLS), DOTNET_ROOT=str(engine))
     python_env = TOOLS / "python-env"
     del python_env  # The project's shared venv lives under local/python.
     local_python = ROOT / "local/python/bin/python"

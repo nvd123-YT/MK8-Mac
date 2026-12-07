@@ -40,7 +40,8 @@ jobs:
       - name: Python pipeline and package regressions
         run: |
           local/python/bin/python -m unittest tests.test_pipeline tests.test_import_mk8 \
-            tests.test_dlc tests.test_import_mod tests.test_package_payload tests.test_package_guard
+            tests.test_dlc tests.test_import_mod tests.test_package_payload tests.test_package_guard \
+            tests.test_tool_setup
           local/python/bin/python -m unittest tests.test_linux_arch
       - name: Build Apple Silicon app and DMG
         run: |
