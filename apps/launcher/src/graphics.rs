@@ -465,7 +465,7 @@ mod tests {
 
     #[test]
     fn component_rejects_a_same_size_replacement() {
-        let name = std::env::temp_dir().join(format!(
+        let name = std::env::temp_dir().canonicalize().unwrap().join(format!(
             "mk8-graphics-{:x}",
             u64::from_le_bytes(mk8_transport::random())
         ));
