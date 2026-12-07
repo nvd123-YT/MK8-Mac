@@ -15,6 +15,7 @@ from unittest.mock import patch
 from zstandard import ZstdCompressor
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "toolchain"))
 import dlc
 import import_dlc

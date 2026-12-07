@@ -18,6 +18,32 @@ def junction(link, target):
         raise unittest.SkipTest("mklink /J indisponível")
 
 
+class PortableRemoveOwnedTests(unittest.TestCase):
+    def test_removes_owned_temp_directory_without_checking_system_ancestors(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-repair-portable-") as temporary:
+            owner = Path(temporary) / "data"
+            target = owner / "build/runtime"
+            target.mkdir(parents=True)
+            (target / "generated.c").write_text("authored fixture", encoding="utf-8")
+            remove_owned(target, owner)
+            self.assertFalse(target.exists())
+            self.assertTrue(owner.is_dir())
+
+    @unittest.skipIf(os.name == "nt", "POSIX symbolic-link fixture")
+    def test_removal_still_rejects_a_symlinked_parent_inside_owner(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-repair-link-") as temporary:
+            root = Path(temporary)
+            owner = root / "data"
+            outside = root / "outside"
+            owner.mkdir()
+            (outside / "safe").mkdir(parents=True)
+            (outside / "safe/file.bin").write_bytes(b"preserve")
+            (owner / "redirect").symlink_to(outside, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "link"):
+                remove_owned(owner / "redirect/safe", owner)
+            self.assertEqual((outside / "safe/file.bin").read_bytes(), b"preserve")
+
+
 @unittest.skipUnless(os.name == "nt", "Windows junctions")
 class RepairTests(unittest.TestCase):
     def setUp(self):

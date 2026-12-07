@@ -290,6 +290,7 @@ class PipelineTests(unittest.TestCase):
 
 
 class RuntimeDependencyManifestTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux ELF shared objects')
     def test_linux_capabilities_read_the_undefined_symbols_of_the_game_library(self):
         # #128: Linux links every module into mk8dgame.so; the hooks are host functions it leaves undefined.
         import shutil
@@ -403,6 +404,7 @@ class RuntimeDependencyManifestTests(unittest.TestCase):
             # Archive derivation has separate authored tests; this fixture checks refresh records.
             with (patch('host.build_host', return_value=exe),
                   patch.object(pipeline.subprocess, 'run', side_effect=dependencies),
+                  patch.object(pipeline.subprocess, 'check_output', return_value=''),
                   patch('settings_layout.prepare', return_value=layout) as prepare_layout):
                 pipeline.refresh_runtime(local)
             prepare_layout.assert_called_once_with(local/'game-data/test/extracted/romfs', output)

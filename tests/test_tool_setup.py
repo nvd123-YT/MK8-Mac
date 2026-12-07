@@ -134,7 +134,6 @@ class DotnetRuntimeLayoutTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.dotnet_module = runpy.run_path(str(ROOT / "scripts/setup-import-tool.py"))
-        cls.dotnet_engine = cls.dotnet_module["dotnet_engine"]
         cls.macos_setup = runpy.run_path(str(ROOT / "scripts/setup-macos.py"))
 
     def test_macos_uses_the_versioned_dotnet_10_formula(self):
@@ -151,7 +150,7 @@ class DotnetRuntimeLayoutTests(unittest.TestCase):
             engine = root / "opt/dotnet/libexec"
             engine.mkdir(parents=True)
             with patch.dict(os.environ, {"DOTNET_ROOT": str(engine)}):
-                self.assertEqual(self.dotnet_engine(shim), engine.resolve())
+                self.assertEqual(self.dotnet_module["dotnet_engine"](shim), engine.resolve())
 
     def test_falls_back_to_the_resolved_host_executable_directory(self):
         with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
@@ -159,7 +158,7 @@ class DotnetRuntimeLayoutTests(unittest.TestCase):
             executable = touch(root / "dotnet/dotnet")
             with patch.dict(os.environ):
                 os.environ.pop("DOTNET_ROOT", None)
-                self.assertEqual(self.dotnet_engine(executable), executable.resolve().parent)
+                self.assertEqual(self.dotnet_module["dotnet_engine"](executable), executable.resolve().parent)
 
     def test_homebrew_license_files_are_read_from_share_doc_dotnet(self):
         with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:

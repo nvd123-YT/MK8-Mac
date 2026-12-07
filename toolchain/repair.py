@@ -46,8 +46,11 @@ def remove_owned(path, owner):
     if path == owner or not path.is_relative_to(owner):
         raise ValueError(f"Remoção recusada fora da pasta de dados: {path}")
     for parent in path.parents:
-        if is_link(parent):
-            raise ValueError(f"Remoção recusada através de link: {parent}")
+        if parent == owner or parent.is_relative_to(owner):
+            if is_link(parent):
+                raise ValueError(f"Remoção recusada através de link: {parent}")
+        else:
+            break
     if is_link(path):
         unlink_link(path)
     elif path.is_dir():
