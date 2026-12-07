@@ -170,6 +170,20 @@ class DotnetRuntimeLayoutTests(unittest.TestCase):
             )
             self.assertEqual(actual, expected)
 
+    def test_macos_dotnet_license_is_found_in_micromamba_package_cache(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-dotnet-mamba-cache-") as folder:
+            root = Path(folder)
+            engine = root / "env/lib/dotnet"
+            expected = touch(
+                root / "mamba/pkgs/dotnet-sdk-10.0.401-hce30654_0/"
+                "info/licenses/dotnet-sdk/LICENSE.txt"
+            )
+            with patch.dict(os.environ, {"MAMBA_ROOT_PREFIX": str(root / "mamba")}):
+                actual = runpy.run_path(str(ROOT / "scripts/setup-import-tool.py"))[
+                    "dotnet_license"
+                ](engine, "LICENSE.txt", macos=True, windows=False)
+            self.assertEqual(actual, expected)
+
     def test_dotnet_third_party_notices_use_the_pinned_runtime_notice(self):
         with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
             engine = Path(folder) / "lib/dotnet"
