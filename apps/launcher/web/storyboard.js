@@ -23,7 +23,7 @@
         <section id="flow-panel-2" class="flow-page" aria-labelledby="flow-heading-2"></section>
         <section id="flow-panel-3" class="flow-page" aria-labelledby="flow-heading-3"></section>
       </div></div>
-      <div class="flow-footer"><button id="flow-back" class="ghost">← Anterior</button><p id="flow-guidance" role="status"></p><button id="flow-next" class="primary">Continuar →</button></div>
+      <div class="flow-footer"><button id="flow-back" class="ghost">← Back</button><p id="flow-guidance" role="status"></p><button id="flow-next" class="primary">Continuar →</button></div>
     </div>
     <div class="flow-debug-actions"><span id="flow-position" aria-live="polite"></span><button id="flow-fail" class="link" disabled>Simulate an operation failure</button></div>`;
   install.append(root);
@@ -61,7 +61,7 @@
             return `<div><span class="flow-tool-mark ${done ? 'ready' : ''}" aria-hidden="true">${done ? '✓' : '·'}</span><span><strong>${title}</strong><small>${description}</small></span><em>${done ? 'Verified' : running ? 'Checking' : 'Pending'}</em></div>`;
           }).join('')}
         </div>
-        ${ready ? message('success', state.reused ? 'Tools existentes verificadas e reaproveitadas.' : 'Tools instaladas e verificadas. Podemos continuar.') : ''}
+        ${ready ? message('success', state.reused ? 'Existing tools verified and reused.' : 'Tools installed and verified. You can continue.') : ''}
         ${state.tools === 'failed' ? message('failure', 'Verification did not finish. Try again; any files already downloaded will be reused.') : ''}
         ${running ? meter(state.toolsPercent, state.reused ? 'Verifying existing installation' : 'Preparing tools') : ''}
         <div class="row">${!ready ? button('flow-tools-start', running ? 'Preparing…' : state.tools === 'failed' ? 'Try again' : state.reused ? 'Check and reuse' : 'Install tools', running, 'primary') : ''}
@@ -107,7 +107,7 @@
     const title = state.stale ? 'Update your build' : state.hasBuild ? 'Your game, ready for the next race' : 'Now prepare the game for this PC';
     return heading(2, title, state.hasBuild ? 'Rebuilding reuses what is already prepared and applies launcher changes.' : 'The first setup takes longer. Later builds reuse completed work.') + `
       <div class="flow-build-layout"><div>
-        <div class="flow-build-summary"><span>Tools<strong>${state.reused ? 'Reused' : 'Verified'}</strong></span><span>Game<strong>MK8 · 4.0.1</strong></span><span>Optional DLC<strong>${state.files.dlc ? 'Selected' : state.dlc.installed ? 'Kept' : 'No selecionada'}</strong></span></div>
+        <div class="flow-build-summary"><span>Tools<strong>${state.reused ? 'Reused' : 'Verified'}</strong></span><span>Game<strong>MK8 · 4.0.1</strong></span><span>Optional DLC<strong>${state.files.dlc ? 'Selected' : state.dlc.installed ? 'Kept' : 'Not selected'}</strong></span></div>
         ${state.stale && !running ? message('neutral', 'There are launcher changes to apply to the game. Rebuild to update.') : ''}
         ${ready ? message('success', 'Build complete. You can continue to add-on content.') : ''}
         ${running ? meter(state.buildPercent, buildPhase()) : ''}
@@ -130,9 +130,9 @@
         <button id="flow-addon-ctgp" role="tab" aria-selected="${!dlc}" aria-controls="flow-addon-content">CTGP Deluxe<span>${state.ctgp.installed ? state.ctgp.enabled ? 'Ativado' : 'Disabled' : 'Opcional'}</span></button>
       </div>
       <div id="flow-addon-content" role="tabpanel" aria-labelledby="flow-addon-${key}">
-        <p class="flow-addon-description">${dlc ? 'Adicione o Booster Course Pass a partir do NSP do seu console. You do not need to rebuild the game.' : 'Import your copy of the pack and choose where to put the tracks. The original tracks remain in place when using new cups.'}</p>
+        <p class="flow-addon-description">${dlc ? 'Add the Booster Course Pass from your console's NSP. You do not need to rebuild the game.' : 'Import your copy of the pack and choose where to put the tracks. The original tracks remain in place when using new cups.'}</p>
         ${item.installed ? `<label class="flow-check flow-enable"><input id="flow-addon-enable" type="checkbox" ${item.enabled ? 'checked' : ''} ${working ? 'disabled' : ''}>Enable ${dlc ? 'Booster Course Pass' : 'CTGP Deluxe'}</label>` : ''}
-        <div class="flow-addon-source"><div><strong>${dlc ? 'DLC NSP' : 'CTGP Deluxe folder'}</strong><small>${item.selected ? dlc ? 'Booster Course Pass.nsp' : 'CTGP Deluxe / atmosphere' : item.installed ? 'Content imported and available on this computer' : 'No file selected'}</small></div>${button('flow-addon-pick', item.selected ? 'Remove seleção' : 'Select example', working)}</div>
+        <div class="flow-addon-source"><div><strong>${dlc ? 'DLC NSP' : 'CTGP Deluxe folder'}</strong><small>${item.selected ? dlc ? 'Booster Course Pass.nsp' : 'CTGP Deluxe / atmosphere' : item.installed ? 'Content imported and available on this computer' : 'No file selected'}</small></div>${button('flow-addon-pick', item.selected ? 'Remove selection' : 'Select example', working)}</div>
         ${!dlc ? `<label class="flow-layout-label">Where to place tracks<select id="flow-ctgp-layout" ${working ? 'disabled' : ''}>${[['added','In 16 new cups, keeping the original cups'],['base','Replace the base-game cups'],['dlc','Replace the DLC cups'],['dlc-late','Replace the DLC cups, CTGP cups 5–16']].map(([value, label]) => `<option value="${value}" ${state.layout === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>` : ''}
         ${!dlc && state.layout.startsWith('dlc') && !state.dlc.enabled ? message('neutral', 'To see these cups in the game, also import and enable the Booster Course Pass.') : ''}
         <div class="row">${button('flow-addon-import', working ? 'Importing…' : item.installed ? 'Import again' : dlc ? 'Import DLC' : 'Import CTGP', working || !item.selected, 'primary')}</div>

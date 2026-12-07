@@ -9,7 +9,7 @@ async function api(path, body) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const value = await response.json();
-  if (!value.ok) throw Error(value.error || "Falha na operação");
+  if (!value.ok) throw Error(value.error || "Operation failed");
   return value.data;
 }
 function show(screen) {
@@ -32,14 +32,14 @@ async function space() {
   text.className = "space";
   const linux = state?.platform === "linux";
   if (linux ? !path.startsWith("/") : !/^[a-zA-Z]:[\\/]|^\\\\/.test(path)) {
-    i18n.text(text, linux ? "Escolha pastas com caminhos absolutos." : "Use um caminho completo, como D:\\Jogos\\MK8-online.");
+    i18n.text(text, linux ? "Choose folders using absolute paths." : "Use a full path, such as D:\\Games\\MK8-online.");
     text.classList.add("bad");
     return;
   }
   try {
     const result = await api("space", { path });
     if (result.hard_links === false) {
-      i18n.text(text, `A pasta de dados está num disco ${result.file_system}, que não aceita hard links. A preparação do jogo precisa de um disco NTFS: escolha outra pasta ou converta o disco para NTFS.`);
+      i18n.text(text, `The data folder is on a ${result.file_system} drive that does not support hard links. Game setup requires an NTFS drive: choose another folder or convert the drive to NTFS.`);
       text.classList.add("bad");
       return;
     }
@@ -51,9 +51,9 @@ async function space() {
     const ok = result.free_gib >= state.needed_gib;
     const hdd = result.hard_disk === true;
     i18n.text(text, (ok
-        ? `${free} GB livres neste disco.`
-        : `Só ${free} GB livres neste disco: a preparação do jogo precisa de cerca de ${state.needed_gib} GB.`) +
-      (hdd ? " Este disco é um HD: a preparação do jogo pode levar até 1 hora. Num SSD ela fica bem mais rápida." : ""));
+        ? `${free} GB free on this drive.`
+        : `Only ${free} GB free on this drive: game setup requires about ${state.needed_gib} GB.`) +
+      (hdd ? " This is a hard disk drive: game setup may take up to one hour. An SSD is much faster." : ""));
     text.classList.add(ok && !hdd ? "ok" : "warn");
   } catch {
     i18n.text(text, "");
@@ -70,7 +70,7 @@ document.querySelectorAll("[data-pick]").forEach((button) => {
     try {
       const result = await api("browse", {
         current: input.value.trim(),
-        title: i18n.t(button.dataset.pick === "app" ? "Pasta do programa" : "Pasta do jogo e dos dados"),
+        title: i18n.t(button.dataset.pick === "app" ? "Program folder" : "Game and data folder"),
       });
       if (!result.path) return;
       // A chosen parent folder gets the program's own subfolder.
@@ -117,7 +117,7 @@ async function poll() {
       if ($("launch").checked) void finish(true);
       return;
     } else if (progress.state === "failed") {
-      i18n.text($("progress-title"), "A instalação não terminou");
+      i18n.text($("progress-title"), "Installation did not finish");
       i18n.text($("progress-error"), progress.error);
       $("retry-actions").hidden = false;
       $("bar").parentElement.classList.add("failed");
@@ -137,12 +137,12 @@ async function install() {
     i18n.text($("paths-error"), error.message);
     return;
   }
-  i18n.text($("progress-title"), state.update ? "Atualizando…" : "Instalando…");
+  i18n.text($("progress-title"), state.update ? "Updating…" : "Installing…");
   i18n.text($("progress-error"), "");
   $("retry-actions").hidden = true;
   $("bar").parentElement.classList.remove("failed");
-  i18n.text($("done-where"), "Programa em " + body.app + " · dados em " + body.data);
-  draw({ percent: 0, step: "Preparando" });
+  i18n.text($("done-where"), "Program: " + body.app + " · Data: " + body.data);
+  draw({ percent: 0, step: "Preparing" });
   show("progress");
   clearTimeout(polling);
   polling = setTimeout(poll, 200);
@@ -162,8 +162,8 @@ $("close").onclick = () => finish(false);
   $("desktop").checked = state.desktop;
   if (state.update) {
     $("update-note").hidden = false;
-    i18n.text($("go-paths"), "Atualizar");
-    i18n.text($("install"), "Atualizar");
+    i18n.text($("go-paths"), "Update");
+    i18n.text($("install"), "Update");
   }
   space();
 })();

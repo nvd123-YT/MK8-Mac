@@ -246,7 +246,7 @@ function setName(bytes,name){
 function listProfiles(){
   const box=el('mii-saved');
   const options=profiles.map(profile=>new Option(profile.appearance.name,hex(profile.id)));
-  if(creating)options.unshift(new Option(i18n.t('Novo Mii'),'',true,true));
+  if(creating)options.unshift(new Option(i18n.t('New Mii'),'',true,true));
   box.replaceChildren(...options);
   box.value=!creating&&active?hex(active.id):'';
 }
@@ -331,12 +331,12 @@ el('mii-new').onclick=()=>{
 };
 el('mii-save').onclick=async()=>{
   const name=el('mii-name').value.trim();
-  if(!name||name.length>10){status('Use um nome de 1 a 10 caracteres.');el('mii-name').focus();return;}
+  if(!name||name.length>10){status('Use a name with 1 to 10 characters.');el('mii-name').focus();return;}
   el('mii-save').disabled=true;
   try{
     if(creating){
       await api('mii/create',{name,color:0,gender:0});
-      tab='face';await load();status('Mii criado. Escolha rosto, cabelo, olhos e o resto; depois salve.');
+      tab='face';await load();status('Mii created. Choose a face, hair, eyes, and the remaining details, then save.');
       prepareForGame();
     }else{
       const bytes=data.slice();setName(bytes,name);
