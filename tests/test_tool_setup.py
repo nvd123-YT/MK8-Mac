@@ -211,7 +211,7 @@ class DotnetRuntimeLayoutTests(unittest.TestCase):
         self.assertNotIn("command -v brew", wrapper)
         self.assertIn("micromamba-osx-arm64", source)
         self.assertIn("conda-forge", source)
-        self.assertIn("ffmpeg=8.1.2=*_lgpl_*", source)
+        self.assertIn("ffmpeg=8.1.2=lgpl_*", source)
         self.assertIn('"cmake"', source)
         self.assertIn('"ninja"', source)
         self.assertIn('"cmake"', source)
