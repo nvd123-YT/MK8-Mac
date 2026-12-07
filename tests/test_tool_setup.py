@@ -136,14 +136,14 @@ class DotnetRuntimeLayoutTests(unittest.TestCase):
         cls.dotnet_module = runpy.run_path(str(ROOT / "scripts/setup-import-tool.py"))
         cls.macos_setup = runpy.run_path(str(ROOT / "scripts/setup-macos.py"))
 
-    def test_macos_uses_the_versioned_dotnet_10_formula(self):
+    def test_macos_dotnet_root_is_inside_the_private_environment(self):
         with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
             self.assertEqual(
                 self.macos_setup["dotnet_root"](Path(folder)),
-                Path(folder) / "opt/dotnet@10/libexec"
+                Path(folder) / "lib/dotnet"
             )
 
-    def test_homebrew_dotnet_root_is_not_the_bin_shim_directory(self):
+    def test_configured_dotnet_root_is_not_the_bin_shim_directory(self):
         with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
             root = Path(folder)
             shim = root / "bin/dotnet"
@@ -160,15 +160,28 @@ class DotnetRuntimeLayoutTests(unittest.TestCase):
                 os.environ.pop("DOTNET_ROOT", None)
                 self.assertEqual(self.dotnet_module["dotnet_engine"](executable), executable.resolve().parent)
 
-    def test_homebrew_license_files_are_read_from_share_doc_dotnet(self):
+    def test_conda_dotnet_license_files_are_found_in_package_metadata(self):
         with tempfile.TemporaryDirectory(prefix="mk8-dotnet-layout-") as folder:
-            engine = Path(folder) / "Cellar/dotnet/10.0/libexec"
-            license_dir = engine.parent / "share/doc/dotnet@10"
-            expected = touch(license_dir / "LICENSE.txt")
+            prefix = Path(folder)
+            engine = prefix / "lib/dotnet"
+            expected = touch(prefix / "info/licenses/dotnet-sdk/LICENSE.txt")
             actual = runpy.run_path(str(ROOT / "scripts/setup-import-tool.py"))["dotnet_license"](
                 engine, "LICENSE.txt", macos=True, windows=False
             )
             self.assertEqual(actual, expected)
+
+    def test_macos_setup_bootstraps_without_homebrew(self):
+        source = (ROOT / "scripts/setup-macos.py").read_text(encoding="utf-8")
+        wrapper = (ROOT / "scripts/setup-macos.sh").read_text(encoding="utf-8")
+        self.assertNotIn("brew install", source)
+        self.assertNotIn("command -v brew", wrapper)
+        self.assertIn("micromamba-osx-arm64", source)
+        self.assertIn("conda-forge", source)
+        self.assertIn("ffmpeg=9.1.0=*_lgpl_*", source)
+        self.assertEqual(
+            self.macos_setup["dotnet_root"](),
+            self.macos_setup["MACOS_ENV"] / "lib/dotnet"
+        )
 
 
 if __name__ == '__main__':
