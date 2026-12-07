@@ -36,8 +36,9 @@ def dotnet_license(engine, name, *, macos=MACOS, windows=WINDOWS):
         candidates.extend((
             prefix / "share/licenses/dotnet" / name,
             prefix / "share/doc/dotnet" / name,
-            engine.parent / "share/doc/dotnet@10" / name,  # Existing Homebrew installations remain supported.
         ))
+        if name == "ThirdPartyNotices.txt":
+            candidates.append(ROOT / "licenses/third-party/dotnet/THIRD-PARTY-NOTICES.TXT")
     elif not windows:
         candidates.append(Path("/usr/share/licenses/dotnet-host") / name)
     for candidate in candidates:
