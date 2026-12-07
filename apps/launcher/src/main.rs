@@ -15,6 +15,9 @@ mod installer;
 #[cfg(target_os = "linux")]
 #[path = "installer_linux.rs"]
 mod installer;
+#[cfg(target_os = "macos")]
+#[path = "installer_macos.rs"]
+mod installer;
 #[cfg(any(windows, all(target_os = "linux", mk8_portable)))]
 mod installer_ui;
 mod language;

@@ -2470,6 +2470,12 @@ impl App {
                     command.arg(url.as_str());
                     command
                 };
+                #[cfg(target_os = "macos")]
+                let mut command = {
+                    let mut command = std::process::Command::new("open");
+                    command.arg(url.as_str());
+                    command
+                };
                 #[cfg(windows)]
                 let mut command = {
                     let executable = std::env::var_os("SystemRoot")

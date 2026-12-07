@@ -97,7 +97,7 @@ pub fn request_close(pid: u32) -> Result<()> {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub fn request_close(pid: u32) -> Result<()> {
     // SDL converts SIGINT to the same quit event as closing its window.
     if unsafe { libc::kill(pid as libc::pid_t, libc::SIGINT) } == 0 {
