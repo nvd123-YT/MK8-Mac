@@ -3,18 +3,25 @@
 name: release
 
 on:
-  push:
-    tags: ["v*"]
+  # A published GitHub Release is the canonical release trigger.
+  release:
+    types: [published]
   workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   windows-ffmpeg:
+    if: github.ref_type == 'tag'
     uses: ./.github/workflows/windows-ffmpeg.yml
 
   windows:
+    if: github.ref_type == 'tag'
     needs: windows-ffmpeg
     runs-on: windows-latest
     env:
@@ -64,9 +71,11 @@ jobs:
           if-no-files-found: error
 
   linux:
+    if: github.ref_type == 'tag'
     uses: ./.github/workflows/linux.yml
 
   macos:
+    if: github.ref_type == 'tag'
     uses: ./.github/workflows/macos.yml
 
   publish:
@@ -108,15 +117,19 @@ jobs:
           assets=(*-setup.exe *-portable.zip *-linux-x86_64.AppImage *-linux-x86_64.tar.gz *-macos-arm64.dmg
                   *.sha256 ffmpeg-9.0.2.tar.xz build-ffmpeg.sh)
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            # Manually tested packages may already be public. Verify the published files in place.
-            for asset in "${assets[@]}"; do
-              gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" -p "$asset" -D published
-            done
-            cd published
-            sha256sum --check ./*.sha256
+            # A release created manually in the GitHub UI starts empty. Upload
+            # the verified build outputs instead of downloading absent assets.
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber "${assets[@]}"
           else
             flags=()
             if [[ $GITHUB_REF_NAME == *-* || $GITHUB_REF_NAME == v0.3.0 ]]; then flags+=(--prerelease); fi
             gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
               --title "$RELEASE_TITLE" --notes-file release-notes.md "${flags[@]}" "${assets[@]}"
           fi
+
+          # Verify the assets actually attached to the GitHub Release.
+          mkdir -p ../published
+          for asset in "${assets[@]}"; do
+            gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" -p "$asset" -D ../published
+          done
+          (cd ../published && sha256sum --check ./*.sha256)
