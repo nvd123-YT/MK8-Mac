@@ -6,7 +6,9 @@
 
 ### Prepare once. Race natively. Connect with friends.
 
-**Created and maintained by [RatOne](https://github.com/Vnnc1)**
+**This fork and its Apple Silicon port are maintained by [nvd123-YT](https://github.com/nvd123-YT).**
+
+Upstream MK8-online project by [RatOne](https://github.com/Vnnc1).
 
 **English** · [Português (Brasil)](README.pt-BR.md)
 
