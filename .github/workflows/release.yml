@@ -8,9 +8,6 @@ on:
     # `edited` also lets an already-published release be retriggered after workflow fixes.
     types: [published, edited]
   workflow_dispatch:
-  # One-shot retry from the default branch, uploaded into the existing v1.0 release.
-  push:
-    branches: [master]
 
 concurrency:
   group: release-${{ github.ref }}
@@ -23,7 +20,7 @@ jobs:
   # Run one small Linux preflight first. It clears obsolete queued master
   # runs before spending hosted capacity on release package jobs.
   preflight:
-    if: github.ref_type == 'tag' || github.ref_name == 'v1.0' || github.ref_name == 'master'
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     permissions:
       actions: write
@@ -89,12 +86,12 @@ jobs:
             core.notice("Obsolete queued runs cleared; current tag release preserved.");
 
   windows-ffmpeg:
-    if: github.ref_type == 'tag' || github.ref_name == 'v1.0' || github.ref_name == 'master'
+    if: github.ref_type == 'tag'
     needs: preflight
     uses: ./.github/workflows/windows-ffmpeg.yml
 
   windows:
-    if: github.ref_type == 'tag' || github.ref_name == 'v1.0' || github.ref_name == 'master'
+    if: github.ref_type == 'tag'
     needs: [preflight, windows-ffmpeg]
     runs-on: windows-latest
     env:
@@ -144,17 +141,17 @@ jobs:
           if-no-files-found: error
 
   linux:
-    if: github.ref_type == 'tag' || github.ref_name == 'v1.0' || github.ref_name == 'master'
+    if: github.ref_type == 'tag'
     needs: preflight
     uses: ./.github/workflows/linux.yml
 
   macos:
-    if: github.ref_type == 'tag' || github.ref_name == 'v1.0' || github.ref_name == 'master'
+    if: github.ref_type == 'tag'
     needs: preflight
     uses: ./.github/workflows/macos.yml
 
   publish:
-    if: github.ref_type == 'tag' || github.ref_name == 'v1.0' || github.ref_name == 'master'
+    if: github.ref_type == 'tag'
     needs: [preflight, windows, linux, macos]
     runs-on: ubuntu-24.04
     permissions:
@@ -187,7 +184,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TITLE: ${{ steps.release.outputs.title }}
-          RELEASE_TAG: ${{ github.ref_name == 'master' && 'v1.0' || github.ref_name }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           cd dist
           assets=(*-setup.exe *-portable.zip *-linux-x86_64.AppImage *-linux-x86_64.tar.gz *-macos-arm64.dmg
