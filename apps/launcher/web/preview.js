@@ -27,15 +27,15 @@
   panel.id = 'design-panel';
   panel.setAttribute('aria-labelledby', 'design-title');
   panel.innerHTML = `
-    <header><h2 id="design-title">Seu launcher</h2><button id="design-close" class="ghost" aria-label="Fechar ajustes">×</button></header>
+    <header><h2 id="design-title">Your launcher</h2><button id="design-close" class="ghost" aria-label="Close settings">×</button></header>
     <p class="hint">Debug preview · separate data</p>
     <label>Background<select id="design-palette"><option value="graphite">Grafite</option><option value="black">Black</option><option value="slate">Slate</option></select></label>
     <label>Accent color<input id="design-accent" type="color"></label>
     <label>Spacing <output id="design-space-value"></output><input id="design-space" type="range" min="16" max="32" step="2"></label>
     <label>Cantos <output id="design-radius-value"></output><input id="design-radius" type="range" min="0" max="24" step="2"></label>
-    <label>Tamanho do texto <output id="design-size-value"></output><input id="design-size" type="range" min="14" max="18" step="1"></label>
+    <label>Text size <output id="design-size-value"></output><input id="design-size" type="range" min="14" max="18" step="1"></label>
     <div class="row"><button id="design-reset">Restaurar</button><button id="design-export" class="primary">Exportar CSS</button></div>
-    <p class="fine">As escolhas ficam neste navegador. Para editar a estrutura, altere HTML/CSS/JS e recarregue a página. No rebuild is needed.</p>`;
+    <p class="fine">Your choices stay in this browser. To edit the layout, change the HTML/CSS/JS and reload the page. No rebuild is needed.</p>`;
   const badge = document.createElement('span');
   badge.className = 'design-badge';
   badge.textContent = 'Design debug';

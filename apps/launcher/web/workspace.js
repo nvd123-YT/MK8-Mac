@@ -25,7 +25,7 @@
   resetMods.id = 'nextendo-mods-reset';
   resetMods.className = 'ghost';
   resetMods.disabled = true;
-  i18n.text(resetMods, 'Restaurar pergunta sobre mods no Nextendo');
+  i18n.text(resetMods, 'Restore the Nextendo mod prompt');
   resetMods.onclick = () => action(() => api('nextendo/mods/reset', {}));
   launcher.append(resetMods);
   for (const section of [game, launcher]) {
@@ -89,7 +89,7 @@
     get('config-preview-value').textContent = value;
     const screenshot = get('config-theme-screenshot');
     screenshot.alt = focusKey === 'theme'
-      ? i18n.t('Menu de vídeo no tema ' + value + '.')
+      ? i18n.t('Video menu in the ' + value + '.')
       : title + ' · ' + value;
     screenshot.src = (focusKey === 'theme' ? '/menu-themes/' : '/settings-previews/') + image + '.webp';
   }
@@ -98,9 +98,9 @@
     aspect: 'Ultrawide expands the image in supported solo-player races and battles.',
     fullscreen: 'You can also toggle it with F11 or Alt+Enter.',
     camera_distance: 'From 75% to 150% in supported solo-player races and battles. 100% is the original distance.',
-    split_screen_60fps: 'Substitui o limite de 30 FPS ao jogar com 3 ou 4 jogadores. Recomenda-se uma GPU potente.',
-    bloom: 'Cria um halo ao redor de objetos brilhantes.',
-    auto_hide_cursor: 'Oculta o cursor parado em tela cheia.',
+    split_screen_60fps: 'Replaces the 30 FPS cap when playing with 3 or 4 players. A powerful GPU is recommended.',
+    bloom: 'Adds a halo around bright objects.',
+    auto_hide_cursor: 'Hides the idle cursor in fullscreen.',
     frame_skipping: 'Reduces view refresh frequency when race rendering falls behind.',
     show_fps: 'Shows the frame rates of the game and displayed image.',
     show_memory: 'Shows how much memory the game is using.',
@@ -177,7 +177,7 @@
   const dialog = document.createElement('dialog');
   dialog.id = 'binding-dialog';
   dialog.setAttribute('aria-labelledby', 'binding-title');
-  i18n.html(dialog, '<h2 id="binding-title"></h2><p id="binding-prompt" role="status"></p><div class="row"><button type="button" id="binding-clear">Clear key</button><button type="button" id="binding-cancel" autofocus>Cancelar</button></div>');
+  i18n.html(dialog, '<h2 id="binding-title"></h2><p id="binding-prompt" role="status"></p><div class="row"><button type="button" id="binding-clear">Clear key</button><button type="button" id="binding-cancel" autofocus>Cancel</button></div>');
   panel.append(dialog);
   let binding, frame;
   const buttons = ['south','east','west','north','lshoulder','rshoulder','ltrigger','rtrigger','back','start','lstick','rstick','dpad_up','dpad_down','dpad_left','dpad_right','guide'];
