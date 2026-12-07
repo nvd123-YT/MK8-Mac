@@ -74,13 +74,12 @@ jobs:
             core.notice("Obsolete queued runs cleared; current tag release preserved.");
 
   windows-ffmpeg:
-    if: github.ref_type == 'tag' && needs.preflight.result == 'success'
-    needs: preflight
     if: github.ref_type == 'tag'
+    needs: preflight
     uses: ./.github/workflows/windows-ffmpeg.yml
 
   windows:
-    if: github.ref_type == 'tag' && needs.preflight.result == 'success'
+    if: github.ref_type == 'tag'
     needs: [preflight, windows-ffmpeg]
     runs-on: windows-latest
     env:
@@ -130,12 +129,12 @@ jobs:
           if-no-files-found: error
 
   linux:
-    if: github.ref_type == 'tag' && needs.preflight.result == 'success'
+    if: github.ref_type == 'tag'
     needs: preflight
     uses: ./.github/workflows/linux.yml
 
   macos:
-    if: github.ref_type == 'tag' && needs.preflight.result == 'success'
+    if: github.ref_type == 'tag'
     needs: preflight
     uses: ./.github/workflows/macos.yml
 
