@@ -229,8 +229,11 @@ pub(crate) fn with_best_device<T>(
             engine_version: 0,
             api_version: 1 << 22,
         };
+        #[allow(unused_mut)]
         let mut instance_flags = 0u32;
+        #[allow(unused_mut, unused_variables)]
         let mut extension_strings: Vec<std::ffi::CString> = Vec::new();
+        #[allow(unused_mut)]
         let mut extension_pointers: Vec<*const std::ffi::c_char> = Vec::new();
         #[cfg(target_os = "macos")]
         {

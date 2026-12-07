@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 import shutil
 import subprocess
@@ -13,7 +14,6 @@ SOURCE = ROOT / "toolchain/import-native/Program.cs"
 COMPILE = ROOT / "scripts/compile-import-tool.ps1"
 DEST = ROOT / "tools/mk8-import"
 WINDOWS = os.name == "nt"
-import sys
 MACOS = sys.platform == "darwin"
 DOTNET = "dotnet.exe" if WINDOWS else "dotnet"
 LIBHAC_SHA256 = "bbbdba4ed64bd117e3f2631d0e33ebf9b6d6ae518d4a800a180768ce1a76a5a5"

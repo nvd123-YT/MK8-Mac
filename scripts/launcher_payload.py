@@ -37,7 +37,7 @@ def payload_files(windows, importer, host, host_manifest, ffmpeg, macos=False):
     for name in ("mk8-import.dll", "mk8-import.runtimeconfig.json", "LibHac.dll", "build-sha256.txt",
                  "dotnet/dotnet.exe" if windows else "dotnet/dotnet"):
         yield importer / name, f"tools/mk8-import/{name}"
-    runtime_extensions = {".dll", ".json", ".txt"} if windows else ({".dll", ".json", ".txt", ".dylib"} if macos else {".dll", ".json", ".txt", ".so"})
+    runtime_extensions = {".dll", ".json", ".txt", ".dat", ".bin"} if windows else ({".dll", ".json", ".txt", ".dat", ".bin", ".dylib"} if macos else {".dll", ".json", ".txt", ".dat", ".bin", ".so"})
     for path in sorted((importer / "dotnet").rglob("*")):
         if path.is_file() and path.suffix in runtime_extensions:
             yield path, "tools/mk8-import/" + path.relative_to(importer).as_posix()
