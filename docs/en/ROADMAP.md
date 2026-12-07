@@ -6,6 +6,10 @@ MK8-online is **experimental**: it reaches the menu, completes races and has run
 
 Legend: **[blocker]** prevents normal use · **[visible]** gets in the way but can be tested · **[validation]** works in testing, still needs proof in real use.
 
+## 0.7.2 macOS candidate
+
+- **[validation] Apple Silicon port.** The native `arm64-apple-darwin` launcher/runtime and DMG package are implemented. Finish the native CI run, then validate first launch, base/update import, optional Booster Course Pass, a complete race, controller input, audio, saves and both KosmicKrisp/MoltenVK paths on physical Apple Silicon hardware.
+
 ## 0.7.1 release candidate
 
 - **[validation] 0.7.1 fixes.** Still to check in real use: a Nextendo Worldwide search on Windows (#252, #271, #303), a race on a Maxwell GPU (#157, #234, #246), a reporter's DLC package (#257) and a fresh Debian 13 setup (#258, #298).

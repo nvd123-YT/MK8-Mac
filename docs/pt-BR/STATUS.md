@@ -1,8 +1,8 @@
 # Estado do projeto
 
-[English](../en/STATUS.md) · **Português** · Atualizado em 05/12/2026 · Versão pública 0.7.0 · [Candidata 0.7.1](../releases/0.7.1.md)
+[English](../en/STATUS.md) · **Português** · Atualizado em 06/12/2026 · [Candidata de pacote macOS 0.7.2](../releases/0.7.2.md)
 
-A candidata 0.7.1 traz seis correções de issues abertas após a 0.7.0. As buscas do Nextendo no Windows não recebem mais como erro os avisos de rede do sistema (2618-0006). A correção do shader de sombra passa a valer para toda a família NVIDIA Maxwell. Dumps reempacotados do Booster Course Pass são identificados pelo cabeçalho. O launcher pede a atualização da build quando a zona morta não chega ao jogo. No Linux, o launcher não abre mais cinza, o Python 3.12 é instalado quando falta e a página FSR explica a geração de quadros. Ela traz também mods RomFS gerenciados pelo launcher e correções das pistas do CTGP Deluxe. Os testes automatizados passaram; faltam as conferências nas configurações afetadas. Evidências em [Nextendo](log/nextendo.md), [gráficos](log/graphics.md), [CTGP e DLC](log/ctgp-dlc.md), [controles](log/controllers.md) e [launcher](log/launcher-install.md).
+A candidata 0.7.2 adiciona um launcher/runtime nativo inicial para Apple Silicon e um fluxo de pacote DMG. A build Mac é experimental: os builds automatizados ainda precisam passar, e ainda falta testar inicialização, corrida, controles e saves completos em hardware Apple físico. As correções de jogabilidade abaixo da 0.7.1 continuam sendo as mudanças mais recentes para Windows/Linux. As buscas do Nextendo no Windows não recebem mais como erro os avisos de rede do sistema (2618-0006). A correção do shader de sombra passa a valer para toda a família NVIDIA Maxwell. Dumps reempacotados do Booster Course Pass são identificados pelo cabeçalho. O launcher pede a atualização da build quando a zona morta não chega ao jogo. No Linux, o launcher não abre mais cinza, o Python 3.12 é instalado quando falta e a página FSR explica a geração de quadros. Ela traz também mods RomFS gerenciados pelo launcher e correções das pistas do CTGP Deluxe. Os testes automatizados passaram; faltam as conferências nas configurações afetadas. Evidências em [Nextendo](log/nextendo.md), [gráficos](log/graphics.md), [CTGP e DLC](log/ctgp-dlc.md), [controles](log/controllers.md) e [launcher](log/launcher-install.md).
 
 O menu principal do F1 tem uma opção **Sair**, com confirmação para reiniciar, voltar à tela inicial ou fechar o jogo. [Detalhes do menu](log/launcher-install.md)
 
@@ -58,6 +58,7 @@ A candidata Windows abriu, fechou e reabriu o cartão de amigo do Nextendo com e
 | Desempenho | Cerca de 60 FPS nas janelas de corrida medidas no PC de teste | Estabilidade de VRAM em copas repetidas, engasgos com cache frio, mais hardware |
 | Controles | Direção por movimento via SDL e leitura automática experimental com um Switch Pro Controller via Bluetooth e a Entrada Steam no Windows | [Verificação de controles](log/controllers.md#movimento-do-switch-pro-controller-com-entrada-steam-164) |
 | Linux | AppImage/tar.gz testados no Ubuntu 24.04, renderização em Intel Iris Xe e início direto do modo Solo confirmado no modo de jogo de um Legion Go com o AppImage de teste da #232 | Corrida completa em um Steam Deck físico ([#232](https://github.com/Vnnc1/MK8-online/issues/232)) |
+| macOS Apple Silicon | Launcher/runtime arm64 nativos, detecção de KosmicKrisp com MoltenVK alternativo e fluxo de empacotamento `.app`/DMG adicionados na 0.7.2 | Passar na CI e depois validar primeira abertura, corrida completa, gráficos, áudio, controles, saves e os dois drivers Vulkan em um Mac físico |
 
 ## Build Windows 0.6.4 para teste
 
