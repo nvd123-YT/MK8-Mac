@@ -1,4 +1,4 @@
-"""Resolve consultas TMML.B de efeitos MK8 pela tabela estática de texturas NVN."""
+"""Resolves MK8 effect TMML.B queries using the static NVN texture table."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
