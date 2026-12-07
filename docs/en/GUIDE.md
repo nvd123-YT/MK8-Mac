@@ -27,6 +27,7 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 
 - **Windows x64** with WebView2. The launcher installs its own private **Python 3.12 x64**.
 - **Linux amd64 (experimental):** the AppImage or tarball plus the packages in the [Linux guide](LINUX.md), including **Python 3.12**.
+- **macOS Apple Silicon (experimental):** macOS 14 or newer; Homebrew for the first Tools setup; and a Vulkan 1.3 driver. macOS 26 with the LunarG SDK's KosmicKrisp is preferred; Homebrew MoltenVK is the fallback.
 - A GPU and driver exposing **Vulkan 1.3 or newer**. No general minimum CPU/GPU specification has been qualified.
 - Your own base game, the **4.0.1 update** and `prod.keys` from your console, or a supported extracted game folder.
 - About **28 GiB free** for extraction and preparation (including a 4 GiB safety reserve), plus room for tools and caches. An SSD is recommended.
@@ -36,7 +37,7 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 
 ## Install and play
 
-1. Download `MK8-online-<version>-setup.exe` from [Releases](https://github.com/Vnnc1/MK8-online/releases) and choose the application and data folders. Installation is per user and needs no administrator rights. The installer can open the launcher in the same window when it finishes.
+1. On Windows, download `MK8-online-<version>-setup.exe` from [Releases](https://github.com/Vnnc1/MK8-online/releases) and choose the application and data folders. On Apple Silicon, open the macOS DMG and drag `MK8-online.app` into Applications. The Mac DMG is ad-hoc signed and not notarized; macOS may require Control-click → Open once.
 2. In **Install → Game files**, select the base game and the 4.0.1 update. The launcher finds keys next to the game, or you can select your own. You can also add an optional Booster Course Pass NSP/NSZ here.
 3. Choose **Prepare game**. The launcher downloads missing tools, builds the game and imports any selected DLC. A clean build takes around 30 minutes. If preparation stops, **Try again** reuses finished work.
 4. Choose **Play now**, then **Start game**. The launcher attempts Nextendo and connects to Steam when its client is already running. First-time Nextendo use asks you to confirm the server key. Choose **Start offline** from the arrow to start a local game with online integration off. While the game is running, **Stop game** asks it to close normally. The launcher opens in **Play** on later starts when the build is current.
@@ -49,7 +50,7 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 
 **Language:** the launcher and installer offer English, Português (Brasil) and Español (**Language / Idioma**). The game's language is set separately, in **Play → Language**.
 
-**Install → Prepare game → Tools** shows tool progress and logs and lets you install tools separately. CPython comes from the pinned official NuGet package. The launcher verifies the archive and dependency hashes and tries a second source if the pinned Zig download fails on Windows. Keep your antivirus enabled.
+**Install → Prepare game → Tools** shows tool progress and logs and lets you install tools separately. CPython comes from the pinned official NuGet package. On macOS the first setup uses Homebrew to install CPython 3.12, .NET 10, SDL3, FFmpeg, shaderc and Vulkan support; KosmicKrisp is selected when detected, otherwise MoltenVK is used. The launcher verifies downloaded archives and dependency hashes.
 
 ## Updating, portable mode and uninstalling
 

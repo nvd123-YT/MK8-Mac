@@ -27,6 +27,7 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 
 - **Windows x64** com WebView2. O launcher instala sozinho um **Python 3.12 x64** privado.
 - **Linux amd64 (experimental):** o AppImage ou o tarball e os pacotes do [guia Linux](LINUX.md), incluindo o **Python 3.12**.
+- **macOS Apple Silicon (experimental):** macOS 14 ou mais recente; Homebrew para a primeira configuração de Ferramentas; e driver Vulkan 1.3. Prefira macOS 26 com KosmicKrisp do SDK LunarG; MoltenVK do Homebrew é a alternativa.
 - GPU e driver com **Vulkan 1.3 ou mais novo**. Não há especificação mínima geral de CPU/GPU qualificada.
 - Seu próprio jogo base, a **atualização 4.0.1** e o `prod.keys` do seu console, ou uma pasta do jogo já extraída e suportada.
 - Cerca de **28 GiB livres** para extração e preparação (incluindo 4 GiB de reserva de segurança), além de espaço para ferramentas e caches. SSD recomendado.
@@ -36,7 +37,7 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 
 ## Instalar e jogar
 
-1. Baixe `MK8-online-<versão>-setup.exe` em [Releases](https://github.com/Vnnc1/MK8-online/releases) e escolha as pastas do aplicativo e dos dados. A instalação é por usuário, sem administrador. O instalador pode abrir o launcher na mesma janela ao terminar.
+1. No Windows, baixe `MK8-online-<versão>-setup.exe` em [Releases](https://github.com/Vnnc1/MK8-online/releases) e escolha as pastas do aplicativo e dos dados. No Apple Silicon, abra o DMG do macOS e arraste `MK8-online.app` para Aplicativos. O DMG tem assinatura ad-hoc e não é notarizado; o macOS pode exigir Control-clique → Abrir na primeira execução.
 2. Em **Instalar → Arquivos do jogo**, selecione o jogo base e a atualização 4.0.1. O launcher encontra as chaves junto do jogo, ou selecione as suas. Também é possível incluir aqui um NSP/NSZ opcional do Booster Course Pass.
 3. Escolha **Preparar jogo**. O launcher baixa as ferramentas que faltam, compila o jogo e importa a DLC selecionada. Uma build limpa leva cerca de 30 minutos. Se a preparação for interrompida, **Tentar de novo** reaproveita o que já foi feito.
 4. Escolha **Jogar agora** e depois **Iniciar jogo**. O launcher tenta usar o Nextendo e conecta à Steam quando o cliente já está aberto. No primeiro uso do Nextendo, confirme a chave do servidor. Escolha **Iniciar offline** pela seta para iniciar sem integração online. Enquanto o jogo estiver aberto, **Parar jogo** solicita o encerramento normal. Nas próximas aberturas, o launcher vai direto para **Jogar** se a build estiver atualizada.
@@ -49,7 +50,7 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 
 **Idioma:** o launcher e o instalador oferecem English, Português (Brasil) e Español (**Language / Idioma**). O idioma do jogo é escolhido à parte, em **Jogar → Idioma**.
 
-Em **Instalar → Preparar jogo → Ferramentas**, é possível acompanhar o progresso, consultar os logs e instalar as ferramentas separadamente. O CPython vem do pacote oficial NuGet fixado. O launcher verifica os hashes do pacote e das dependências e tenta outra fonte no Windows se o download da versão fixada do Zig falhar. Mantenha o antivírus ativo.
+Em **Instalar → Preparar jogo → Ferramentas**, é possível acompanhar o progresso, consultar os logs e instalar as ferramentas separadamente. O CPython vem do pacote oficial NuGet fixado. No macOS, a primeira configuração usa Homebrew para instalar CPython 3.12, .NET 10, SDL3, FFmpeg, shaderc e o suporte Vulkan; KosmicKrisp é selecionado quando detectado, caso contrário usa MoltenVK. O launcher verifica os hashes dos downloads e das dependências.
 
 ## Atualização, modo portátil e desinstalação
 
