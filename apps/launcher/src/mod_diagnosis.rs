@@ -95,12 +95,12 @@ pub fn crashed_since(local: &Path, started: SystemTime) -> Vec<String> {
 
 pub fn run(input: &Path) -> Result<()> {
     let request: Request = load(input)?;
-    let folder = input.parent().ok_or("Pasta de diagnóstico ausente.")?;
+    let folder = input.parent().ok_or("Diagnostic folder is missing.")?;
     let crashed = romfs_mods::list(&request.local)
         .map_err(|e| e.to_string())?
         .crashed;
     if crashed != request.mods || crashed.is_empty() {
-        return Err("Os mods sinalizados mudaram após a falha.".into());
+        return Err("The flagged mods changed after the crash.".into());
     }
     let result = attempt(&request, folder);
     let (mods, confirmed) = match result {
@@ -189,7 +189,7 @@ fn link_assets(from: &Path, to: &Path) -> io::Result<()> {
     } else if meta.is_file() {
         fs::hard_link(from, to)?;
     } else {
-        return Err(io::Error::other("Arquivo especial no mod RomFS."));
+        return Err(io::Error::other("Special file in the RomFS mod."));
     }
     Ok(())
 }

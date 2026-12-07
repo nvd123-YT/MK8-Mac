@@ -74,7 +74,7 @@ impl File {
                 .status()
                 .map_err(|e| e.to_string())?;
             if !status.success() || !self.valid(&partial) {
-                return Err(format!("Download ou SHA-256 inválido: {}", self.name));
+                return Err(format!("Download failed verification (size or SHA-256): {}", self.name));
             }
             fs::rename(&partial, &target).map_err(|e| e.to_string())
         })();
@@ -156,13 +156,13 @@ fn inspect(local: &Path) -> Result<Capabilities> {
         if start.elapsed() > Duration::from_secs(12) {
             let _ = child.kill();
             let _ = child.wait();
-            return Err("Tempo esgotado na detecção gráfica.".into());
+            return Err("Graphics detection timed out.".into());
         }
         std::thread::sleep(Duration::from_millis(25));
     }
     let output = child.wait_with_output().map_err(|e| e.to_string())?;
     if !output.status.success() {
-        return Err("Falha na detecção gráfica.".into());
+        return Err("Graphics detection failed.".into());
     }
     serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())
 }
@@ -173,7 +173,7 @@ pub fn advanced(mode: &str) -> bool {
 
 pub fn validate(local: &Path, mode: &str) -> Result<()> {
     if advanced(mode) && !inspect(local)?.ready(mode) {
-        return Err("O componente gráfico está ausente ou indisponível nesta GPU.".into());
+        return Err("The graphics component is missing or unavailable on this GPU.".into());
     }
     Ok(())
 }
@@ -266,7 +266,7 @@ impl Components {
                 .take()
                 .unwrap()
                 .join()
-                .unwrap_or_else(|_| Err("Instalação interrompida.".into()))
+                .unwrap_or_else(|_| Err("Installation was interrupted.".into()))
                 .err();
         }
         if self.worker.is_some() {
@@ -277,7 +277,7 @@ impl Components {
 
     pub fn start(&mut self, local: &Path, body: &Value) -> Result<Value> {
         if body["accept_terms"] != true {
-            return Err("Leia e aceite a licença do componente.".into());
+            return Err("Read and accept the component license.".into());
         }
         if self.worker.is_some() {
             return self.status(local);
@@ -286,13 +286,13 @@ impl Components {
         let (provider, license) = match body["vendor"].as_str() {
             Some("amd") if !caps.gpu.is_empty() => (&AMD, &AMD_LICENSE),
             Some("nvidia") if caps.rtx => (&NVIDIA, &NVIDIA_LICENSE),
-            _ => return Err("Provedor indisponível para esta GPU Vulkan.".into()),
+            _ => return Err("Provider is unavailable for this Vulkan GPU.".into()),
         };
         let dir = directory(local);
         crate::debug_options::plain(&dir)?;
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         if crate::installer::free_gib(&dir).is_none_or(|n| n < 4.1) {
-            return Err("Mantenha 4 GiB livres após a instalação.".into());
+            return Err("Keep 4 GiB free after installation.".into());
         }
         self.error = None;
         self.worker = Some(
@@ -366,13 +366,13 @@ mod ffx {
             .map(libloading::Library::from)
             .map_err(|error| {
                 format!(
-                    "Não foi possível abrir o provedor {}: {error}",
+                    "Could not open provider {}: {error}",
                     path.display()
                 )
             })?;
             let query: libloading::Symbol<FfxQuery> = library
                 .get(b"ffxQuery\0")
-                .map_err(|error| format!("O provedor não exporta ffxQuery: {error}"))?;
+                .map_err(|error| format!("The provider does not export ffxQuery: {error}"))?;
             let mut count = 0u64;
             let mut desc = FfxQueryDescGetVersions {
                 header: FfxHeader {
@@ -388,11 +388,11 @@ mod ffx {
             let rc = query(std::ptr::null_mut(), &mut desc.header);
             if rc != 0 {
                 return Err(format!(
-                    "ffxQuery não enumerou versões do provedor (código 0x{rc:x})."
+                    "ffxQuery did not enumerate provider versions (code 0x{rc:x})."
                 ));
             }
             if count == 0 {
-                return Err("O provedor compilado não anuncia nenhuma versão.".into());
+                return Err("The compiled provider does not report any versions.".into());
             }
             let capacity = count.min(16);
             let mut ids = vec![0u64; capacity as usize];
@@ -404,7 +404,7 @@ mod ffx {
             let rc = query(std::ptr::null_mut(), &mut desc.header);
             if rc != 0 {
                 return Err(format!(
-                    "ffxQuery falhou ao ler o nome da versão do provedor (código 0x{rc:x})."
+                    "ffxQuery failed to read the provider version name (code 0x{rc:x})."
                 ));
             }
             let mut versions = Vec::new();
@@ -418,7 +418,7 @@ mod ffx {
                 }
             }
             if versions.is_empty() {
-                Err("O provedor compilado não informou o nome da versão.".into())
+                Err("The compiled provider did not report a version name.".into())
             } else {
                 Ok(versions)
             }

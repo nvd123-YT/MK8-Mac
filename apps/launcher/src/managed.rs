@@ -29,7 +29,7 @@ pub(crate) fn no_link(path: &Path) -> mk8_manifest::Result<()> {
 
 pub(crate) fn checked_tree(path: &Path, local: &Path) -> mk8_manifest::Result<()> {
     if path.parent() != Some(local) || !local.is_absolute() {
-        return Err("Pasta fora do diretório local.".into());
+        return Err("Folder is outside the local directory.".into());
     }
     for parent in path.ancestors() {
         no_link(parent)?;
@@ -61,7 +61,7 @@ pub(crate) fn direct(path: &Path) -> Result<(), Error> {
             .components()
             .any(|p| p == std::path::Component::ParentDir)
     {
-        return Err("Caminho inválido".into());
+        return Err("Invalid path".into());
     }
     for part in path.ancestors() {
         no_link(part)?;
@@ -84,7 +84,7 @@ fn validate_selection(parent: &Path, paths: &[PathBuf]) -> Result<(), Error> {
     direct(parent)?;
     for path in paths {
         if !parent.is_absolute() || path.parent() != Some(parent) {
-            return Err("Destino inválido".into());
+            return Err("Invalid destination".into());
         }
         no_link(path)?;
         if path.is_dir() {
@@ -112,7 +112,7 @@ pub(crate) fn delete_mii(local: &Path, id: &str) -> Result<bool, Error> {
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
     {
-        return Err("Identidade de perfil inválida.".into());
+        return Err("Invalid profile identity.".into());
     }
     let profiles = local.join("profiles");
     let target = profiles.join(id);
@@ -132,7 +132,7 @@ pub(crate) fn delete_mii(local: &Path, id: &str) -> Result<bool, Error> {
     let index = library
         .iter()
         .position(|p| mii::id_text(p) == id)
-        .ok_or("Perfil não encontrado")?;
+        .ok_or("Profile not found")?;
     library.remove(index);
 
     // Update the active copy first so an interrupted deletion cannot archive it again.
@@ -184,7 +184,7 @@ fn lock_existing(dir: &Path, name: &str) -> Result<Option<fs::File>, Error> {
     }
     let file = fs::OpenOptions::new().read(true).write(true).open(path)?;
     file.try_lock()
-        .map_err(|e| format!("Feche o jogo ou a preparação em andamento: {e}"))?;
+        .map_err(|e| format!("Close the game or wait for setup to finish: {e}"))?;
     Ok(Some(file))
 }
 
@@ -234,7 +234,7 @@ pub fn clean_old_tools(root: &Path) -> Result<(), Error> {
     if !payload(root) {
         return Ok(());
     }
-    let base = root.parent().ok_or("Pasta do launcher ausente")?;
+    let base = root.parent().ok_or("Launcher folder is missing")?;
     direct(root)?;
     let created = fs::metadata(root)?.created()?;
     let shared = base.join("native-tools");
@@ -300,7 +300,7 @@ pub fn clean_old_tools(root: &Path) -> Result<(), Error> {
 pub fn remove_data(base: &Path) -> Result<(), Error> {
     direct(base)?;
     if !base.is_absolute() || base.parent().is_none() {
-        return Err("Pasta de dados inválida".into());
+        return Err("Invalid data folder".into());
     }
     let data = base.join("data");
     let shared = base.join("native-tools");

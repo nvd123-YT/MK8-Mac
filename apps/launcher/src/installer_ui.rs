@@ -102,9 +102,9 @@ fn handle(setup: &mut Setup, method: &Method, path: &str, body: &str) -> Result<
         return match (method.as_str(), path) {
             ("GET", "/api/state") => Ok(state(setup)),
             ("POST", "/api/uninstall") => {
-                let purge = body["purge"].as_bool().ok_or("Opção inválida")?;
+                let purge = body["purge"].as_bool().ok_or("Invalid option")?;
                 if purge && body["confirmed"] != true {
-                    return Err("Confirme a exclusão dos dados.".into());
+                    return Err("Confirm data deletion.".into());
                 }
                 #[cfg(windows)]
                 {
@@ -114,10 +114,10 @@ fn handle(setup: &mut Setup, method: &Method, path: &str, body: &str) -> Result<
                 #[cfg(not(windows))]
                 {
                     let _ = (app, purge);
-                    Err("Rota indisponível".into())
+                    Err("Route is unavailable".into())
                 }
             }
-            _ => Err("Rota indisponível".into()),
+            _ => Err("Route is unavailable".into()),
         };
     }
     match (method.as_str(), path) {
@@ -126,7 +126,7 @@ fn handle(setup: &mut Setup, method: &Method, path: &str, body: &str) -> Result<
             let language = body["language"]
                 .as_str()
                 .filter(|value| crate::language::valid(value))
-                .ok_or("Unsupported language / Idioma não suportado")?;
+                .ok_or("Unsupported language")?;
             setup.language = language.into();
             Ok(json!(language))
         }
@@ -158,10 +158,10 @@ fn handle(setup: &mut Setup, method: &Method, path: &str, body: &str) -> Result<
                     .filter(|p| p.is_absolute())
                     .ok_or_else(|| {
                         if cfg!(windows) {
-                            "Escolha pastas completas (por exemplo C:\\Jogos\\MK8-online)."
+                            "Choose complete folder paths (for example, C:\\Games\\MK8-online)."
                                 .to_string()
                         } else {
-                            "Escolha pastas com caminhos absolutos.".to_string()
+                            "Choose folders using absolute paths.".to_string()
                         }
                     })
             };
@@ -172,7 +172,7 @@ fn handle(setup: &mut Setup, method: &Method, path: &str, body: &str) -> Result<
             };
             let language = body["language"].as_str().unwrap_or(&setup.language);
             if !crate::language::valid(language) {
-                return Err("Unsupported language / Idioma não suportado".into());
+                return Err("Unsupported language".into());
             }
             #[cfg(windows)]
             crate::installer::require_hard_links(&options.data)?;
@@ -199,7 +199,7 @@ fn handle(setup: &mut Setup, method: &Method, path: &str, body: &str) -> Result<
             let p = setup.progress.lock().unwrap().clone();
             Ok(json!({"percent": p.percent, "step": p.step, "state": p.state, "error": p.error}))
         }
-        _ => Err("Rota não encontrada".into()),
+        _ => Err("Route not found".into()),
     }
 }
 
@@ -219,7 +219,7 @@ fn serve(
             .find(|h| h.field.equiv("Host"))
             .map(|h| h.value.as_str());
         if host != Some(authority.as_str()) {
-            response(req, 403, "Host inválido".into(), "text/plain");
+            response(req, 403, "Invalid host".into(), "text/plain");
             continue;
         }
         let path = req.url().to_string();
@@ -285,7 +285,7 @@ fn serve(
             response(
                 req,
                 403,
-                "{\"ok\":false,\"error\":\"Sessão local inválida\"}".into(),
+                "{\"ok\":false,\"error\":\"Invalid local session\"}".into(),
                 "application/json",
             );
             continue;
@@ -306,7 +306,7 @@ fn serve(
             let current = PathBuf::from(value["current"].as_str().unwrap_or(""));
             let title = value["title"]
                 .as_str()
-                .unwrap_or("Escolher pasta")
+                .unwrap_or("Choose folder")
                 .chars()
                 .take(80)
                 .collect::<String>();
@@ -368,23 +368,23 @@ fn finish_setup(
     let body: Value = serde_json::from_str(body)?;
     let launch = body["launch"]
         .as_bool()
-        .ok_or("Opção de abertura inválida")?;
-    let window = parent.get().ok_or("Janela do MK8-online indisponível")?;
+        .ok_or("Invalid open option")?;
+    let window = parent.get().ok_or("MK8-online window is unavailable")?;
     if setup.progress.lock().unwrap().state != "done" {
-        return Err("A instalação precisa terminar primeiro.".into());
+        return Err("The installation must finish first.".into());
     }
     if !launch {
         window.close()?;
         return Ok(json!({}));
     }
-    let base = setup.data.as_deref().ok_or("Pasta de dados ausente")?;
+    let base = setup.data.as_deref().ok_or("Data folder is missing")?;
     let target = if let Some(target) = launcher.get() {
         target.clone()
     } else {
         let target = crate::launcher_after_setup(base, parent.clone())?;
         launcher
             .set(target.clone())
-            .map_err(|_| "O MK8-online já foi aberto")?;
+            .map_err(|_| "MK8-online has already been opened")?;
         target
     };
     window.set_resizable(true)?;

@@ -20,7 +20,7 @@ fn default_data_root() -> Result<PathBuf, crate::Error> {
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
         .or_else(|| std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".local/share")))
-        .ok_or("XDG_DATA_HOME e HOME indisponíveis")?;
+        .ok_or("XDG_DATA_HOME and HOME are unavailable")?;
     Ok(base.join("MK8-online"))
 }
 
@@ -54,7 +54,7 @@ pub fn project_root() -> Result<std::path::PathBuf, crate::Error> {
     if root.is_dir() {
         return Ok(root);
     }
-    std::fs::create_dir_all(root.parent().ok_or("Pasta das versões indisponível")?)?;
+    std::fs::create_dir_all(root.parent().ok_or("Versions folder is unavailable")?)?;
     let stage = root.with_extension(std::process::id().to_string());
     std::fs::create_dir(&stage)?;
     let archive = stage.join("payload.zip");
@@ -68,7 +68,7 @@ pub fn project_root() -> Result<std::path::PathBuf, crate::Error> {
     std::fs::remove_file(&archive)?;
     if !output.status.success() {
         return Err(format!(
-            "Falha ao preparar o launcher: {}",
+            "Failed to prepare the launcher: {}",
             String::from_utf8_lossy(&output.stderr)
         )
         .into());
@@ -176,7 +176,7 @@ mod package {
             .to_str()
             .ok_or("O caminho do programa deve ser UTF-8.")?;
         if path.chars().any(char::is_control) {
-            return Err("Caminho do programa inválido.".into());
+            return Err("Invalid program path.".into());
         }
         let mut quoted = String::new();
         for c in path.chars() {
@@ -203,10 +203,10 @@ mod package {
         let parent = if image {
             app
         } else {
-            app.parent().ok_or("Pasta do programa indisponível.")?
+            app.parent().ok_or("Program folder is unavailable.")?
         };
         if super::free_gib(parent).is_none_or(|free| free < 4.25) {
-            return Err("A cópia do programa precisa preservar a reserva de 4 GiB.".into());
+            return Err("The program copy must preserve the 4 GiB free-space reserve.".into());
         }
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)?
@@ -233,7 +233,7 @@ mod package {
             return published;
         }
         if app.starts_with(source) || fs::read_dir(app)?.next().is_some() {
-            return Err("Escolha uma pasta vazia fora da origem do pacote.".into());
+            return Err("Choose an empty folder outside the package source.".into());
         }
         fs::create_dir(&stage)?;
         let published = (|| -> Result<(), Error> {
@@ -244,7 +244,7 @@ mod package {
                 .arg(&stage)
                 .status()?;
             if !status.success() {
-                return Err("A cópia do programa falhou.".into());
+                return Err("The program copy failed.".into());
             }
             fs::rename(&stage, app)?;
             Ok(())
@@ -256,19 +256,19 @@ mod package {
     }
 
     fn install_steps(options: &Options, progress: &Mutex<Progress>) -> Result<(), Error> {
-        let (entry, image) = application().ok_or("Pacote Linux indisponível.")?;
+        let (entry, image) = application().ok_or("Linux package is unavailable.")?;
         let source = entry
             .parent()
-            .ok_or("Pasta do programa indisponível.")?
+            .ok_or("Program folder is unavailable.")?
             .canonicalize()?;
         fs::create_dir_all(&options.app)?;
         let app = options.app.canonicalize()?;
         fs::create_dir_all(&options.data)?;
         let data = options.data.canonicalize()?;
         if !image && data.starts_with(&app) {
-            return Err("Escolha uma pasta de dados fora da pasta do programa.".into());
+            return Err("Choose a data folder outside the program folder.".into());
         }
-        let target = app.join(entry.file_name().ok_or("Nome do programa indisponível.")?);
+        let target = app.join(entry.file_name().ok_or("Program name is unavailable.")?);
         project_root()?;
         if app != source {
             {
@@ -281,7 +281,7 @@ mod package {
         let entry_text = desktop_entry(&target)?;
         let folder = default_data_root()?
             .parent()
-            .ok_or("Pasta XDG indisponível.")?
+            .ok_or("XDG folder is unavailable.")?
             .join("applications");
         let desktop = folder.join("io.github.mk8online.launcher.desktop");
         if options.desktop {

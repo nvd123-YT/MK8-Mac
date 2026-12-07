@@ -103,7 +103,7 @@ pub fn run(mode: Mode, args: &[String]) -> Result<(), Error> {
         Mode::Uninstall { silent } => {
             // Run from a copy in %TEMP%, so the installed Launcher.exe can be deleted.
             let exe = std::env::current_exe()?;
-            let app = exe.parent().ok_or("pasta do programa")?.to_path_buf();
+            let app = exe.parent().ok_or("program folder")?.to_path_buf();
             let temp = std::env::temp_dir().join(format!(
                 "mk8-online-uninstall-{:016x}.exe",
                 u64::from_le_bytes(mk8_transport::random())
@@ -119,7 +119,7 @@ pub fn run(mode: Mode, args: &[String]) -> Result<(), Error> {
             // process waits on its PID and removes only our generated literal path.
             use std::os::windows::process::CommandExt;
             let tidy = "Wait-Process -Id ([int]$env:MK8_WORKER_PID) -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $env:MK8_WORKER_COPY";
-            let shell = PathBuf::from(std::env::var_os("SystemRoot").ok_or("SystemRoot ausente")?)
+            let shell = PathBuf::from(std::env::var_os("SystemRoot").ok_or("SystemRoot is missing")?)
                 .join("System32/WindowsPowerShell/v1.0/powershell.exe");
             let _ = Command::new(shell)
                 .args(["-NoProfile", "-NonInteractive", "-Command", tidy])
@@ -430,7 +430,7 @@ pub(crate) fn require_hard_links(data: &Path) -> Result<(), String> {
 fn hard_link_refusal(found: Option<(String, bool)>) -> Result<(), String> {
     match found {
         Some((name, false)) => Err(format!(
-            "A pasta de dados está num disco {name}, que não aceita hard links. A preparação do jogo precisa de um disco NTFS: escolha outra pasta ou converta o disco para NTFS."
+            "The data folder is on a {name} drive that does not support hard links. Game setup requires an NTFS drive: choose another folder or convert the drive to NTFS."
         )),
         _ => Ok(()),
     }
@@ -542,7 +542,7 @@ fn copy_self(target: &Path, progress: &Mutex<Progress>, from: f64, to: f64) -> R
             Err(error) => {
                 let _ = fs::remove_file(&partial);
                 return Err(format!(
-                    "O MK8-online anterior ainda está aberto ({error}). Feche-o e tente de novo."
+                    "The previous MK8-online instance is still open ({error}). Close it and try again."
                 )
                 .into());
             }
@@ -574,13 +574,13 @@ pub fn install(options: &Options, progress: &Mutex<Progress>) -> Result<(), Erro
 fn install_steps(options: &Options, progress: &Mutex<Progress>) -> Result<(), Error> {
     let (app, data) = (&options.app, &options.data);
     if !app.is_absolute() || !data.is_absolute() {
-        return Err("Escolha pastas completas (por exemplo C:\\Jogos\\MK8-online).".into());
+        return Err("Choose complete folder paths (for example, C:\\Games\\MK8-online).".into());
     }
-    report(progress, 2.0, "Preparando as pastas");
+    report(progress, 2.0, "Preparing folders");
     fs::create_dir_all(app)?;
     fs::create_dir_all(data)?;
     let exe = app.join("Launcher.exe");
-    report(progress, 5.0, "Preparando a instalação");
+    report(progress, 5.0, "Preparing the installation");
     let uninstaller = app.join("Uninstall.exe");
     for part in uninstaller.ancestors() {
         crate::managed::no_link(part)?;
@@ -592,7 +592,7 @@ fn install_steps(options: &Options, progress: &Mutex<Progress>) -> Result<(), Er
         && mk8_manifest::hash_file(&uninstaller)?.sha256
             != mk8_manifest::hash_file(&std::env::current_exe()?)?.sha256
     {
-        return Err("Já existe um Uninstall.exe de outro programa nessa pasta. Escolha uma pasta própria para o MK8-online.".into());
+        return Err("This folder already contains another program's Uninstall.exe. Choose a dedicated folder for MK8-online.".into());
     }
     stop_launcher(&exe);
     copy_self(&exe, progress, 6.0, 32.0)?;
@@ -603,7 +603,7 @@ fn install_steps(options: &Options, progress: &Mutex<Progress>) -> Result<(), Er
         format!("{}\r\n", json!({ "home": data })),
     )?;
 
-    report(progress, 42.0, "Preparando os arquivos do launcher");
+    report(progress, 42.0, "Preparing launcher files");
     #[cfg(mk8_portable)]
     {
         // (the launcher would do this on its first start; here it shows in the progress)
@@ -614,11 +614,11 @@ fn install_steps(options: &Options, progress: &Mutex<Progress>) -> Result<(), Er
         while !worker.is_finished() {
             std::thread::sleep(Duration::from_millis(120));
             percent += (86.0 - percent) * 0.035;
-            report(progress, percent, "Preparando os arquivos do launcher");
+            report(progress, percent, "Preparing launcher files");
         }
         worker
             .join()
-            .map_err(|_| "falha ao preparar os arquivos")??;
+            .map_err(|_| "failed to prepare files")??;
     }
 
     report(progress, 88.0, "Criando atalhos");
@@ -700,17 +700,17 @@ fn launch(app: &Path) -> Result<(), Error> {
 
 pub(crate) fn uninstall(app: &Path, purge: bool) -> Result<(), Error> {
     let registered =
-        reg_query(UNINSTALL_KEY, "InstallLocation").ok_or("Instalação não registrada.")?;
-    let data = reg_query(UNINSTALL_KEY, "DataFolder").ok_or("Pasta de dados não registrada.")?;
+        reg_query(UNINSTALL_KEY, "InstallLocation").ok_or("Installation is not registered.")?;
+    let data = reg_query(UNINSTALL_KEY, "DataFolder").ok_or("Data folder is not registered.")?;
     if crate::canonical(app)? != crate::canonical(Path::new(&registered))? {
-        return Err("Esta pasta não corresponde à instalação registrada.".into());
+        return Err("This folder does not match the registered installation.".into());
     }
     for part in app.ancestors() {
         crate::managed::no_link(part)?;
     }
     let receipt: Value = serde_json::from_slice(&fs::read(app.join("mk8-online.json"))?)?;
     if receipt["home"].as_str().map(Path::new) != Some(Path::new(&data)) {
-        return Err("A pasta de dados diverge do registro da instalação.".into());
+        return Err("The data folder does not match the installation registry entry.".into());
     }
     let exe = app.join("Launcher.exe");
     stop_launcher(&exe);
@@ -786,12 +786,12 @@ mod tests {
         let options = args(&[
             "x",
             "/SILENT",
-            "/DATADIR=\"D:\\MK8 dados\"",
+            "/DATADIR=\"D:\\MK8 data\"",
             "/dir=C:\\Programas\\MK8",
         ]);
         assert_eq!(
             value(&options, "/DATADIR").as_deref(),
-            Some("D:\\MK8 dados")
+            Some("D:\\MK8 data")
         );
         assert_eq!(
             value(&options, "/DIR").as_deref(),
@@ -802,7 +802,7 @@ mod tests {
 
     #[test]
     fn free_space_of_a_folder_still_to_be_created() {
-        let missing = std::env::temp_dir().join("mk8-online-nao-existe/ainda/nao");
+        let missing = std::env::temp_dir().join("mk8-online-does-not-exist/yet");
         assert!(free_gib(&missing).is_some_and(|gib| gib > 0.0));
     }
 

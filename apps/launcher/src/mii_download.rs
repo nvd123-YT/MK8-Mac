@@ -87,7 +87,7 @@ impl Download {
 fn extract(archive: &Path) -> Result<Vec<u8>> {
     let identity = hash_file(archive)?;
     if identity.bytes != ARCHIVE_BYTES || identity.sha256 != ARCHIVE_SHA256 {
-        return Err("O download não corresponde à biblioteca Mii verificada.".into());
+        return Err("The download does not match the verified Mii library.".into());
     }
     // Extract just this member to memory after verifying the entire ZIP.
     let mut cmd = crate::archive_command()?;
@@ -96,9 +96,9 @@ fn extract(archive: &Path) -> Result<Vec<u8>> {
         .arg(archive)
         .arg("asset/model/character/mii/AFLResHigh_2_3.dat")
         .output()
-        .map_err(|e| format!("Não foi possível abrir o ZIP da biblioteca Mii: {e}"))?;
+        .map_err(|e| format!("Could not open the Mii library ZIP: {e}"))?;
     if !out.status.success() {
-        return Err("Não foi possível extrair a biblioteca Mii.".into());
+        return Err("Could not extract the Mii library.".into());
     }
     mii_composer::validate_resource(&out.stdout)?;
     Ok(out.stdout)
@@ -115,7 +115,7 @@ fn download(local: &Path) -> Result<PathBuf> {
         }
     }
     if crate::installer::free_gib(&folder).is_none_or(|free| free < 4.0) {
-        return Err("Mantenha pelo menos 4 GiB livres para baixar a biblioteca Mii.".into());
+        return Err("Keep at least 4 GiB free to download the Mii library.".into());
     }
     let id = mk8_transport::random::<8>()
         .iter()
@@ -139,9 +139,9 @@ fn download(local: &Path) -> Result<PathBuf> {
             .arg(&archive)
             .args(["--url", SOURCE])
             .output()
-            .map_err(|_| "Não foi possível iniciar o cliente HTTPS (curl).")?;
+            .map_err(|_| "Could not start the HTTPS client (curl).")?;
         if !out.status.success() {
-            return Err("Não foi possível baixar do Internet Archive. Tente novamente ou selecione um arquivo local.".into());
+            return Err("Could not download from the Internet Archive. Try again or select a local file.".into());
         }
         let bytes = extract(&archive)?;
         let mut file = fs::OpenOptions::new()
@@ -177,7 +177,7 @@ mod tests {
             .unwrap()
             .join(format!("mk8-mii-archive-{}.zip", std::process::id()));
         fs::write(&file, vec![0; ARCHIVE_BYTES as usize]).unwrap();
-        assert!(extract(&file).unwrap_err().contains("não corresponde"));
+        assert!(extract(&file).unwrap_err().contains("does not match"));
         assert!(mii_composer::validate_resource(&vec![0; 4_579_008]).is_err());
         assert!(mii_composer::validate_resource(b"truncated").is_err());
         fs::remove_file(file).unwrap();
