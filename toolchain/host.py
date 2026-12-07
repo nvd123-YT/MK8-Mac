@@ -18,7 +18,7 @@ GAME_NAME = 'mk8dgame.dll' if WINDOWS else 'mk8dgame.dylib' if MACOS else 'mk8dg
 LINUX_SDK = TOOLS/'linux-sdk'
 MACOS_SDK = TOOLS/'macos-sdk'
 LINUX_PACKAGES = ['sdl3', 'vulkan', 'shaderc', 'libavformat', 'libavcodec', 'libavutil', 'libswscale']
-MACOS_PACKAGES = list(LINUX_PACKAGES)
+MACOS_PACKAGES = ['sdl3', 'shaderc', 'libavformat', 'libavcodec', 'libavutil', 'libswscale']
 
 
 def linux_pkg_config(*options):
@@ -39,19 +39,23 @@ def linux_libraries():
     return libs
 
 
+def macos_prefix():
+    brew = shutil.which("brew")
+    if not brew:
+        raise ValueError("Homebrew is required for the macOS Vulkan/SDL/FFmpeg toolchain.")
+    return Path(subprocess.check_output([brew, "--prefix"], text=True).strip())
+
+
 def macos_pkg_config(*options):
-    """Use Homebrew's ARM64 prefixes without baking one machine's install path into source."""
+    """Resolve the ARM64 Homebrew libraries without embedding the build machine's path in source."""
     import shlex
     env = dict(os.environ)
-    paths = []
-    brew = shutil.which("brew")
-    if brew:
-        prefix = Path(subprocess.check_output([brew, "--prefix"], text=True).strip())
-        paths.extend((prefix / "lib/pkgconfig", prefix / "share/pkgconfig"))
-        for name in MACOS_PACKAGES:
-            formula = prefix / "opt" / name / "lib/pkgconfig"
-            if formula.is_dir():
-                paths.append(formula)
+    prefix = macos_prefix()
+    paths = [prefix / "lib/pkgconfig", prefix / "share/pkgconfig"]
+    for name in MACOS_PACKAGES:
+        formula = prefix / "opt" / name / "lib/pkgconfig"
+        if formula.is_dir():
+            paths.append(formula)
     if env.get("PKG_CONFIG_PATH"):
         paths.append(Path(env["PKG_CONFIG_PATH"]))
     env["PKG_CONFIG_PATH"] = os.pathsep.join(str(path) for path in paths)
@@ -66,7 +70,10 @@ def macos_libraries():
         "CoreAudio", "CoreHaptics", "CoreMotion", "GameController", "CoreBluetooth", "CoreVideo",
         "CoreMedia", "CoreServices",
     ]
-    return [*macos_pkg_config("--libs"), *sum((["-framework", name] for name in frameworks), [])]
+    prefix = macos_prefix()
+    return ["-L" + str(prefix / "lib"), "-Wl,-rpath," + str(prefix / "lib"),
+            *macos_pkg_config("--libs"), "-lvulkan",
+            *sum((["-framework", name] for name in frameworks), [])]
 
 
 
@@ -682,7 +689,7 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     if MACOS:
         device = runtime/'nvn/vulkan/device.c'
         text = device.read_text(encoding='utf-8')
-        boundary = '    const char *const sdl_ext = SDL_Vulkan_GetInstanceExtensions(&n_sdl);'
+        boundary = '    const char *const *sdl_ext = SDL_Vulkan_GetInstanceExtensions(&n_sdl);'
         if text.count(boundary) != 1:
             raise ValueError('Vulkan instance extension boundary changed')
         # MoltenVK hides its physical device unless portability enumeration is enabled.
@@ -707,7 +714,7 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     }
 #endif
 '''
-        text = text.replace(boundary, boundary + '\\n' + portability)
+        text = text.replace(boundary, boundary + '\n' + portability)
         create_info = 'VkInstanceCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &app,'
         if text.count(create_info) != 1:
             raise ValueError('Vulkan instance create-info boundary changed')
