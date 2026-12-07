@@ -177,7 +177,7 @@ class DotnetRuntimeLayoutTests(unittest.TestCase):
         self.assertNotIn("command -v brew", wrapper)
         self.assertIn("micromamba-osx-arm64", source)
         self.assertIn("conda-forge", source)
-        self.assertIn("ffmpeg=9.1.0=*_lgpl_*", source)
+        self.assertIn("ffmpeg=8.1.2=*_lgpl_*", source)
         self.assertEqual(
             self.macos_setup["dotnet_root"](),
             self.macos_setup["MACOS_ENV"] / "lib/dotnet"
