@@ -2425,6 +2425,8 @@ impl App {
                 let folder = crate::canonical(&folder).map_err(|e| e.to_string())?;
                 std::process::Command::new(if cfg!(windows) {
                     "explorer.exe"
+                } else if cfg!(target_os = "macos") {
+                    "open"
                 } else {
                     "xdg-open"
                 })
