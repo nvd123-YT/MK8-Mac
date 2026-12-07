@@ -1,1 +1,1 @@
-One-shot release retry: rebuild 1.0.0 from corrected master source and upload verified packages to the existing v1.0 release.
+One-shot build retry for MK8-online 1.0.0. Retry nonce: 2
