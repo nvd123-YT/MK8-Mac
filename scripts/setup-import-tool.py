@@ -30,7 +30,7 @@ def dotnet_license(engine, name, *, macos=MACOS, windows=WINDOWS):
     """Find the .NET license files in the SDK root or the package manager's documentation folder."""
     candidates = [engine / name]
     if macos:
-        candidates.append(engine.parent / "share/doc/dotnet" / name)
+        candidates.append(engine.parent / "share/doc/dotnet@10" / name)
     elif not windows:
         candidates.append(Path("/usr/share/licenses/dotnet-host") / name)
     for candidate in candidates:
