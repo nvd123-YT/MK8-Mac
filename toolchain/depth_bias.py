@@ -1,4 +1,4 @@
-"""Conserva o afastamento por inclinação ao escalar uniformemente o alvo Vulkan."""
+"""Preserves slope-based depth bias when uniformly scaling the Vulkan target."""
 
 
 def prepare(runtime):

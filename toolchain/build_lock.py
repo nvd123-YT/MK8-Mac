@@ -24,7 +24,7 @@ def exclusive_build(folder):
             else:
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as error:
-            raise RuntimeError('Já existe uma preparação usando esta pasta de dados.') from error
+            raise RuntimeError('A preparation is already using this data folder.') from error
         try:
             yield
         finally:

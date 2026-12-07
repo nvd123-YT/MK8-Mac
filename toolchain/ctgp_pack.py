@@ -164,10 +164,10 @@ class PackError(ValueError):
 # ------------------------------------------------------------------ SARC / MSBT (little endian, as on the Switch)
 def sarc_read(data):
     if data[:4] != b'SARC' or data[6:8] != b'\xff\xfe':
-        raise PackError('SARC inválido')
+        raise PackError('Invalid SARC')
     data_off = struct.unpack_from('<I', data, 0xC)[0]
     if data[0x14:0x18] != b'SFAT':
-        raise PackError('SARC inválido')
+        raise PackError('Invalid SARC')
     count = struct.unpack_from('<H', data, 0x14 + 6)[0]
     nodes = [struct.unpack_from('<IIII', data, 0x20 + 16 * i) for i in range(count)]
     names_at = 0x20 + 16 * count + 8
@@ -218,7 +218,7 @@ def sarc_write(parsed, replace, by_index=False):
 
 def _sections(data):
     if data[:8] != b'MsgStdBn' or data[8:10] != b'\xff\xfe':
-        raise PackError('MSBT inválido')
+        raise PackError('Invalid MSBT')
     count = struct.unpack_from('<H', data, 0xE)[0]
     at, out = 0x20, []
     for _ in range(count):
@@ -285,12 +285,12 @@ def msbt_add(data, values):
     other per-message sections (ATR1, TSY1...) or a label that exists already is refused."""
     sections = _sections(data)
     if sorted(m for m, _, _ in sections) != [b'LBL1', b'TXT2']:
-        raise PackError('MSBT com seções por mensagem além de LBL1/TXT2')
+        raise PackError('MSBT contains per-message sections other than LBL1/TXT2')
     labels, texts = msbt_read(data)
     texts = list(texts)
     for label in values:
         if label in labels or not label or len(label) > 255 or not label.isascii():
-            raise PackError(f'Rótulo {label} inválido ou já existente')
+            raise PackError(f'Label {label} is invalid or already exists')
     lbl = next((at, size) for m, at, size in sections if m == b'LBL1')
     body = data[lbl[0] + 0x10:lbl[0] + 0x10 + lbl[1]]
     slots = struct.unpack_from('<I', body, 0)[0]
@@ -331,7 +331,7 @@ def set_texts(data, values):
     texts = list(texts)
     for label, new in values.items():
         if label not in labels:
-            raise PackError(f'Rótulo {label} ausente')
+            raise PackError(f'Missing label {label}')
         i = labels[label]
         old = texts[i].rstrip('\0')
         # A control tag: 0x0E, group, type, parameter size in bytes, parameters. "<tag>Name<tag>" keeps both tags.
@@ -347,7 +347,7 @@ def set_texts(data, values):
 # ------------------------------------------------------------------ Yaz0, BNTX, Tegra block-linear surfaces
 def yaz0_decode(data):
     if data[:4] != b'Yaz0':
-        raise PackError('Yaz0 inválido')
+        raise PackError('Invalid Yaz0')
     size = struct.unpack_from('>I', data, 4)[0]
     out, i = bytearray(), 16
     while len(out) < size:
@@ -389,7 +389,7 @@ def yaz0_store(data, alignment=0):
 def bntx_textures(data):
     """name -> (format, width, height, mips, image bytes, block height log2, data offset) of a Switch BNTX."""
     if data[:4] != b'BNTX':
-        raise PackError('BNTX inválido')
+        raise PackError('Invalid BNTX')
     nx = data.find(b'NX  ')
     count = struct.unpack_from('<I', data, nx + 4)[0]
     infos = struct.unpack_from('<Q', data, nx + 8)[0]
@@ -397,7 +397,7 @@ def bntx_textures(data):
     for i in range(count):
         at = struct.unpack_from('<Q', data, infos + 8 * i)[0]
         if data[at:at + 4] != b'BRTI':
-            raise PackError('BNTX inválido')
+            raise PackError('Invalid BNTX')
         mips = struct.unpack_from('<H', data, at + 0x16)[0]
         fmt, _, width, height = struct.unpack_from('<IIII', data, at + 0x1C)
         layout = struct.unpack_from('<I', data, at + 0x34)[0]
@@ -462,18 +462,18 @@ def bntx_add_textures(data, added):
     blocks, the BRTD data aligned as the original's, the _RLT rebuilt); without textures to add, the same file but
     for the _RLT's encoding of the same pointers."""
     if data[:4] != b'BNTX' or data[0x20:0x24] != b'NX  ':
-        raise PackError('BNTX inválido')
+        raise PackError('Invalid BNTX')
     count, arr, brtd, dic = struct.unpack_from('<IQQQ', data, 0x24)
     first_block = struct.unpack_from('<H', data, 0x16)[0]
     secs, slots = _bntx_slots(data)
     if len(secs) != 2 or secs[0][1] != 0 or secs[1][1] != brtd:
-        raise PackError('BNTX com seções inesperadas')
+        raise PackError('BNTX contains unexpected sections')
     blocks = [struct.unpack_from('<Q', data, arr + 8 * i)[0] for i in range(count)]
     block_size = struct.unpack_from('<I', data, blocks[0] + 8)[0]
     if (first_block != arr + 8 * count or data[first_block:first_block + 4] != b'_STR'
             or any(b != blocks[0] + i * block_size for i, b in enumerate(blocks))
             or secs[0][2] != blocks[0] + count * block_size):
-        raise PackError('BNTX com disposição inesperada')
+        raise PackError('BNTX has an unexpected layout')
     textures = bntx_textures(data)
     names, tex_names = [], []
     o = first_block + 0x18
@@ -489,7 +489,7 @@ def bntx_add_textures(data, added):
         raise PackError('BNTX com _STR/_DIC inesperados')
     for name, template, image in added:
         if name.encode() in tex_names or template not in textures or len(image) != textures[template][4]:
-            raise PackError(f'Textura {name} inválida')
+            raise PackError(f'Texture {name} is invalid')
     total = count + len(added)
     # new layout
     arr_new = arr
@@ -618,7 +618,7 @@ def flan_add_pattern(data, pane, names, first_frame):
     from first_frame on (frame first_frame + k shows names[k]); names it does not list yet are appended to its texture
     list (a name may repeat). The animation's length grows to the last key."""
     if data[:4] != b'FLAN' or data[4:6] != b'\xff\xfe':
-        raise PackError('BFLAN inválido')
+        raise PackError('Invalid BFLAN')
     pai = data.find(b'pai1')
     if pai < 0 or struct.unpack_from('<I', data, 0x0C)[0] != len(data) or pai + struct.unpack_from('<I', data, pai + 4)[0] != len(data):
         raise PackError('BFLAN sem pai1 no fim')
@@ -629,10 +629,10 @@ def flan_add_pattern(data, pane, names, first_frame):
     anim_at = [struct.unpack_from('<I', data, pai + anim_table + 4 * i)[0] for i in range(anims)]
     last = pai + anim_at[-1]
     if data[last:last + 28].rstrip(b'\0') != pane.encode():
-        raise PackError('BFLAN com animação inesperada')
+        raise PackError('BFLAN contains an unexpected animation')
     tag = last + struct.unpack_from('<I', data, last + 0x20)[0]
     if data[last + 0x1C] != 1 or data[tag:tag + 4] != b'FLTP' or struct.unpack_from('<I', data, tag + 4)[0] != 1:
-        raise PackError('BFLAN com animação inesperada')
+        raise PackError('BFLAN contains an unexpected animation')
     entry = tag + struct.unpack_from('<I', data, tag + 8)[0]
     curve, keys, key_at = data[entry + 2], struct.unpack_from('<H', data, entry + 4)[0], struct.unpack_from('<I', data, entry + 8)[0]
     if curve != 1 or entry + key_at + 8 * keys != len(data):
@@ -679,11 +679,11 @@ def cup_select_add_icons(menu_sarc, icons, first_cup=25, places=24, skipped=None
     flan_index = next((i for i, f in enumerate(inner['files']) if f[3][:4] == b'FLAN' and b'FLTP' in f[3]
                        and b'P_CupIcon_00' in f[3]), None)
     if bntx_index is None or flan_index is None:
-        raise PackError('mn_L_CupSlctBtn_00.szs sem BNTX ou animação de ícone')
+        raise PackError('mn_L_CupSlctBtn_00.szs is missing BNTX or icon animation')
     bntx = inner['files'][bntx_index][3]
     slot = bntx_textures(bntx).get('ym_CupIconMushroom^h')
     if not slot or slot[0] != 0x701 or slot[3] != 1:
-        raise PackError('Ícone de copa inesperado no 4.0.1')
+        raise PackError('Unexpected cup icon in 4.0.1')
     fmt, width, height, _, size, layout, at = slot
     added = []
     for k, path in enumerate(icons):
@@ -707,7 +707,7 @@ def cup_select_add_icons(menu_sarc, icons, first_cup=25, places=24, skipped=None
             image = bntx[at:at + size]
         added.append((f'ym_CupIconCT{k:02d}^h', 'ym_CupIconMushroom^h', image))
     if 'ym_CupIconBack^h' not in bntx_textures(bntx) or len(icons) > places:
-        raise PackError('Ícones de copa a mais ou sem o ícone vazio')
+        raise PackError('Extra cup icons or missing empty icon')
     frames = [n for n, _, _ in added] + ['ym_CupIconBack^h'] * (places - len(icons))
     files = {bntx_index: bntx_add_textures(bntx, added),
              flan_index: flan_add_pattern(inner['files'][flan_index][3], 'P_CupIcon_00', frames, first_cup)}
@@ -788,7 +788,7 @@ def bc7_block(data):
     while mode < 8 and not (value >> mode) & 1:
         mode += 1
     if mode not in BC7_MODES:
-        raise PackError(f'Modo BC7 {mode} não suportado')
+        raise PackError(f'Unsupported BC7 mode {mode}')
     read(mode + 1)
     ns, pb, rb, isb, cb, ab, epb, spb, ib, ib2 = BC7_MODES[mode]
     partition, rotation, selection = read(pb), read(rb), read(isb)
@@ -879,7 +879,7 @@ def cup_select_icons(menu_sarc, icons, skipped=None):
     for icon, path in icons.items():
         slot = textures.get(f'ym_CupIcon{icon}^h')
         if not slot or slot[0] != 0x701 or slot[3] != 1:
-            raise PackError(f'Ícone de copa inesperado no 4.0.1: {icon}')
+            raise PackError(f'Unexpected cup icon in 4.0.1: {icon}')
         source = Path(path).read_bytes()
         tex = next(iter(bntx_textures(source).values()))
         decode = {0xB01: rgba8_linear, 0xB06: rgba8_linear, 0x1C01: bc3_rgba, 0x1C06: bc3_rgba,
@@ -907,7 +907,7 @@ def locate(source):
     for candidate in (source, source / TITLE, source / 'contents' / TITLE, source / 'atmosphere/contents' / TITLE):
         if (candidate / 'romfs/Course/CT_00').is_dir():
             return candidate
-    raise PackError('Pasta do CTGP Deluxe não encontrada. Selecione a pasta extraída do ZIP (com atmosphere/).')
+    raise PackError('CTGP Deluxe folder not found. Select the folder extracted from the ZIP (containing atmosphere/).')
 
 
 def sha256(path):
@@ -918,7 +918,7 @@ def sha256(path):
 def slots(layout='base'):
     """[(ct index, cup index, folders, name label, music bases, picture)], cup by cup."""
     if layout not in LAYOUTS:
-        raise PackError(f'Disposição desconhecida: {layout}')
+        raise PackError(f'Unknown layout: {layout}')
     out = []
     for c, (_, _, courses) in enumerate(LAYOUTS[layout]):
         for k, course in enumerate(courses):
@@ -981,7 +981,7 @@ def plan_course_audio(files, source, borrowed, destination, ct, layout):
     named = source / f'Course_CT_{ct:02X}.bars'
     bank = named if named.is_file() else banks[0] if len(banks) == 1 else None
     if bank is None and banks:
-        raise PackError(f'Bancos de áudio ambíguos em {source.name}')
+        raise PackError(f'Ambiguous audio banks in {source.name}')
     directory = f'Course/{destination}/'
     common = source / 'Course.bars'
     if not common.is_file():
@@ -1038,30 +1038,30 @@ def omit_music_prefetch(romfs, files, streams):
         return
     bank = bytearray(bank_path.read_bytes())
     if len(bank) < 16 or bank[:4] != b'BARS' or bank[8:12] != b'\xff\xfe\x01\x01':
-        raise PackError('Banco de música BARS inválido')
+        raise PackError('Invalid BARS music bank')
     size, count = struct.unpack_from('<I4xI', bank, 4)
     end = 16 + count * 12
     if size != len(bank) or end > size:
-        raise PackError('Banco de música BARS truncado')
+        raise PackError('Truncated BARS music bank')
     changed = False
     for entry in range(16 + count * 4, end, 8):
         meta, audio = struct.unpack_from('<II', bank, entry)
         if audio == 0xffffffff:
             continue
         if not end <= audio <= size - 4:
-            raise PackError('Áudio fora do banco BARS')
+            raise PackError('Audio data is outside the BARS bank')
         if bank[audio:audio + 4] != b'FSTP':
             continue
         if not end <= meta <= size - 28 or bank[meta:meta + 4] != b'AMTA':
-            raise PackError('Metadados de música AMTA inválidos')
+            raise PackError('Invalid AMTA music metadata')
         length = struct.unpack_from('<I', bank, meta + 8)[0]
         strings = meta + struct.unpack_from('<I', bank, meta + 24)[0]
         if not meta + 28 <= strings <= meta + length - 9 or meta + length > size or bank[strings:strings + 4] != b'STRG':
-            raise PackError('Nomes de música fora do banco AMTA')
+            raise PackError('Music names are outside the AMTA bank')
         start = strings + 8
         stop = bank.find(b'\0', start, meta + length)
         if stop < 0:
-            raise PackError('Nome de música inválido no banco AMTA')
+            raise PackError('Invalid music name in the AMTA bank')
         if bytes(bank[start:stop]) in streams:
             struct.pack_into('<I', bank, entry + 4, 0xffffffff)
             changed = True
@@ -1077,7 +1077,7 @@ def course_music(ct_romfs, base_stream, index, kind, stock_music):
         stock = base_stream / f'pBGM_{stock_music[index]}_{kind}.bfstm'
         if stock.is_file():
             return stock
-        raise PackError(f'Música original ausente no RomFS: {stock.name}')
+        raise PackError(f'Original music is missing from RomFS: {stock.name}')
     return None
 
 
@@ -1124,7 +1124,7 @@ def plan(title, romfs, layout='base', notes=None):
             if not (course / name).is_file():
                 raise PackError(f'CTGP incompleto: Course/CT_{i:02X}/{name}')
     if not (romfs / 'Course/Gu_FirstCircuit/course_model.szs').is_file():
-        raise PackError('RomFS do MK8 4.0.1 não encontrado.')
+        raise PackError('MK8 4.0.1 RomFS not found.')
     plugin = ct_romfs / 'skyline/plugins/CTGPDX.nro'
     stock_music = CT_STOCK_MUSIC if plugin.is_file() and sha256(plugin) == PLUGIN_111 else {}
     if layout == 'added':
@@ -1221,7 +1221,7 @@ def build(title, romfs, output, link=True, layout='base'):
     files = plan(title, romfs, layout)
     stage = output.with_name(output.name + '.stage')
     if output.exists() or stage.exists():
-        raise PackError(f'Destino já existe: {output}')
+        raise PackError(f'Destination already exists: {output}')
     record = {}
     try:
         for rel, source in sorted(files.items()):
@@ -1266,7 +1266,7 @@ def verify(output):
     output = Path(output)
     manifest = json.loads((output / 'manifest.json').read_text(encoding='utf-8'))
     if manifest.get('kind') != 'ctgp-deluxe' or manifest.get('schema') != 1:
-        raise PackError('Manifesto do CTGP inválido')
+        raise PackError('Invalid CTGP manifest')
     romfs = output / 'romfs'
     for rel, entry in manifest['files'].items():
         path = romfs / rel
@@ -1274,5 +1274,5 @@ def verify(output):
             raise PackError(f'CTGP: arquivo ausente ou alterado: {rel}')
     present = sum(1 for p in romfs.rglob('*') if p.is_file())
     if present != len(manifest['files']):
-        raise PackError('CTGP: arquivos inesperados na sobreposição')
+        raise PackError('CTGP: unexpected files in overlay')
     return manifest
