@@ -144,7 +144,7 @@ pub fn run() -> Result<i32> {
             if let Ok(icd) = std::fs::read_to_string(sdk.join("vulkan-driver.path")) {
                 let icd = icd.trim();
                 if !icd.is_empty() && std::path::Path::new(icd).is_file() {
-                    std::env::set_var("VK_ICD_FILENAMES", icd.clone());
+                    std::env::set_var("VK_ICD_FILENAMES", icd);
                     std::env::set_var("VK_DRIVER_FILES", icd);
                 }
             }
