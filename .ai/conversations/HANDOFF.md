@@ -45,3 +45,12 @@ Removed the Homebrew dependency from PR #2 (`macos-arm64`) for `nvd123-YT/MK8-Ma
 - PR #2 is merged as `7fa28a06da9880143a3bafa399735db26ba04b3f`. Follow-up commit `64a004b736fac4869e3bafa297195bd4381adecf` changes the hosted macOS runner from `macos-26` to `macos-15` (Apple Silicon ARM64).
 - The macOS hosted runner has repeatedly remained queued before any steps start. Do not claim a DMG is built or push `v1.0` until a successful macOS build and `macos-packages` artifact are verified.
 - The requested v1.0 tag is intentionally not created in this version-bump change. Current public release list was empty at the time of inspection.
+
+## 2026-12-07 — First real Apple Silicon release build and dependency-pin repair
+
+- Release run #2 (`47861572733`, tag `v1.0`, attempt 8) did obtain a native macOS ARM64 runner. Checkout, Python setup, icon normalization, Rust toolchain, formatting, Clippy and Rust tests passed. The first failed step was `Fetch pinned source and prepare Apple Silicon dependencies`.
+- Exact failure: micromamba could not solve `ffmpeg=8.1.2=*_lgpl_*`. Actual conda-forge Apple Silicon LGPL package build strings start with `lgpl_` (for example `ffmpeg-8.1.2-lgpl_h1d9c18f_12.conda`); the previous selector required `_lgpl_` as a middle substring and could not match.
+- Fixed `scripts/setup-macos.py` to select `ffmpeg=8.1.2=lgpl_*`; updated `tests/test_tool_setup.py` to assert the license-safe selector.
+- Commits on `master`: `2f503628e695e31cb64e5618b2988d8cc59a1672` (setup), `fbc56286d7690b43032226a97c340fde7963448f` (regression), `81d73d4da5cbae33eb7c58e6b588a7953f480879` (verification workflow).
+- Added `.github/workflows/verify-macos.yml`; it calls the same reusable macOS package job on relevant pushes to master and supports manual dispatch.
+- Latest verification run `47899575067` is queued. The original tag-based v1.0 release run is failed on its old tagged commit; publish was skipped. No macOS DMG is available, so v1.0 is not ready to publish.
