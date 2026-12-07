@@ -1679,6 +1679,7 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
 
+    #[cfg(any(windows, target_os = "linux"))]
     #[test]
     fn dll_search_reads_extra_libraries_and_common_nested_layouts() {
         let root = std::env::temp_dir().join(format!("mk8-dll-discovery-{}", std::process::id()));

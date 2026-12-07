@@ -63,7 +63,7 @@ Para iniciar o modo Solo por um atalho no Steam Deck, consulte o [comando para D
 
 ## Início rápido
 
-No Apple Silicon, abra o DMG, arraste **MK8-online.app** para Aplicativos e abra o app. A primeira configuração de Ferramentas exige Homebrew; no macOS 26, prefira o SDK LunarG com KosmicKrisp. MoltenVK do Homebrew é a alternativa.\n\nO launcher salva automaticamente os caminhos dos pacotes e das chaves em **Arquivos do jogo**.
+No Apple Silicon, abra o DMG, arraste **MK8-online.app** para Aplicativos e abra o app. A primeira configuração de Ferramentas exige Homebrew; no macOS 26, prefira o SDK LunarG com KosmicKrisp. MoltenVK do Homebrew é a alternativa. Salas Steam com convites de amigos ainda não são suportadas nesta primeira build para macOS.\n\nO launcher salva automaticamente os caminhos dos pacotes e das chaves em **Arquivos do jogo**.
 
 1. Execute o instalador e escolha as pastas do aplicativo e dos dados. Não é preciso ser administrador.
 2. Em **Instalar → Arquivos do jogo**, escolha **Pacotes do jogo** para extrair o jogo base e a atualização 4.0.1 com as chaves do console, ou **Pasta já extraída** para o launcher conferir o executável, os recursos e os metadados da 4.0.1.
