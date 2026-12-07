@@ -241,7 +241,7 @@ def validate(output, validate_game_identity):
             count += 1
             size += path.stat().st_size
     if expected_count <= 0 or (count, size) != (expected_count, expected_bytes):
-        raise ValueError("RomFS incompleto para o perfil 4.0.1.")
+        raise ValueError("RomFS is incomplete for the 4.0.1 profile.")
     return dict(exefs=str(exefs), romfs=str(romfs), nacp=str(nacp))
 
 

@@ -89,7 +89,7 @@ pub fn progress(log: &str) -> (f64, String) {
             }
         } else if line.starts_with("Full preparation required:") {
             runtime_update = false;
-            phase = "Preparando a build completa".into();
+            phase = "Preparing the full build".into();
         } else if line.starts_with("Import: rebuilding") {
             set(1.0, "Reading game packages");
         } else if line.starts_with("Import: applying") {
@@ -280,7 +280,7 @@ fn failure_detail(log: &str) -> String {
         .lines()
         .map(str::trim)
         .filter(|line| {
-            !line.is_empty() && !line.starts_with("Etapa:") && !line.starts_with("progress ")
+            !line.is_empty() && !line.starts_with("Step:") && !line.starts_with("progress ")
         })
         .collect();
     let Some(last) = lines.last() else {
@@ -300,7 +300,7 @@ fn failure_detail(log: &str) -> String {
     }
     let reason: String = reason.chars().take(300).collect();
     let reason = reason.trim_end_matches('.');
-    format!("Preparation interrupted: {reason}. Consulte o log; ao tentar de novo, as etapas concluídas são reaproveitadas.")
+    format!("Preparation interrupted: {reason}. Check the log; completed steps will be reused on the next attempt.")
 }
 
 /// A Python exception line: "ValueError: ...", "MemoryError", "subprocess.CalledProcessError: ...".
@@ -538,13 +538,13 @@ mod tests {
     #[test]
     fn progress_follows_the_build_stages() {
         assert_eq!(progress("").0, 0.0);
-        let import = "Import: rebuilding NCA files from the packages.\nImport: applying atualização\n";
+        let import = "Import: rebuilding NCA files from the packages.\nImport: applying the update\n";
         let (p, phase) = progress(import);
         assert_eq!(p, 3.0);
-        assert!(phase.starts_with("Extraindo"));
+        assert!(phase.starts_with("Extracting"));
         let mut log = String::from(import);
         log += "Import 4.0.1 verified.\nMK8: verifying inputs and runtime.\nStep: validate and adapt runtime\n";
-        log += "Step: translate AArch64 para C e preparar runtime Windows em paralelo.\nRuntime Windows: 13/210 unidades\n";
+        log += "Step: translate AArch64 to C and prepare the Windows runtime in parallel.\nWindows runtime: 13/210 units\n";
         assert_eq!(progress(&log).0, 9.0);
         // One of three modules half done: a sixth of the translation share.
         log += "subsdk0: progress 500/1000 files 3\n";
@@ -553,7 +553,7 @@ mod tests {
         assert_eq!(phase, "Translating game code");
         log += "subsdk0: wrote 115 chunks, 11s total\nsdk: progress 10/20 files 1\nC generation completed in 261.3 s.\n";
         assert_eq!(progress(&log).0, 21.0);
-        log += "Native compilation: 8 compiladores, 484 unidades.\nNative compilation: 242/484 unidades\n";
+        log += "Native compilation: 8 compilers, 484 units.\nNative compilation: 242/484 units\n";
         let (p, phase) = progress(&log);
         assert!((p - 48.0).abs() < 1e-9, "{p}");
         assert_eq!(phase, "Compiling for your PC");
@@ -563,7 +563,7 @@ mod tests {
         assert_eq!(progress(&log).0, 88.0);
         log += "Step: prepare game data.\n";
         assert_eq!(progress(&log), (90.0, "Preparing game data".into()));
-        log += "Build experimental integrada. Use Testar solo experimental.\n";
+        log += "Experimental build integrated. Use Test Experimental Solo.\n";
         assert_eq!(progress(&log), (100.0, "Completed".into()));
     }
 
@@ -577,8 +577,8 @@ mod tests {
             (47.5, "Updating the runtime only".into())
         );
         assert_eq!(
-            progress(&format!("{update}Full preparation required: incompatível.\n")).1,
-            "Preparando a build completa"
+            progress(&format!("{update}Full preparation required: incompatible.\n")).1,
+            "Preparing the full build"
         );
         assert_eq!(
             progress(&format!(
