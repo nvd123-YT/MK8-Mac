@@ -129,7 +129,7 @@ bool mk8_collect_text(unsigned id,const char *label,char *buf,size_t cap,const c
 }
 void mk8_collect_exit_feedback(bool failed,const char *message) {
     if (failed) {
-        const char *label=mk8_menu_text(mk8_menu_language(),"Save failed","Falha ao salvar","Error al guardar");
+        const char *label=mk8_menu_text(mk8_menu_language(), "Save failed", "Error al guardar");
         mk8_collect_row(0,label,"",message,false,false);
     } else render_exit=true;
 }
@@ -170,7 +170,7 @@ static void mk8_native_rows_pump(float scale) {
         else {
             auto lang=mk8_menu_language();
             const Mk8PlaySession local{};
-            mk8_collect_row(0,"Nextendo",mk8_menu_text(lang,"Offline","Offline","Sin conexión"),
+            mk8_collect_row(0,"Nextendo",mk8_menu_text(lang, "Offline", "Sin conexión"),
                 mk8_menu_play_text(lang,&local,PLAY_INSTRUCTION),false,false);
         }
     };

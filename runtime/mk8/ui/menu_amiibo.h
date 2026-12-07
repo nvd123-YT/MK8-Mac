@@ -158,7 +158,7 @@ static void mk8_amiibo_poll_dialogs(Mk8MenuLanguage language) {
             mk8_nfp_ui_status(active, sizeof active);
             char msg[160];
             snprintf(msg, sizeof msg, "%s: %s",
-                     mk8_menu_text(language, "amiibo scanned", "amiibo lido", "amiibo escaneado"),
+                     mk8_menu_text(language, "amiibo scanned", "amiibo escaneado"),
                      active[0] ? active : file_path);
             menu_notice(msg, 4);
             g_amiibo_popup_open.store(false);

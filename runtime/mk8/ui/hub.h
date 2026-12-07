@@ -40,7 +40,7 @@ static bool mk8_hub_enabled() {
     return !value || strcmp(value, "0");
 }
 
-static const char *hub_text(const char *pt, const char *en, const char *es) { return mk8_ui_text(pt, en, es); }
+static const char *hub_text(const char *en, const char *es) { return mk8_ui_text(en, es); }
 
 static void mk8_nextendo_start_notice() {
     static bool checked;
@@ -51,7 +51,7 @@ static void mk8_nextendo_start_notice() {
     if (!mii || !*mii || !nextendo_pid() || net_backend() != NET_BACKEND_NEXTENDO) return;
     bool named = nextendo_username(account, sizeof account);
     snprintf(message, sizeof message, "%s%s%s  ·  Mii: %s",
-             hub_text("Jogando via Nextendo", "Playing on Nextendo", "Jugando en Nextendo"),
+             hub_text("Playing on Nextendo", "Jugando en Nextendo"),
              named ? "  ·  " : "", named ? account : "", mii);
     menu_notice(message, 7);
 }
@@ -88,8 +88,8 @@ static void mk8_hub_icon(ImDrawList *d, ImVec2 p, float s, int kind, ImU32 ink) 
 
 static void mk8_hub_draw(float scale) {
     static const Mk8MenuLanguage language = mk8_menu_language();
-    auto tr = [](const char *en, const char *pt, const char *es) {
-        return mk8_menu_text(language, en, pt, es);
+    auto tr = [](const char *en, const char *es) {
+        return mk8_menu_text(language, en, es);
     };
     static int page = MENU_PLAY, settings_page = MENU_QUICK;
     static int account_return=-1;
@@ -327,7 +327,7 @@ static void mk8_hub_draw(float scale) {
         if (settings_page == MENU_QUICK) {
             for (const auto &row : mk8_menu_quick) {
                 const Mk8MenuOption *o=mk8_menu_option(row.id);
-                const char *label=tr(o->label,row.pt,row.es);
+                const char *label=tr(o->label,row.es);
                 if (row.id==MK8_MENU_VOLUME) {
                     int volume=mk8_settings_volume_percent();
                     ImGui::SetNextItemWidth(400*scale);
