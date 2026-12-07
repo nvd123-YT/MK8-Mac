@@ -33,6 +33,18 @@ def dotnet_license(engine, name, *, macos=MACOS, windows=WINDOWS):
         prefix = engine.parent.parent
         for package in ("dotnet-sdk", "dotnet-runtime", "dotnet"):
             candidates.append(prefix / "info/licenses" / package / name)
+        # Micromamba keeps each downloaded conda package, including its
+        # about/license metadata, in the root-prefix package cache. Those
+        # info/licenses files are not copied into the active environment.
+        mamba_root = os.environ.get("MAMBA_ROOT_PREFIX")
+        if mamba_root:
+            package_cache = Path(mamba_root).expanduser() / "pkgs"
+            for package in ("dotnet-sdk", "dotnet-runtime", "dotnet"):
+                for pattern in (
+                    f"{package}-*/info/licenses/{package}/{name}",
+                    f"{package}-*/info/licenses/{name}",
+                ):
+                    candidates.extend(sorted(package_cache.glob(pattern), reverse=True))
         candidates.extend((
             prefix / "share/licenses/dotnet" / name,
             prefix / "share/doc/dotnet" / name,
