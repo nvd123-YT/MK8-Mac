@@ -62,8 +62,10 @@ def app_bundle(binary, destination, version):
         "MK8-online for Apple Silicon\n\n"
         "Drag MK8-online.app into Applications, then open it. On first launch, use Install → Game files "
         "to select your own base game, 4.0.1 update and prod.keys. Choose Prepare game to compile locally.\n\n"
-        "The first Tools setup requires Homebrew. macOS 26 with the LunarG Vulkan SDK and KosmicKrisp is "
-        "preferred; Homebrew MoltenVK is used as a fallback. The launcher never includes game files or keys.\n\n"
+        "The first Tools setup downloads a private Apple Silicon toolchain into the user's data folder. "
+        "Homebrew and administrator access are not required. The LunarG Vulkan SDK's KosmicKrisp driver "
+        "is preferred when installed; otherwise the private MoltenVK package is used. "
+        "The launcher never includes game files or keys.\n\n"
         "This automated build is ad-hoc signed and not notarized. macOS may require Control-click → Open "
         "the first time.\n",
         encoding="utf-8",
