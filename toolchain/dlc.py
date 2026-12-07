@@ -1,4 +1,4 @@
-"""Adapta descoberta e armazenamento do DLC na cópia verificada do runtime."""
+"""Adapts DLC discovery and storage in the verified runtime copy."""
 
 
 def prepare(runtime):
@@ -17,7 +17,7 @@ SERVICE("aoc:u", aoc_u) {
 }
 '''
     if text.count(original) != 1:
-        raise ValueError("DLC: serviço aoc:u não corresponde ao upstream verificado.")
+        raise ValueError("DLC: aoc:u service does not match the verified upstream.")
     misc.write_text(text.replace(original, '''void mk8_add_on_content(Service *, IpcReq *, IpcResp *);
 SERVICE("aoc:u", aoc_u) { mk8_add_on_content(s, req, resp); }
 '''), encoding="utf-8")
@@ -35,7 +35,7 @@ SERVICE("aoc:u", aoc_u) { mk8_add_on_content(s, req, resp); }
     if (length < 0 || (size_t)length >= sizeof dir) return NULL;'''
     forms = text.count(path) + text.count(mii_path)
     if text.count(anchor) != 1 or forms != 1:
-        raise ValueError("DLC: armazenamento por título não corresponde ao upstream verificado.")
+        raise ValueError("DLC: title-based storage does not match the verified upstream.")
     text = text.replace(anchor, '''extern int mk8_dlc_storage_path(uint64_t, char *, size_t);
 ''' + anchor + '''    char dlc_dir[16384];
     int dlc = mk8_dlc_storage_path(data_id, dlc_dir, sizeof dlc_dir);
