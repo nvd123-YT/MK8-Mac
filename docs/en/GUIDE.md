@@ -50,7 +50,7 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 
 **Language:** the launcher and installer offer English, Português (Brasil) and Español (**Language / Idioma**). The game's language is set separately, in **Play → Language**.
 
-**Install → Prepare game → Tools** shows tool progress and logs and lets you install tools separately. CPython comes from the pinned official NuGet package. On macOS, the first setup uses the standalone ARM64 micromamba executable to create a private conda-forge environment containing CPython 3.12, the .NET 10 SDK/runtime, SDL3, shaderc, LGPL FFmpeg, Vulkan headers/loader and MoltenVK. The environment stays under the app's user-writable data folder; no Homebrew or administrator access is needed. The LunarG SDK's KosmicKrisp driver is selected when detected, otherwise the private MoltenVK driver is used. The launcher verifies the bootstrap executable and package hashes.
+**Install → Prepare game → Tools** shows tool progress and logs and lets you install tools separately. CPython comes from the pinned official NuGet package. On macOS, the first setup uses the standalone ARM64 micromamba executable to create a private conda-forge environment containing CPython 3.12, the .NET 10 SDK/runtime, SDL3, shaderc, LGPL FFmpeg, Vulkan headers/loader, MoltenVK, CMake and Ninja. The environment stays under the app's user-writable data folder; no Homebrew or administrator access is needed. The LunarG SDK's KosmicKrisp driver is selected when detected, otherwise the private MoltenVK driver is used. The launcher verifies the bootstrap executable and package hashes.
 
 ## Updating, portable mode and uninstalling
 
