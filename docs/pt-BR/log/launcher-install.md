@@ -2,7 +2,11 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
-## Sair no menu principal do F1 (#313) — 06/12/2026
+### Configuração do macOS sem Homebrew — 07/12/2026
+
+A configuração anterior da versão 0.7.2 chamava o Homebrew para instalar Python, .NET, SDL3, FFmpeg, shaderc e pacotes Vulkan, enquanto o linker nativo procurava as bibliotecas no prefixo do Homebrew. Isso bloqueava a primeira build em Macs gerenciados sem Homebrew ou acesso de administrador. A nova configuração baixa o executável ARM64 standalone do micromamba 2.10.0-0 com SHA-256 fixado, cria um ambiente conda-forge privado dentro da pasta de ferramentas gravável pelo usuário e direciona CPython, .NET, pkg-config e o linker do host para esse prefixo. O ambiente fixa .NET 10, SDL3, shaderc, FFmpeg LGPL, loader/headers Vulkan e MoltenVK. Um driver KosmicKrisp do SDK LunarG instalado continua sendo uma preferência opcional. O wrapper usa o `python3` já fornecido pelo Command Line Tools da Apple; a verificação de hashes dos downloads é compatível com o Python do sistema. A validação automatizada e a validação em Mac físico são acompanhadas separadamente: uma build hospedada aprovada não substitui um teste de primeira execução no Mac do usuário.
+
+# Sair no menu principal do F1 (#313) — 06/12/2026
 
 Sair fica abaixo de Ajustes no menu nativo do F1 e na barra lateral do menu alternativo. As três ações ainda pedem confirmação e salvam os ajustes antes de sair. No runtime 4.0.1 para Windows, entradas automatizadas abriram a nova opção, cancelaram a confirmação de saída e voltaram com o foco em Sair. Sem o layout privado numa cópia isolada, o menu alternativo também mostrou as três ações. Passaram dez regressões compiladas, incluindo confirmação, falha ao salvar e navegação por teclado, controle e ponteiro.
 
