@@ -250,7 +250,7 @@ fn cache_lock(dir: &Path) -> Result<fs::File> {
         .open(dir.join(".install.lock"))
         .map_err(|error| error.to_string())?;
     lock.try_lock()
-        .map_err(|error| format!("Outra instância está atualizando o cache FidelityFX: {error}"))?;
+        .map_err(|error| format!("Another instance is updating the FidelityFX cache: {error}"))?;
     Ok(lock)
 }
 
@@ -294,11 +294,11 @@ impl Job {
         mk8_build_manager::isolate_process_group(&mut command);
         let mut child = command
             .spawn()
-            .map_err(|error| format!("Não foi possível iniciar a instalação do FSR: {error}"))?;
+            .map_err(|error| format!("Could not start the FSR installation: {error}"))?;
         let mut input = child
             .stdin
             .take()
-            .ok_or("O processo de instalação do FSR não aceitou a solicitação.")?;
+            .ok_or("The FSR installer process did not accept the request.")?;
         serde_json::to_writer(&mut input, &request).map_err(|error| error.to_string())?;
         input.write_all(b"\n").map_err(|error| error.to_string())?;
         drop(input);
@@ -307,14 +307,14 @@ impl Job {
             child
                 .stdout
                 .take()
-                .ok_or("O processo de instalação do FSR não respondeu.")?,
+                .ok_or("The FSR installer process did not respond.")?,
         )
         .read_line(&mut reply)
         .map_err(|error| error.to_string())?;
         if reply.trim() != "READY" {
             let _ = child.wait();
             return Err(format!(
-                "Não foi possível iniciar a instalação do FSR: {}",
+                "Could not start the FSR installation: {}",
                 reply.trim()
             ));
         }
@@ -332,7 +332,7 @@ impl Job {
 
     pub fn cancel(&mut self) -> Result<()> {
         mk8_build_manager::terminate_tree(&mut self.child)?;
-        self.record_interruption("Instalação do FSR cancelada pelo usuário.");
+        self.record_interruption("FSR installation cancelled by the user.");
         Ok(())
     }
 
@@ -365,7 +365,7 @@ pub fn run_from_stdin() -> Result<i32> {
             return Ok(1);
         }
     };
-    set_progress(&request.fsr_dir, "starting", 0, "Iniciando instalação…")?;
+    set_progress(&request.fsr_dir, "starting", 0, "Starting installation…")?;
     crate::fsr::write_atomic(&request.fsr_dir.join("job-id"), request.job_id.as_bytes())?;
     mk8_build_manager::supervisor::ready()?;
     match install(&request) {
@@ -394,7 +394,7 @@ fn install(request: &Request) -> Result<()> {
     )?;
     if !crate::fsr::terms_accepted(dir) {
         return Err(
-            "Aceite os termos da licença da AMD nesta página antes de baixar o SDK.".into(),
+            "Accept the AMD license terms on this page before downloading the SDK.".into(),
         );
     }
     ensure_license(dir)?;
@@ -403,7 +403,7 @@ fn install(request: &Request) -> Result<()> {
     #[cfg(target_os = "linux")]
     return install_linux_provider(request, dir);
     #[cfg(not(any(windows, target_os = "linux")))]
-    return Err("A instalação do FSR só está disponível no Linux e no Windows.".into());
+    return Err("FSR installation is only available on Linux and Windows.".into());
 }
 
 #[cfg(target_os = "linux")]
@@ -415,7 +415,7 @@ enum DxcInput {
 #[cfg(target_os = "linux")]
 fn install_linux_provider(request: &Request, dir: &Path) -> Result<()> {
     if request.build_upscaler && request.build_fsr4 {
-        return Err("Selecione apenas uma versão de ampliação para instalar.".into());
+        return Err("Select only one upscaling version to install.".into());
     }
     if !request.build_upscaler && !request.build_fsr4 && !request.build_framegeneration {
         return Err(
@@ -425,19 +425,19 @@ fn install_linux_provider(request: &Request, dir: &Path) -> Result<()> {
     }
     if request.build_framegeneration && !request.root.join(BUILD_SCRIPT).is_file() {
         return Err(format!(
-            "O script de build não existe: {}. Consulte o contrato na página FSR/launcher.",
+            "Build script does not exist: {}. See the contract on the FSR/launcher page.",
             request.root.join(BUILD_SCRIPT).display()
         ));
     }
     if request.build_upscaler && !request.root.join(BUILD_UPSCALER_SCRIPT).is_file() {
         return Err(format!(
-            "O script do upscaler não existe: {}. Consulte o contrato na página FSR/launcher.",
+            "Upscaler script does not exist: {}. See the contract on the FSR/launcher page.",
             request.root.join(BUILD_UPSCALER_SCRIPT).display()
         ));
     }
     if request.build_fsr4 && !request.root.join(BUILD_FSR4_SCRIPT).is_file() {
         return Err(format!(
-            "O script do FSR 4.1.2 não existe: {}. Consulte o contrato na página FSR/launcher.",
+            "FSR 4.1.2 script does not exist: {}. See the contract on the FSR/launcher page.",
             request.root.join(BUILD_FSR4_SCRIPT).display()
         ));
     }
@@ -446,7 +446,7 @@ fn install_linux_provider(request: &Request, dir: &Path) -> Result<()> {
         record_upscaler_state(dir, UPSCALER_VERSION)?;
         append_log(
             dir,
-            &format!("provedor FSR {UPSCALER_VERSION} já instalado; reutilizando."),
+            &format!("FSR {UPSCALER_VERSION} provider is already installed; reusing it."),
         )?;
     }
     let reuse_fsr4 = request.build_fsr4 && upscaler_ready(dir, FSR4_VERSION);
@@ -454,7 +454,7 @@ fn install_linux_provider(request: &Request, dir: &Path) -> Result<()> {
         record_upscaler_state(dir, FSR4_VERSION)?;
         append_log(
             dir,
-            &format!("provedor FSR {FSR4_VERSION} já instalado; reutilizando."),
+            &format!("FSR {FSR4_VERSION} provider is already installed; reusing it."),
         )?;
     }
     let build_up = request.build_upscaler && !reuse_upscaler;
@@ -464,7 +464,7 @@ fn install_linux_provider(request: &Request, dir: &Path) -> Result<()> {
             dir,
             "done",
             100,
-            "Os componentes FSR selecionados já estão instalados.",
+            "The selected FSR components are already installed.",
         )?;
         return Ok(());
     }
@@ -477,7 +477,7 @@ fn install_linux_provider(request: &Request, dir: &Path) -> Result<()> {
         Some(if dxc.found && !dxc.archive {
             DxcInput::Binary(dxc.path)
         } else if !request.dxc.is_empty() && !dxc.found {
-            return Err(format!("DXC não encontrado em {}.", request.dxc));
+            return Err(format!("DXC was not found at {}.", request.dxc));
         } else {
             set_progress(
                 dir,
@@ -497,7 +497,7 @@ fn install_linux_provider(request: &Request, dir: &Path) -> Result<()> {
             &request.root.join(BUILD_SCRIPT),
             dxc_input
                 .as_ref()
-                .ok_or("Compilador DXC ausente para a geração de quadros.")?,
+                .ok_or("DXC compiler is missing for frame generation.")?,
             build_up || build_four,
         )?;
     }
@@ -527,12 +527,12 @@ fn install_signed_dlls(dir: &Path) -> Result<()> {
             && crate::fsr::sha256_file(&target).is_ok_and(|hash| hash == dll.sha256);
         let base = 5 + (index as u8 * 25);
         if valid {
-            append_log(dir, &format!("{}: já em cache e conferido", dll.name))?;
+            append_log(dir, &format!("{}: already cached and verified", dll.name))?;
             set_progress(
                 dir,
                 "download",
                 base,
-                &format!("{} já está em cache e confere.", dll.name),
+                &format!("{} is already cached and verified.", dll.name),
             )?;
             continue;
         }
@@ -556,7 +556,7 @@ fn install_signed_dlls(dir: &Path) -> Result<()> {
             .arg(&part)
             .args(["--url", dll.url])
             .output()
-            .map_err(|_| "Não foi possível iniciar o cliente HTTPS (curl).".to_string())?;
+            .map_err(|_| "Could not start the HTTPS client (curl).".to_string())?;
         if !output.status.success() {
             let _ = fs::remove_file(&part);
             return Err(format!(
@@ -571,7 +571,7 @@ fn install_signed_dlls(dir: &Path) -> Result<()> {
             &format!("{}: {} bytes, sha256={}", dll.name, dll.bytes, dll.sha256),
         )?;
     }
-    set_progress(dir, "verify", 90, "Lendo as versões das DLLs assinadas…")?;
+    set_progress(dir, "verify", 90, "Reading signed DLL versions…")?;
     let upscaler = provider_version_for(
         &crate::fsr::upscaler_lib(dir),
         FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE,
@@ -584,8 +584,8 @@ fn install_signed_dlls(dir: &Path) -> Result<()> {
     .ok();
     let version = format!(
         "upscaling {} · frame generation {}",
-        upscaler.as_deref().unwrap_or("não informada"),
-        framegeneration.as_deref().unwrap_or("não informada")
+        upscaler.as_deref().unwrap_or("not reported"),
+        framegeneration.as_deref().unwrap_or("not reported")
     );
     let provider = crate::fsr::framegeneration_lib(dir);
     let sha256 = crate::fsr::sha256_file(&provider)?;
@@ -628,7 +628,7 @@ fn build_provider(
         dir,
         "build",
         15,
-        "Compilando o provedor FSR (pode levar vários minutos)…",
+        "Building the FSR provider (this may take several minutes)…",
     )?;
     let mut command = Command::new(python(&request.root));
     command
@@ -679,12 +679,12 @@ fn build_provider(
     )?;
     let mut child = command.spawn().map_err(|error| {
         format!(
-            "Não foi possível executar {}: {error}",
+            "Could not execute {}: {error}",
             python(&request.root).display()
         )
     })?;
-    let stdout = child.stdout.take().ok_or("Build sem saída padrão.")?;
-    let stderr = child.stderr.take().ok_or("Build sem saída de erro.")?;
+    let stdout = child.stdout.take().ok_or("Build process has no standard output.")?;
+    let stderr = child.stderr.take().ok_or("Build process has no standard error output.")?;
     let log = dir.join(BUILD_LOG);
     let stderr_log = log.clone();
     let stderr_thread = std::thread::spawn(move || {
@@ -733,21 +733,21 @@ fn build_provider(
     let produced = next.join(
         Path::new(PROVIDER_REL)
             .file_name()
-            .ok_or("Caminho do provedor inválido.")?,
+            .ok_or("Invalid provider path.")?,
     );
     let meta = fs::metadata(&produced)
         .map_err(|_| format!("A build terminou sem criar {}.", produced.display()))?;
     if !meta.is_file() || meta.len() == 0 {
         return Err(format!(
-            "A build criou um provedor vazio ou inválido: {}.",
+            "The build produced an empty or invalid provider: {}.",
             produced.display()
         ));
     }
-    set_progress(dir, "verify", 96, "Lendo a versão do provedor compilado…")?;
+    set_progress(dir, "verify", 96, "Reading the compiled provider version…")?;
     let version = provider_version(&produced)?;
     ensure_license(dir)?;
     fs::copy(crate::fsr::license_path(dir), next.join(LICENSE_FILE))
-        .map_err(|error| format!("Não foi possível copiar a licença para o provedor: {error}"))?;
+        .map_err(|error| format!("Could not copy the license to the provider: {error}"))?;
     publish_provider(dir, &next)?;
     let provider = crate::fsr::provider_path(dir);
     let sha256 = crate::fsr::sha256_file(&provider)?;
@@ -760,7 +760,7 @@ fn build_provider(
             dir,
             "build",
             70,
-            "Provedor de frame generation pronto; continuando a instalação…",
+            "Frame generation provider is ready; continuing installation…",
         )?;
     } else {
         set_progress(
@@ -791,7 +791,7 @@ fn installed_upscaler_version(dir: &Path, version: &str) -> Option<String> {
         Err(error) => {
             let _ = append_log(
                 dir,
-                &format!("O upscaler instalado não pôde ser consultado: {error}"),
+                &format!("Could not query the installed upscaler: {error}"),
             );
             None
         }
@@ -893,7 +893,7 @@ fn build_upscaler(request: &Request, dir: &Path, dxc: &DxcInput) -> Result<()> {
                 dir,
                 "done",
                 100,
-                &format!("Provedor FSR {version} já está instalado."),
+                &format!("FSR {version} provider is already installed."),
             )?;
             return Ok(());
         }
@@ -912,7 +912,7 @@ fn build_upscaler(request: &Request, dir: &Path, dxc: &DxcInput) -> Result<()> {
     let script = request.root.join(BUILD_UPSCALER_SCRIPT);
     if !script.is_file() {
         return Err(format!(
-            "O script do upscaler não existe: {}.",
+            "Upscaler script does not exist: {}.",
             script.display()
         ));
     }
@@ -920,7 +920,7 @@ fn build_upscaler(request: &Request, dir: &Path, dxc: &DxcInput) -> Result<()> {
         dir,
         "build",
         72,
-        "Compilando o upscaler FSR 3.1.6 (pode levar vários minutos)…",
+        "Building the FSR 3.1.6 upscaler (this may take several minutes)…",
     )?;
     let mut command = Command::new(python(&request.root));
     command
@@ -966,12 +966,12 @@ fn build_upscaler(request: &Request, dir: &Path, dxc: &DxcInput) -> Result<()> {
     )?;
     let mut child = command.spawn().map_err(|error| {
         format!(
-            "Não foi possível executar {}: {error}",
+            "Could not execute {}: {error}",
             python(&request.root).display()
         )
     })?;
-    let stdout = child.stdout.take().ok_or("Build sem saída padrão.")?;
-    let stderr = child.stderr.take().ok_or("Build sem saída de erro.")?;
+    let stdout = child.stdout.take().ok_or("Build process has no standard output.")?;
+    let stderr = child.stderr.take().ok_or("Build process has no standard error output.")?;
     let log = dir.join(BUILD_LOG);
     let stderr_log = log.clone();
     let stderr_thread = std::thread::spawn(move || {
@@ -1017,23 +1017,23 @@ fn build_upscaler(request: &Request, dir: &Path, dxc: &DxcInput) -> Result<()> {
     }
     let produced = next.join(UPSCALER_FILE);
     let meta = fs::metadata(&produced)
-        .map_err(|_| format!("A build do upscaler não criou {}.", produced.display()))?;
+        .map_err(|_| format!("The upscaler build did not create {}.", produced.display()))?;
     if !meta.is_file() || meta.len() == 0 {
         return Err(format!(
-            "A build do upscaler criou um arquivo vazio ou inválido: {}.",
+            "The upscaler build produced an empty or invalid file: {}.",
             produced.display()
         ));
     }
-    set_progress(dir, "verify", 96, "Lendo a versão do upscaler compilado…")?;
+    set_progress(dir, "verify", 96, "Reading the compiled upscaler version…")?;
     let version = provider_version_for(&produced, FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE)?;
     if !upscaler_version_ok(&version, UPSCALER_VERSION) {
         return Err(format!(
-            "O upscaler compilado reporta a versão {version}; esperado {UPSCALER_VERSION}. O provedor não foi instalado."
+            "The compiled upscaler reports version {version}; expected {UPSCALER_VERSION}. The provider was not installed."
         ));
     }
     ensure_license(dir)?;
     fs::copy(crate::fsr::license_path(dir), next.join(LICENSE_FILE))
-        .map_err(|error| format!("Não foi possível copiar a licença para o upscaler: {error}"))?;
+        .map_err(|error| format!("Could not copy the license to the upscaler: {error}"))?;
     publish_upscaler(dir, &next)?;
     let state = record_upscaler_state(dir, &version)?;
     set_progress(
@@ -1078,7 +1078,7 @@ fn upscaler_progress_marker(line: &str, current: u8) -> Option<(u8, String)> {
             )
         })
     } else if line.starts_with("installed ") {
-        Some((98, "Upscaler compilado; verificando a versão…".into()))
+        Some((98, "Upscaler compiled; verifying the version…".into()))
     } else if line.starts_with("error:") {
         Some((current, line.into()))
     } else {
@@ -1107,13 +1107,13 @@ fn fsr4_licenses_present(dir: &Path) -> bool {
 fn publish_fsr4(dir: &Path, next: &Path) -> Result<()> {
     if !fsr4_licenses_present(next) {
         return Err(
-            "A build do FSR 4.1.2 não instalou as licenças GPL/AMD, a nota de oferta de fonte e os assets esperados."
+            "The FSR 4.1.2 build did not install the expected GPL/AMD licenses, source offer, and assets."
                 .into(),
         );
     }
     let target = crate::fsr::upscaler_for(dir, FSR4_VERSION)
         .parent()
-        .ok_or("Caminho do provedor FSR 4.1.2 inválido.")?
+        .ok_or("Invalid FSR 4.1.2 provider path.")?
         .to_path_buf();
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
@@ -1145,14 +1145,14 @@ fn build_fsr4(request: &Request, dir: &Path) -> Result<()> {
             dir,
             "done",
             100,
-            &format!("Provedor FSR {FSR4_VERSION} já está instalado."),
+            &format!("FSR {FSR4_VERSION} provider is already installed."),
         )?;
         return Ok(());
     }
     let script = request.root.join(BUILD_FSR4_SCRIPT);
     if !script.is_file() {
         return Err(format!(
-            "O script do FSR 4.1.2 não existe: {}.",
+            "FSR 4.1.2 script does not exist: {}.",
             script.display()
         ));
     }
@@ -1164,7 +1164,7 @@ fn build_fsr4(request: &Request, dir: &Path) -> Result<()> {
         dir,
         "build",
         72,
-        "Compilando o provedor FSR 4.1.2 (GPL-3.0, pode levar vários minutos)…",
+        "Building the FSR 4.1.2 provider (GPL-3.0; this may take several minutes)…",
     )?;
     let mut command = Command::new(python(&request.root));
     command
@@ -1196,12 +1196,12 @@ fn build_fsr4(request: &Request, dir: &Path) -> Result<()> {
     )?;
     let mut child = command.spawn().map_err(|error| {
         format!(
-            "Não foi possível executar {}: {error}",
+            "Could not execute {}: {error}",
             python(&request.root).display()
         )
     })?;
-    let stdout = child.stdout.take().ok_or("Build sem saída padrão.")?;
-    let stderr = child.stderr.take().ok_or("Build sem saída de erro.")?;
+    let stdout = child.stdout.take().ok_or("Build process has no standard output.")?;
+    let stderr = child.stderr.take().ok_or("Build process has no standard error output.")?;
     let log = dir.join(BUILD_LOG);
     let stderr_log = log.clone();
     let stderr_thread = std::thread::spawn(move || {
@@ -1247,22 +1247,22 @@ fn build_fsr4(request: &Request, dir: &Path) -> Result<()> {
     }
     let produced = next.join(UPSCALER_FILE);
     let meta = fs::metadata(&produced)
-        .map_err(|_| format!("A build do FSR 4.1.2 não criou {}.", produced.display()))?;
+        .map_err(|_| format!("The FSR 4.1.2 build did not create {}.", produced.display()))?;
     if !meta.is_file() || meta.len() == 0 {
         return Err(format!(
-            "A build do FSR 4.1.2 criou um arquivo vazio ou inválido: {}.",
+            "The FSR 4.1.2 build produced an empty or invalid file: {}.",
             produced.display()
         ));
     }
-    set_progress(dir, "verify", 96, "Lendo a versão do provedor FSR 4.1.2…")?;
+    set_progress(dir, "verify", 96, "Reading the FSR 4.1.2 provider version…")?;
     let version = provider_version_for(&produced, FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE)?;
     if !upscaler_version_ok(&version, FSR4_VERSION) {
         return Err(format!(
-            "O provedor compilado reporta a versão {version}; esperado {FSR4_VERSION}. O provedor não foi instalado."
+            "The compiled provider reports version {version}; expected {FSR4_VERSION}. The provider was not installed."
         ));
     }
     if !fsr4_dispatch_supported(&produced) {
-        return Err("O provedor compilado não exporta mk8Fsr4DispatchV1.".into());
+        return Err("The compiled provider does not export mk8Fsr4DispatchV1.".into());
     }
     publish_fsr4(dir, &next)?;
     let state = record_upscaler_state(dir, FSR4_VERSION)?;
@@ -1301,7 +1301,7 @@ fn fsr4_progress_marker(line: &str, current: u8) -> Option<(u8, String)> {
     } else if line.starts_with("assets ok:") || line.starts_with("reusing extracted assets") {
         Some((
             80,
-            "Assets do FSR 4.1.2 extraídos; compilando o provedor…".into(),
+            "FSR 4.1.2 assets extracted; building the provider…".into(),
         ))
     } else if line.starts_with("+ cmake -S") {
         Some((82, "Configurando a build do FSR 4.1.2…".into()))
@@ -1321,12 +1321,12 @@ fn fsr4_progress_marker(line: &str, current: u8) -> Option<(u8, String)> {
     } else if line.starts_with("installed runtime assets:") {
         Some((
             96,
-            "Assets de execução instalados; verificando a versão…".into(),
+            "Runtime assets installed; verifying the version…".into(),
         ))
     } else if line.starts_with("installed ") {
         Some((
             98,
-            "Provedor FSR 4.1.2 instalado; conferindo licenças…".into(),
+            "FSR 4.1.2 provider installed; checking licenses…".into(),
         ))
     } else if line == "done" {
         Some((99, "Provedor FSR 4.1.2 compilado; publicando…".into()))
@@ -1343,7 +1343,7 @@ fn publish_provider(dir: &Path, next: &Path) -> Result<()> {
     fs::create_dir_all(&provider).map_err(|error| format!("{}: {error}", provider.display()))?;
     let name = Path::new(PROVIDER_REL)
         .file_name()
-        .ok_or("Caminho do provedor inválido.")?;
+        .ok_or("Invalid provider path.")?;
     fs::rename(next.join(name), provider.join(name))
         .map_err(|error| format!("{}: {error}", provider.display()))?;
     // Keep the verified AMD licence beside the provider; replacing only the
@@ -1369,13 +1369,13 @@ fn ensure_sdk(dir: &Path) -> Result<()> {
                 dir,
                 "download",
                 10,
-                "SDK 2.4.0 já está em cache e confere com o SHA-256 fixado.",
+                "SDK 2.4.0 is already cached and matches the pinned SHA-256.",
             )?;
             return Ok(());
         }
         append_log(
             dir,
-            &format!("SDK em cache não confere ({bytes} bytes); baixando novamente."),
+            &format!("Cached SDK does not match ({bytes} bytes); downloading again."),
         )?;
         fs::remove_file(&archive).map_err(|error| format!("{}: {error}", archive.display()))?;
     }
@@ -1394,7 +1394,7 @@ fn ensure_sdk(dir: &Path) -> Result<()> {
         .arg(&part)
         .args(["--url", SDK_URL])
         .output()
-        .map_err(|_| "Não foi possível iniciar o cliente HTTPS (curl).".to_string())?;
+        .map_err(|_| "Could not start the HTTPS client (curl).".to_string())?;
     if !output.status.success() {
         let _ = fs::remove_file(&part);
         return Err(format!(
@@ -1485,7 +1485,7 @@ fn download_pinned(pinned: &PinnedFile, part: &Path, label: &str) -> Result<()> 
         .arg(part)
         .args(["--url", pinned.url])
         .output()
-        .map_err(|_| "Não foi possível iniciar o cliente HTTPS (curl).".to_string())?;
+        .map_err(|_| "Could not start the HTTPS client (curl).".to_string())?;
     if !output.status.success() {
         let _ = fs::remove_file(part);
         return Err(format!(
@@ -1543,7 +1543,7 @@ fn extract_dxc_licenses(archive: &Path, dir: &Path) -> Result<()> {
     let mut found = [false; DXC_LICENSE_FILES.len()];
     let entries = archive
         .entries()
-        .map_err(|error| format!("Arquivo do DXC inválido: {error}"))?;
+        .map_err(|error| format!("Invalid DXC file: {error}"))?;
     for entry in entries {
         let mut entry = entry.map_err(|error| error.to_string())?;
         let path = entry.path().map_err(|error| error.to_string())?;
@@ -1568,7 +1568,7 @@ fn extract_dxc_licenses(archive: &Path, dir: &Path) -> Result<()> {
         Ok(())
     } else {
         Err(format!(
-            "O arquivo do DXC não contém as licenças esperadas ({}); o provedor não foi instalado.",
+            "The DXC file does not contain the expected licenses ({}); the provider was not installed.",
             DXC_LICENSE_FILES.join(", ")
         ))
     }
@@ -1609,16 +1609,16 @@ fn fetch_license_locked(dir: &Path) -> Result<String> {
         .arg(&part)
         .args(["--url", LICENSE_URL])
         .output()
-        .map_err(|_| "Não foi possível iniciar o cliente HTTPS (curl).".to_string())?;
+        .map_err(|_| "Could not start the HTTPS client (curl).".to_string())?;
     if !output.status.success() {
         let _ = fs::remove_file(&part);
         return Err(format!(
-            "Não foi possível baixar a licença da AMD: {}",
+            "Could not download the AMD license: {}",
             String::from_utf8_lossy(&output.stderr).trim()
         ));
     }
     let bytes = fs::read(&part).map_err(|error| format!("{}: {error}", part.display()))?;
-    let result = verify_bytes(&bytes, LICENSE_BYTES, LICENSE_SHA256, "Licença da AMD");
+    let result = verify_bytes(&bytes, LICENSE_BYTES, LICENSE_SHA256, "AMD license");
     if let Err(error) = result {
         let _ = fs::remove_file(&part);
         return Err(error);
@@ -1626,9 +1626,9 @@ fn fetch_license_locked(dir: &Path) -> Result<String> {
     fs::rename(&part, &target).map_err(|error| format!("{}: {error}", target.display()))?;
     append_log(
         dir,
-        &format!("licença da AMD verificada: {LICENSE_BYTES} bytes, sha256={LICENSE_SHA256}"),
+        &format!("AMD license verified: {LICENSE_BYTES} bytes, sha256={LICENSE_SHA256}"),
     )?;
-    String::from_utf8(bytes).map_err(|_| "A licença da AMD não está em UTF-8.".into())
+    String::from_utf8(bytes).map_err(|_| "The AMD license is not UTF-8.".into())
 }
 
 /// Explicit acceptance of the text the page displayed. Requires the verified
@@ -1637,7 +1637,7 @@ pub fn accept_terms(dir: &Path) -> Result<()> {
     let _lock = cache_lock(dir)?;
     if crate::fsr::license_status(dir)["verified"] != true {
         return Err(
-            "Leia a licença da AMD (texto oficial da tag v2.4.0) antes de aceitar os termos."
+            "Read the AMD license (official text from tag v2.4.0) before accepting the terms."
                 .into(),
         );
     }
@@ -1669,14 +1669,14 @@ pub fn verify_and_publish(
     if bytes != expected_bytes {
         let _ = fs::remove_file(part);
         return Err(format!(
-            "Tamanho do download não confere: esperado {expected_bytes} bytes, recebido {bytes}. Nada foi instalado."
+            "Download size mismatch: expected {expected_bytes} bytes, received {bytes}. Nothing was installed."
         ));
     }
     let actual = crate::fsr::sha256_file(part)?;
     if actual != expected_sha256 {
         let _ = fs::remove_file(part);
         return Err(format!(
-            "SHA-256 do download não confere: esperado {expected_sha256}, recebido {actual}. Nada foi instalado."
+            "Download SHA-256 mismatch: expected {expected_sha256}, received {actual}. Nothing was installed."
         ));
     }
     if let Some(parent) = target.parent() {
@@ -1835,7 +1835,7 @@ fn progress_marker(line: &str, current: u8) -> Option<(u8, String)> {
             )
         })
     } else if line.starts_with("installed ") {
-        Some((95, "Provedor compilado; verificando a versão…".into()))
+        Some((95, "Provider compiled; verifying the version…".into()))
     } else if line.starts_with("error:") {
         Some((current, line.into()))
     } else {
@@ -1971,7 +1971,7 @@ pub fn provider_version_for(path: &Path, create_desc_type: u64) -> Result<String
     provider_versions_for(path, create_desc_type)?
         .into_iter()
         .next()
-        .ok_or_else(|| "O provedor compilado não informou o nome da versão.".into())
+        .ok_or_else(|| "The compiled provider did not report its version name.".into())
 }
 
 /// All versions a provider advertises for one FFX effect descriptor. Windows
@@ -2015,13 +2015,13 @@ pub fn provider_versions_on_device(
     unsafe {
         let library = libloading::Library::new(path).map_err(|error| {
             format!(
-                "Não foi possível abrir o provedor {}: {error}",
+                "Could not open provider {}: {error}",
                 path.display()
             )
         })?;
         let query: libloading::Symbol<FfxQuery> = library
             .get(b"ffxQuery\0")
-            .map_err(|error| format!("O provedor não exporta ffxQuery: {error}"))?;
+            .map_err(|error| format!("The provider does not export ffxQuery: {error}"))?;
         let mut count = 0u64;
         let mut desc = FfxQueryDescGetVersions {
             header: FfxHeader {
@@ -2037,11 +2037,11 @@ pub fn provider_versions_on_device(
         let rc = query(std::ptr::null_mut(), &mut desc.header);
         if rc != FFX_API_RETURN_OK {
             return Err(format!(
-                "ffxQuery não enumerou versões do provedor (código 0x{rc:x})."
+                "ffxQuery did not enumerate provider versions (code 0x{rc:x})."
             ));
         }
         if count == 0 {
-            return Err("O provedor compilado não anuncia nenhuma versão.".into());
+            return Err("The compiled provider does not report any versions.".into());
         }
         let capacity = count.min(16);
         let mut ids = vec![0u64; capacity as usize];
@@ -2053,7 +2053,7 @@ pub fn provider_versions_on_device(
         let rc = query(std::ptr::null_mut(), &mut desc.header);
         if rc != FFX_API_RETURN_OK {
             return Err(format!(
-                "ffxQuery falhou ao ler o nome da versão do provedor (código 0x{rc:x})."
+                "ffxQuery failed to read the provider version name (code 0x{rc:x})."
             ));
         }
         let mut versions = Vec::new();
@@ -2067,7 +2067,7 @@ pub fn provider_versions_on_device(
             }
         }
         if versions.is_empty() {
-            Err("O provedor compilado não informou o nome da versão.".into())
+            Err("The compiled provider did not report its version name.".into())
         } else {
             Ok(versions)
         }
@@ -2137,7 +2137,7 @@ pub fn status(dir: &Path, settings: &crate::fsr::Settings, root: &Path, running:
             && fsr4_files_ok
     };
     let mut state = "not-installed";
-    let mut detail = String::from("Nada instalado. Leia e aceite a licença da AMD para começar.");
+    let mut detail = String::from("Nothing installed. Read and accept the AMD license to get started.");
     if running {
         state = "building";
         detail = if progress.detail.is_empty() {
@@ -2159,16 +2159,16 @@ pub fn status(dir: &Path, settings: &crate::fsr::Settings, root: &Path, running:
                         installed
                             .upscaler_version
                             .as_deref()
-                            .unwrap_or("não informada"),
+                            .unwrap_or("not reported"),
                         installed
                             .framegeneration_version
                             .as_deref()
-                            .unwrap_or("não informada")
+                            .unwrap_or("not reported")
                     );
                 } else if up_requested && !upscaler_ready {
                     state = "failed";
                     detail = format!(
-                        "O provedor FSR {selected_upscaler} não está instalado; execute a instalação novamente."
+                        "The FSR {selected_upscaler} provider is not installed; run the installer again."
                     );
                 } else if up_requested {
                     state = "ready";
@@ -2195,7 +2195,7 @@ pub fn status(dir: &Path, settings: &crate::fsr::Settings, root: &Path, running:
             "ready" => {
                 state = "failed";
                 detail = format!(
-                    "Os arquivos registrados não estão mais em {}; instale novamente.",
+                    "Registered files are no longer in {}; install again.",
                     dir.display()
                 );
             }
@@ -2220,9 +2220,9 @@ pub fn status(dir: &Path, settings: &crate::fsr::Settings, root: &Path, running:
     if state == "not-installed" && terms {
         state = "terms-accepted";
         detail = if cfg!(windows) {
-            "Termos aceitos. As DLLs assinadas da AMD ainda serão baixadas.".into()
+            "Terms accepted. The signed AMD DLLs will be downloaded next.".into()
         } else {
-            "Termos aceitos. O SDK ainda será baixado e compilado.".into()
+            "Terms accepted. The SDK will be downloaded and built next.".into()
         };
     }
     let signed: Vec<Value> = SIGNED_DLLS
@@ -2384,10 +2384,10 @@ mod tests {
     fn license_bytes_must_match_the_pinned_size_and_hash() {
         let fake = vec![b'x'; LICENSE_BYTES as usize];
         let error =
-            verify_bytes(&fake, LICENSE_BYTES, LICENSE_SHA256, "Licença da AMD").unwrap_err();
+            verify_bytes(&fake, LICENSE_BYTES, LICENSE_SHA256, "AMD license").unwrap_err();
         assert!(error.contains("SHA-256") && error.contains(LICENSE_SHA256));
         let error =
-            verify_bytes(b"short", LICENSE_BYTES, LICENSE_SHA256, "Licença da AMD").unwrap_err();
+            verify_bytes(b"short", LICENSE_BYTES, LICENSE_SHA256, "AMD license").unwrap_err();
         assert!(error.contains(&LICENSE_BYTES.to_string()) && error.contains('5'));
     }
 

@@ -632,7 +632,7 @@ mod tests {
         let log = "/home/player/builds/id/host-optimized/mk8drecomp: error while loading shared libraries: libavformat.so.63: cannot open shared object file: No such file or directory\n";
         for (language, guidance) in [
             ("en", "environment where you built the game"),
-            ("fr-FR", "ambiente em que compilou o jogo"),
+            ("fr-FR", "environment where you built the game"),
             ("es", "entorno donde compilaste el juego"),
         ] {
             let message = exit_reason(log, Some(127), language).unwrap();
