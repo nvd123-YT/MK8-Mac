@@ -134,11 +134,11 @@ def prepare(runtime):
     snprintf(ad, sizeof ad, "%s%sSign in on nextendo.network in your browser. The game never sees your password; it "
              "keeps a sign-in token for this device.", st.state == NX_ERROR ? st.message : "",
              st.state == NX_ERROR && st.message[0] ? "\\n\\n" : "");''', '''    const auto language=mk8_menu_language();
-    const char *ad=mk8_menu_text(language,"Sign in through your browser","Faça login pelo navegador","Inicia sesión en el navegador");
+    const char *ad=mk8_menu_text(language,"Sign in through your browser","Inicia sesión en el navegador");
     if (st.state==NX_SIGNED_IN)
-        ad=mk8_menu_text(language,"Your Nextendo username","Seu nome de usuário no Nextendo","Tu nombre de usuario en Nextendo");
+        ad=mk8_menu_text(language,"Your Nextendo username","Tu nombre de usuario en Nextendo");
     else if (st.state==NX_WAITING_BROWSER)
-        ad=mk8_menu_text(language,"Finish signing in through your browser","Conclua o login no navegador","Completa el acceso en el navegador");
+        ad=mk8_menu_text(language,"Finish signing in through your browser","Completa el acceso en el navegador");
     else if (st.state==NX_ERROR && st.message[0]) ad=st.message;''')
     edit('ui/online_rows.mm', '#include "option_rows.h"', '#include "option_rows.h"\n#include "menu_language.h"')
     edit('ui/online_rows.mm', '    if (st.state == NX_SIGNED_IN &&', '''    if (st.state == NX_WAITING_BROWSER && opt_action("Cancel sign-in", "Cancel", "Close the local login listener."))

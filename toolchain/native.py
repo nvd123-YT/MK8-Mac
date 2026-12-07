@@ -249,7 +249,7 @@ def compile_modules(source, generated, output, modules, compiler=DEFAULT_COMPILE
     for name in modules:
         files = sorted((generated/name).glob('*.c'))
         if not files or not (generated/name/(name+'_table.c')).is_file():
-            raise ValueError(f'Módulo gerado incompleto: {name}')
+            raise ValueError(f'Generated module is incomplete: {name}')
         entries.extend((p, output/name/(p.stem+'.o')) for p in files)
     entries.append((source/'tools/gamelib_entry.c', output/'gamelib_entry.o'))
     if 'sdk' in modules:
@@ -319,7 +319,7 @@ def compile_modules(source, generated, output, modules, compiler=DEFAULT_COMPILE
         seconds = round(time.perf_counter() - started, 2)
         obj.with_suffix('.log').write_bytes(result.stdout+result.stderr)
         if result.returncode:
-            raise ValueError(f'Compilação falhou: {src.name}\n' + result.stderr.decode('utf-8', 'replace')[-4000:])
+            raise ValueError(f'Compilation failed: {src.name}\n' + result.stderr.decode('utf-8', 'replace')[-4000:])
         pending.replace(obj)
         record = {'input': key, 'sha256': digest(obj), 'seconds': seconds, 'cache': address}
         cache_store(cache, address, obj, record['sha256'])
@@ -329,11 +329,11 @@ def compile_modules(source, generated, output, modules, compiler=DEFAULT_COMPILE
     jobs = min(workers, os.cpu_count() or 1)
     # Keep the archive order stable while starting the larger units first.
     ordered = sorted(entries, key=lambda entry: compile_priority(entry[0]), reverse=True)
-    print(f'Compilação nativa: {jobs} compiladores, {len(entries)} unidades.', flush=True)
+    print(f'Native compilation: {jobs} compilers, {len(entries)} units.', flush=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
         for i, future in enumerate(concurrent.futures.as_completed(pool.submit(compile_one, entry) for entry in ordered), 1):
             future.result()
-            print(f'Compilação nativa: {i}/{len(entries)} unidades', flush=True)
+            print(f'Native compilation: {i}/{len(entries)} units', flush=True)
     objects = [obj for _, obj in entries]
     if reused:
         print(f'Cache de objetos: {len(reused)} de {len(entries)} unidades reaproveitadas sem recompilar.', flush=True)
