@@ -187,7 +187,20 @@ def default_workers():
 
 
 def compiler_env():
-    return {'ZIG_GLOBAL_CACHE_DIR': str(TOOLS/'cache'), **os.environ}
+    """Pass the isolated macOS compiler, linker and SDK tools to every native subprocess."""
+    env = dict(os.environ)
+    if MACOS:
+        prefix = TOOLS / 'macos-env'
+        if (prefix / 'conda-meta').is_dir():
+            env['MK8_MACOS_PREFIX'] = str(prefix)
+            env['DOTNET_ROOT'] = str(prefix / 'lib/dotnet')
+            env['PATH'] = os.pathsep.join((str(prefix / 'bin'), env.get('PATH', '')))
+            pkg_paths = [prefix / 'lib/pkgconfig', prefix / 'share/pkgconfig']
+            if env.get('PKG_CONFIG_PATH'):
+                pkg_paths.append(Path(env['PKG_CONFIG_PATH']))
+            env['PKG_CONFIG_PATH'] = os.pathsep.join(map(str, pkg_paths))
+    env['ZIG_GLOBAL_CACHE_DIR'] = str(TOOLS / 'cache')
+    return env
 
 
 def compile_priority(source):
