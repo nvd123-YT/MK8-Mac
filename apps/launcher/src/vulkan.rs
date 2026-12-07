@@ -487,8 +487,10 @@ pub fn probe(_: &Path) -> Result<()> {
             return Err("Vulkan 1.3 or newer is required.".into());
         }
         let sdl = libloading::Library::new(&sdl_path).map_err(|e| e.to_string())?;
-        sdl.get::<unsafe extern "C" fn(*const std::ffi::c_char) -> bool>(b"SDL_Vulkan_LoadLibrary\0")
-            .map_err(|e| e.to_string())?;
+        sdl.get::<unsafe extern "C" fn(*const std::ffi::c_char) -> bool>(
+            b"SDL_Vulkan_LoadLibrary\0",
+        )
+        .map_err(|e| e.to_string())?;
         sdl.get::<unsafe extern "C" fn()>(b"SDL_CreateWindow\0")
             .map_err(|e| e.to_string())?;
     }

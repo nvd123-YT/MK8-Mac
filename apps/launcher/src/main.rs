@@ -417,8 +417,11 @@ fn unpack_payload(base: &Path) -> Result<PathBuf, Error> {
         .output()?;
     fs::remove_file(&archive)?;
     if !output.status.success() {
-        return Err(format!("Could not unpack launcher sources: {}",
-            String::from_utf8_lossy(&output.stderr)).into());
+        return Err(format!(
+            "Could not unpack launcher sources: {}",
+            String::from_utf8_lossy(&output.stderr)
+        )
+        .into());
     }
     publish_payload(&stage, &root, std::time::Duration::from_secs(15))?;
     std::env::set_var("MK8_NATIVE_TOOLS", share_tools(base, &root)?);
