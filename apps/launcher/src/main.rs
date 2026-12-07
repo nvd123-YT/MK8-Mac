@@ -38,8 +38,8 @@ mod romfs_mods;
 mod server;
 mod setup;
 mod startup;
-mod title_art;
 mod tauri_context;
+mod title_art;
 mod update;
 mod vulkan;
 
