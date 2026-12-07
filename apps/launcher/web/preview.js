@@ -35,7 +35,7 @@
     <label>Cantos <output id="design-radius-value"></output><input id="design-radius" type="range" min="0" max="24" step="2"></label>
     <label>Tamanho do texto <output id="design-size-value"></output><input id="design-size" type="range" min="14" max="18" step="1"></label>
     <div class="row"><button id="design-reset">Restaurar</button><button id="design-export" class="primary">Exportar CSS</button></div>
-    <p class="fine">As escolhas ficam neste navegador. Para editar a estrutura, altere HTML/CSS/JS e recarregue a página. No precisa recompilar.</p>`;
+    <p class="fine">As escolhas ficam neste navegador. Para editar a estrutura, altere HTML/CSS/JS e recarregue a página. No rebuild is needed.</p>`;
   const badge = document.createElement('span');
   badge.className = 'design-badge';
   badge.textContent = 'Design debug';
