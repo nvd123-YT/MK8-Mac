@@ -182,6 +182,23 @@ class DotnetRuntimeLayoutTests(unittest.TestCase):
             )
             self.assertGreater(actual.stat().st_size, 70000)
 
+    def test_compiler_env_uses_the_private_macos_prefix(self):
+        native = runpy.run_path(str(ROOT / "toolchain/native.py"))
+        with tempfile.TemporaryDirectory(prefix="mk8-private-macos-tools-") as folder:
+            tools = Path(folder)
+            prefix = tools / "macos-env"
+            (prefix / "conda-meta").mkdir(parents=True)
+            native["TOOLS"] = tools
+            native["MACOS"] = True
+            with patch.dict(os.environ, {"PATH": "/usr/bin", "PKG_CONFIG_PATH": "/existing/pkgconfig"}):
+                env = native["compiler_env"]()
+            self.assertEqual(env["MK8_MACOS_PREFIX"], str(prefix))
+            self.assertEqual(env["DOTNET_ROOT"], str(prefix / "lib/dotnet"))
+            self.assertEqual(Path(env["PATH"].split(os.pathsep)[0]), prefix / "bin")
+            self.assertIn(str(prefix / "lib/pkgconfig"), env["PKG_CONFIG_PATH"])
+            self.assertIn(str(prefix / "share/pkgconfig"), env["PKG_CONFIG_PATH"])
+            self.assertIn("/existing/pkgconfig", env["PKG_CONFIG_PATH"])
+
     def test_macos_setup_bootstraps_without_homebrew(self):
         source = (ROOT / "scripts/setup-macos.py").read_text(encoding="utf-8")
         wrapper = (ROOT / "scripts/setup-macos.sh").read_text(encoding="utf-8")
@@ -190,6 +207,8 @@ class DotnetRuntimeLayoutTests(unittest.TestCase):
         self.assertIn("micromamba-osx-arm64", source)
         self.assertIn("conda-forge", source)
         self.assertIn("ffmpeg=8.1.2=*_lgpl_*", source)
+        self.assertIn('"cmake"', source)
+        self.assertIn('"ninja"', source)
         self.assertEqual(
             self.macos_setup["dotnet_root"](),
             self.macos_setup["MACOS_ENV"] / "lib/dotnet"
