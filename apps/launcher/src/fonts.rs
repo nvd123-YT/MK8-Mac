@@ -270,7 +270,7 @@ mod tests {
     }
     #[test]
     fn imports_aliases_retains_files_and_rejects_bad_replacements_and_tampering() {
-        let root = std::env::temp_dir().join(format!("mk8-font-import-{}", std::process::id()));
+        let root = std::env::temp_dir().canonicalize().unwrap().join(format!("mk8-font-import-{}", std::process::id()));
         fs::create_dir_all(root.join("source")).unwrap();
         let source = root.join("source");
         let local = root.join("data");
