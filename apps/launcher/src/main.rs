@@ -102,7 +102,7 @@ pub(crate) fn archive_command() -> mk8_manifest::Result<std::process::Command> {
         let path = std::env::var_os("SystemRoot")
             .map(|root| Path::new(&root).join("System32/tar.exe"))
             .filter(|path| path.is_file())
-            .ok_or("tar.exe do Windows não encontrado.")?;
+            .ok_or("Windows tar.exe not found.")?;
         let mut command = std::process::Command::new(path);
         command.creation_flags(0x08000000);
         Ok(command)
@@ -204,7 +204,7 @@ fn main() {
     if args.get(1).is_some_and(|arg| arg == "--setup-python") {
         let result = args
             .get(2)
-            .ok_or_else(|| "Raiz das ferramentas ausente".to_string())
+            .ok_or_else(|| "Tools root is missing".to_string())
             .and_then(|root| python_setup::install(Path::new(root)));
         if let Err(error) = result {
             eprintln!("{error}");
@@ -217,7 +217,7 @@ fn main() {
     if args.get(1).is_some_and(|arg| arg == "--setup-python") {
         let result = args
             .get(2)
-            .ok_or_else(|| "Raiz das ferramentas ausente".to_string())
+            .ok_or_else(|| "Tools root is missing".to_string())
             .and_then(|root| python_standalone::install(Path::new(root)));
         match result {
             Ok(python) => println!("Python 3.12 local: {}", python.display()),
@@ -239,11 +239,11 @@ fn main() {
         };
         let result = args
             .get(2)
-            .ok_or_else(|| "Pasta do runtime ausente".to_string())
+            .ok_or_else(|| "Runtime folder missing".to_string())
             .and_then(|folder| vulkan::probe(Path::new(folder)));
         match result {
             Ok(()) => {
-                println!("Vulkan e SDL carregados. Gameplay não qualificado.");
+                println!("Vulkan and SDL loaded. Gameplay has not been verified.");
                 std::process::exit(0);
             }
             Err(error) => {
@@ -268,7 +268,7 @@ fn main() {
     {
         let result = args
             .get(2)
-            .ok_or_else(|| "Dados do diagnóstico ausentes.".to_owned())
+            .ok_or_else(|| "Diagnostic data is missing.".to_owned())
             .and_then(|input| mod_diagnosis::run(Path::new(input)));
         if let Err(error) = result {
             eprintln!("{error}");
@@ -297,7 +297,7 @@ fn main() {
     #[cfg(windows)]
     if let Some(mode) = installer::mode(&args) {
         if let Err(error) = installer::run(mode, &args) {
-            fatal(&format!("O instalador não pôde continuar: {error}"));
+            fatal(&format!("The installer could not continue: {error}."));
             std::process::exit(1);
         }
         return;
@@ -305,7 +305,7 @@ fn main() {
     #[cfg(all(target_os = "linux", mk8_portable))]
     if !headless && installer::should_setup(&args) {
         if let Err(error) = installer_ui::window(None) {
-            fatal(&format!("A instalação não pôde continuar: {error}"));
+            fatal(&format!("Installation could not continue: {error}."));
             std::process::exit(1);
         }
         return;
@@ -320,7 +320,7 @@ fn main() {
         } else if headless {
             eprintln!("MK8-online: {error}");
         } else {
-            fatal(&format!("O Launcher não pôde iniciar: {error}"));
+            fatal(&format!("The launcher could not start: {error}."));
         }
         std::process::exit(1);
     }
@@ -354,7 +354,7 @@ fn project_root() -> Result<PathBuf, Error> {
     };
     let base = match home {
         Some(home) => home,
-        None => PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA ausente")?)
+        None => PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA is missing")?)
             .join("MK8-online"),
     };
     unpack_payload(&base)
@@ -454,7 +454,7 @@ fn share_tools(base: &Path, root: &Path) -> Result<PathBuf, Error> {
 #[cfg_attr(not(any(mk8_portable, test)), allow(dead_code))]
 fn extract_payload(archive: &Path, stage: &Path) -> Result<(), Error> {
     use std::{os::windows::process::CommandExt, process::Command};
-    let tar = Path::new(&std::env::var_os("SystemRoot").ok_or("SystemRoot ausente")?)
+    let tar = Path::new(&std::env::var_os("SystemRoot").ok_or("SystemRoot is missing")?)
         .join("System32/tar.exe");
     let output = Command::new(tar)
         .arg("-xmf")
@@ -490,7 +490,7 @@ fn publish_payload(stage: &Path, root: &Path, timeout: std::time::Duration) -> R
                 std::thread::sleep(std::time::Duration::from_millis(200));
             }
             Err(error) => return Err(format!(
-                "Não foi possível concluir a preparação de {} para {}: {error}. Os arquivos preparados foram preservados. Confira permissões e arquivos em uso e tente novamente.",
+                "Could not complete setup for {} on {}: {error}. Prepared files were preserved. Check permissions and files in use, then try again.",
                 stage.display(), root.display()
             ).into()),
         }
@@ -583,7 +583,7 @@ fn run_at(root: PathBuf, args: &[String], headless: bool) -> Result<(), Error> {
     let default_data = if let Some(home) = &portable_home {
         home.join("data")
     } else if cfg!(mk8_portable) {
-        root.parent().ok_or("pasta do launcher")?.join("data")
+        root.parent().ok_or("launcher folder")?.join("data")
     } else {
         root.join("local")
     };

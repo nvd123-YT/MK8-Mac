@@ -3,17 +3,12 @@ use serde_json::Value;
 use std::path::Path;
 
 pub fn valid(value: &str) -> bool {
-    matches!(value, "es" | "en" | "pt-BR")
+    matches!(value, "es" | "en")
 }
 
-/// Picks the text for a native dialog; anything that is not Portuguese or
-/// Spanish (including an unset language) uses English.
-pub fn pick<T>(language: &str, pt: T, en: T, es: T) -> T {
-    match language {
-        "pt-BR" => pt,
-        "es" => es,
-        _ => en,
-    }
+/// Picks native dialog text; Spanish uses its translation and every other locale uses English.
+pub fn pick<T>(language: &str, _legacy_source: T, en: T, es: T) -> T {
+    if language == "es" { es } else { en }
 }
 
 pub fn read(local: &Path) -> String {
@@ -24,7 +19,7 @@ pub fn read(local: &Path) -> String {
 }
 
 /// The language the launcher pages show: the saved choice, otherwise the system
-/// language with the same fallback as `web/i18n.js` (Portuguese, Spanish, else English).
+/// language with the same fallback as `web/i18n.js` (Spanish, else English).
 /// An unset choice stays empty in `read`, so the pages and the game Menu can follow the browser.
 pub fn effective(local: &Path) -> String {
     let saved = read(local);
@@ -40,7 +35,7 @@ pub fn effective(local: &Path) -> String {
 
 fn from_primary_language(primary: u16) -> &'static str {
     match primary {
-        0x16 => "pt-BR",
+        0x16 => "en",
         0x0a => "es",
         _ => "en",
     }
@@ -50,7 +45,7 @@ pub fn write(local: &Path, body: &Value) -> Result<String> {
     let value = body["language"]
         .as_str()
         .filter(|value| valid(value))
-        .ok_or("Unsupported language / Idioma não suportado")?;
+        .ok_or("Unsupported language")?;
     save(&local.join("language.json"), &value)?;
     Ok(value.into())
 }
@@ -73,8 +68,8 @@ mod tests {
         assert_eq!(read(&root), "en");
         write(&root, &json!({"language": "es"})).unwrap();
         assert_eq!(read(&root), "es");
-        write(&root, &json!({"language": "pt-BR"})).unwrap();
-        assert_eq!(read(&root), "pt-BR");
+        assert!(write(&root, &json!({"language": "pt-BR"})).is_err());
+        assert_eq!(read(&root), "es");
         assert_eq!(
             std::fs::read(&config).unwrap(),
             b"preserve game configuration"
@@ -87,7 +82,7 @@ mod tests {
 
     #[test]
     fn effective_language_prefers_the_saved_choice() {
-        assert_eq!(from_primary_language(0x16), "pt-BR");
+        assert_eq!(from_primary_language(0x16), "en");
         assert_eq!(from_primary_language(0x09), "en");
         assert_eq!(from_primary_language(0x0a), "es");
         assert_eq!(from_primary_language(0x07), "en");
@@ -103,9 +98,9 @@ mod tests {
 
     #[test]
     fn picks_dialog_text_by_language() {
-        assert_eq!(pick("pt-BR", "pt", "en", "es"), "pt");
-        assert_eq!(pick("es", "pt", "en", "es"), "es");
-        assert_eq!(pick("en", "pt", "en", "es"), "en");
-        assert_eq!(pick("", "pt", "en", "es"), "en");
+        assert_eq!(pick("pt-BR", "source", "en", "es"), "en");
+        assert_eq!(pick("es", "source", "en", "es"), "es");
+        assert_eq!(pick("en", "source", "en", "es"), "en");
+        assert_eq!(pick("", "source", "en", "es"), "en");
     }
 }

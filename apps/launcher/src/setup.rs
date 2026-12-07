@@ -40,17 +40,17 @@ pub fn steps(root: &Path) -> Result<Vec<Step>, String> {
     let scripts = root.join("scripts");
     Ok(vec![
         Step::new(
-            "Ambiente Python local e pacotes verificados",
+            "Local Python environment and verified packages",
             std::env::current_exe().map_err(|e| e.to_string())?,
             &[&"--setup-python", &root],
         ),
         Step::new(
-            "Compilador Zig fixado",
+            "Pinned Zig compiler",
             local_python(root),
             &[&"-u", &scripts.join("setup-native.py")],
         ),
         Step::new(
-            "Bibliotecas gráficas e FFmpeg",
+            "Graphics libraries and FFmpeg",
             local_python(root),
             &[&"-u", &scripts.join("setup-runtime-deps.py")],
         ),
@@ -91,7 +91,7 @@ fn find_python312() -> Result<PathBuf, String> {
             Ok(explicit)
         } else {
             Err(format!(
-                "MK8_PYTHON312 aponta para {}, que não é um Python 3.12 de 64 bits.",
+                "MK8_PYTHON312 points to {}, which is not a 64-bit Python 3.12 executable.",
                 explicit.display()
             ))
         };
@@ -133,10 +133,10 @@ fn find_python312() -> Result<PathBuf, String> {
         .into_iter()
         .find(|path| is_python312(path))
         .ok_or_else(|| {
-            "Python 3.12 não encontrado. As ferramentas exigem exatamente o Python 3.12 (64 bits). \
-             Se o Python 3.12 não estiver disponível na sua distribuição (por exemplo, Debian 13), \
+            "Python 3.12 was not found. The tools require exactly Python 3.12 (64-bit). \
+             If Python 3.12 is not available in your distribution (for example, Debian 13), \
              execute uv python install 3.12. Depois reabra o launcher ou defina MK8_PYTHON312 \
-             com o caminho do executável."
+             with the path to the executable."
                 .into()
         })
 }
@@ -245,7 +245,7 @@ impl Default for Setup {
             guards: Vec::new(),
             supervised: None,
             state: State::Idle,
-            detail: "Nenhuma instalação de ferramentas iniciada nesta sessão.".into(),
+            detail: "No tool installation has been started in this session.".into(),
             log: PathBuf::new(),
         }
     }
@@ -267,7 +267,7 @@ impl Setup {
         reinstall: bool,
     ) -> Result<(), String> {
         let mut step = Step::new(
-            "Importação do Booster Course Pass",
+            "Booster Course Pass import",
             local_python(root),
             &[
                 &"-u",
@@ -296,7 +296,7 @@ impl Setup {
         layout: &str,
     ) -> Result<(), String> {
         let mut step = Step::new(
-            "Importação do CTGP Deluxe",
+            "CTGP Deluxe import",
             local_python(root),
             &[
                 &"-u",
@@ -329,7 +329,7 @@ impl Setup {
             return Err("Prepare as ferramentas antes de instalar um mod.".into());
         }
         let step = Step::new(
-            "Instalação de mod RomFS",
+            "RomFS mod installation",
             python,
             &[
                 &"-I",
@@ -351,7 +351,7 @@ impl Setup {
         log: &Path,
     ) -> Result<(), String> {
         if self.running() {
-            return Err("A instalação de ferramentas já está em andamento.".into());
+            return Err("Tool installation is already in progress.".into());
         }
         let guards = mk8_build_manager::acquire_operation(root, local)?;
         self.supervised = Some((root.into(), local.into()));
@@ -369,10 +369,10 @@ impl Setup {
 
     pub fn start(&mut self, steps: Vec<Step>, log: &Path) -> Result<(), String> {
         if self.running() {
-            return Err("A instalação de ferramentas já está em andamento.".into());
+            return Err("Tool installation is already in progress.".into());
         }
         if steps.is_empty() {
-            return Err("Nenhuma etapa de instalação definida.".into());
+            return Err("No installation step was defined.".into());
         }
         if let Some(parent) = log.parent() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -405,10 +405,10 @@ impl Setup {
         let total = self.steps.len();
         let step = &self.steps[self.current];
         let name = step.name.clone();
-        self.append(&format!("== Etapa {}/{total}: {name} ==", self.current + 1));
+        self.append(&format!("== Step {}/{total}: {name} ==", self.current + 1));
         let log = match OpenOptions::new().append(true).open(&self.log) {
             Ok(file) => file,
-            Err(e) => return self.fail(format!("Não foi possível abrir o log: {e}")),
+            Err(e) => return self.fail(format!("Could not open the log: {e}")),
         };
         let mut cmd = Command::new(&step.program);
         cmd.args(&step.args)
@@ -419,7 +419,7 @@ impl Setup {
             Ok(out) => {
                 cmd.stdout(Stdio::from(out)).stderr(Stdio::from(log));
             }
-            Err(e) => return self.fail(format!("Não foi possível abrir o log: {e}")),
+            Err(e) => return self.fail(format!("Could not open the log: {e}")),
         }
         #[cfg(windows)]
         {
@@ -437,10 +437,10 @@ impl Setup {
         match spawned {
             Ok(child) => {
                 self.child = Some(child);
-                self.detail = format!("Etapa {}/{total}: {name}", self.current + 1);
+                self.detail = format!("Step {}/{total}: {name}", self.current + 1);
             }
             Err(e) => self.fail(format!(
-                "Etapa {}/{total} ({name}) não iniciou: {e}",
+                "Step {}/{total} ({name}) did not start: {e}",
                 self.current + 1
             )),
         }
@@ -465,7 +465,7 @@ impl Setup {
                         .map(|reason| format!(" {reason}"))
                         .unwrap_or_default();
                     self.fail(format!(
-                        "Etapa {}/{total} ({name}) falhou ({exit}).{reason} Consulte o log, corrija e tente de novo.",
+                        "Step {}/{total} ({name}) failed ({exit}).{reason} Check the log, fix the issue, and try again.",
                         self.current + 1
                     ));
                     return true;
@@ -477,7 +477,7 @@ impl Setup {
                             let result = mk8_build_manager::acquire_operation(root, local)
                                 .and_then(|_guards| {
                                     if tool_checks(root).iter().any(|check| check["ok"] != true) {
-                                        return Err("A instalação das ferramentas não passou na verificação.".into());
+                                        return Err("Tool installation did not pass verification.".into());
                                     }
                                     #[cfg(windows)]
                                     {
@@ -488,7 +488,7 @@ impl Setup {
                                     Ok(())
                                 });
                             if let Err(e) = result {
-                                self.fail(format!("Limpeza das ferramentas anteriores: {e}"));
+                                self.fail(format!("Cleaning up previous tools: {e}"));
                                 return true;
                             }
                         }
@@ -496,15 +496,15 @@ impl Setup {
                     self.state = State::Done;
                     self.guards.clear();
                     self.detail =
-                        "Scripts concluídos sem erro; downloads conferidos por hash.".into();
-                    self.append("== Concluído ==");
+                        "Scripts completed successfully; downloads passed hash verification.".into();
+                    self.append("== Completed ==");
                     return true;
                 }
                 self.spawn_current();
                 !self.running()
             }
             Err(e) => {
-                self.detail = format!("Não foi possível consultar o processo: {e}");
+                self.detail = format!("Could not query the process: {e}");
                 false
             }
         }
@@ -516,10 +516,10 @@ impl Setup {
         };
         mk8_build_manager::terminate_tree(child)?;
         self.child = None;
-        self.append("== Cancelado ==");
+        self.append("== Cancelled ==");
         self.state = State::Cancelled;
         self.guards.clear();
-        self.detail = "Cancelado. Arquivos já baixados e conferidos serão reaproveitados.".into();
+        self.detail = "Cancelled. Files already downloaded and verified will be reused.".into();
         Ok(())
     }
 
@@ -571,13 +571,13 @@ fn python_check(root: &Path) -> Value {
             let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
             let ok = text.starts_with("3.12.") && text.ends_with(" 64");
             check(name, ok, if ok {
-                format!("Python {text} bits e dependências encontrados no ambiente local.")
+                format!("Found Python {text}-bit and dependencies in the local environment.")
             } else {
-                "Ambiente Python incompatível. Execute Ferramentas para reparar automaticamente.".into()
+                "Incompatible Python environment. Run Tools to repair it automatically.".into()
             })
         }
         _ => check(name, false,
-            "Ambiente Python ausente ou incompleto. Execute Ferramentas para instalar ou reparar automaticamente.".into()),
+            "Python environment is missing or incomplete. Run Tools to install or repair it automatically.".into()),
     }
 }
 
@@ -645,16 +645,16 @@ pub fn tool_checks(root: &Path) -> Vec<Value> {
                 format!("Compilador Zig {version}"),
                 zig.is_file(),
                 if zig.is_file() {
-                    "Encontrado; o arquivo baixado é conferido por SHA-256 na instalação.".into()
+                    "Found; the downloaded file is checked with SHA-256 during installation.".into()
                 } else {
-                    "Ainda não instalado.".into()
+                    "Not installed yet.".into()
                 },
             ));
         }
         None => checks.push(check(
             "Compilador Zig".into(),
             false,
-            "Versão fixada não encontrada em scripts/setup-native.py.".into(),
+            "Pinned version not found in scripts/setup-native.py.".into(),
         )),
     }
     let fetch = fs::read_to_string(root.join("upstream/smm2recomp/recomp/tools/fetch_deps.sh"))
@@ -671,16 +671,16 @@ pub fn tool_checks(root: &Path) -> Vec<Value> {
         .count();
     let prefetched = runtime_ready(root, &tools_dir(root));
     checks.push(check(
-        "Bibliotecas gráficas e FFmpeg".into(),
+        "Graphics libraries and FFmpeg".into(),
         !pins.is_empty() && extracted == pins.len() && prefetched,
         if pins.is_empty() {
-            "Lista de pacotes fixados não encontrada.".into()
+            "Pinned package list not found.".into()
         } else if extracted == pins.len() && !prefetched {
-            "Pacotes extraídos; execute Ferramentas para verificar ou reparar as DLLs do runtime."
+            "Packages extracted; run Tools to check or repair the runtime DLLs."
                 .into()
         } else {
             format!(
-                "{extracted} de {} pacotes extraídos com o hash esperado.",
+                "{extracted} of {} packages were extracted with the expected hash.",
                 pins.len()
             )
         },
@@ -756,9 +756,9 @@ pub fn tool_checks(root: &Path) -> Vec<Value> {
             "Compilador e bibliotecas Linux".into(),
             ready,
             if ready {
-                "Dependências encontradas.".into()
+                "Dependencies found.".into()
             } else {
-                "Execute Ferramentas e confira as dependências Linux.".into()
+                "Run Tools and check the Linux dependencies.".into()
             },
         ),
     ]
@@ -894,7 +894,7 @@ mod tests {
             "cmd.exe",
             &[
                 &"/C",
-                &"echo Traceback (most recent call last):& echo ValueError: DLC: ticket ausente ou incompatível.& exit 1",
+                &"echo Traceback (most recent call last):& echo ValueError: DLC: ticket is missing or incompatible.& exit 1",
             ],
         );
         setup.start(vec![step], &log).unwrap();
@@ -975,7 +975,7 @@ mod tests {
         let libraries = |root: &Path| {
             tool_checks(root)
                 .into_iter()
-                .find(|c| c["name"] == "Bibliotecas gráficas e FFmpeg")
+                .find(|c| c["name"] == "Graphics libraries and FFmpeg")
                 .unwrap()
         };
         let before = libraries(&root);

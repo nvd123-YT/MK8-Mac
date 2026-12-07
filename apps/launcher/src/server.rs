@@ -272,7 +272,7 @@ impl App {
     /// Rooms are entered as the player's Mii: its name is the name other players see.
     fn mii_name(&mut self) -> Result<String> {
         let profile = mk8_installer::mii::read(&self.local)?
-            .ok_or("Crie um Mii em Perfil Mii para continuar.")?;
+            .ok_or("Create a Mii in Mii profile to continue.")?;
         let name = profile.appearance.name;
         if valid_username(&name) && name != self.username {
             save(&self.local.join("username.json"), &name)?;
@@ -315,7 +315,7 @@ impl App {
         self.poll_game();
         self.check_room_preparation()?;
         if self.session_busy() {
-            return Err("Encerre o jogo e a sessão atual antes de criar uma sala.".into());
+            return Err("Close the game and end the current session before creating a room.".into());
         }
         self.mii_name()?;
         let (room, host, invite) = SteamRoom::host_live(
@@ -340,9 +340,9 @@ impl App {
         let _ = fs::write(self.local.join("steam-enabled"), b"1");
         Ok(
             json!({"code":code,"lobby_id":lobby_id,"message": if automatic {
-                "Sala criada! Convide seus amigos da Steam. O jogo abre sozinho na sala."
+                "Room created! Invite your Steam friends. The game opens in the room by itself."
             } else {
-                "Sala Steam criada. No jogo, escolha seu Mii e abra LAN Play → Create Room. Depois convide seus amigos."
+                "Steam room created. In the game, choose your Mii and open LAN Play → Create Room. Then invite your friends."
             }}),
         )
     }
@@ -358,11 +358,11 @@ impl App {
         let automatic = self.steam_auto_join && direct;
         if two_player_guest && !automatic {
             return Err(if direct {
-                "Ative a entrada automática para entrar diretamente com 2 jogadores neste PC."
+                "Enable automatic navigation to join directly with two players on this PC."
             } else if qualified {
-                "Para entrar diretamente com 2 jogadores, atualize a instalação qualificada e ative a entrada automática. A instalação qualificada tem prioridade sobre a candidata."
+                "To join directly with two players, update the qualified installation and enable automatic navigation. The qualified installation takes priority over the candidate."
             } else {
-                "Para abrir a lista LAN de 2 jogadores, atualize o jogo preparado e ative a entrada automática."
+                "To open the two-player LAN list, update your prepared game and enable automatic navigation."
             }.into());
         }
         self.prepare_steam_join()?;
@@ -407,7 +407,7 @@ impl App {
             self.clear_steam_session();
         }
         if self.session_busy() {
-            return Err("Feche o jogo e encerre a sala atual antes de entrar em outra.".into());
+            return Err("Close the game and the current room before joining another.".into());
         }
         Ok(())
     }
@@ -415,7 +415,7 @@ impl App {
     fn check_room_preparation(&mut self) -> Result<()> {
         if mk8_installer::ctgp::enabled(&self.local)? {
             return Err(
-                "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.".into(),
+                "CTGP Deluxe plays offline. Disable it before joining a room.".into(),
             );
         }
         if self.setup.running()
@@ -426,7 +426,7 @@ impl App {
             || self.prepare_dlc.is_some()
         {
             return Err(
-                "Aguarde a preparação terminar antes de abrir ou entrar em uma sala.".into(),
+                "Wait for preparation to finish before opening or joining a room.".into(),
             );
         }
         Ok(())
@@ -480,7 +480,7 @@ impl App {
     /// Starts the game (in the connected room when `online`); `auto_lan` makes it enter the LAN room by itself.
     pub fn play_direct(&mut self) -> Result<()> {
         self.start_game(false, None, false, false, false)?;
-        let mut child = self.game.take().ok_or("O jogo não iniciou")?;
+        let mut child = self.game.take().ok_or("The game did not start")?;
         let status = child.wait().map_err(|e| e.to_string())?;
         let shown = self.finish_game(status);
         if !status.success() {
@@ -511,7 +511,7 @@ impl App {
         let status = self.status();
         let dlc_wanted = request.dlc.is_some() && status["dlc"]["installed"] != true;
         if status["candidate"] == true && status["candidate_stale"] != true && !dlc_wanted {
-            report(1.0, "Jogo já preparado.");
+            report(1.0, "The game is already prepared.");
             return Ok(());
         }
         let mut config = self.config.clone();
@@ -528,11 +528,11 @@ impl App {
             && (config.base_package.is_empty() || config.update_package.is_empty())
         {
             return Err(
-                "Escolha o jogo base, a atualização 4.0.1 e o prod.keys do seu console.".into(),
+                "Choose the base game, the 4.0.1 update and your console's prod.keys.".into(),
             );
         }
         self.store_config(config)?;
-        report(0.0, "Preparando o jogo.");
+        report(0.0, "Preparing the game.");
         let dlc = if dlc_wanted {
             request.dlc.clone()
         } else {
@@ -546,8 +546,8 @@ impl App {
             let (setup, build, import) =
                 (&status["setup"], &status["build"], &status["dlc_import"]);
             for (part, label) in [
-                (setup, "Falha na etapa de ferramentas."),
-                (build, "Falha na preparação do jogo."),
+                (setup, "The tools step failed."),
+                (build, "Preparing the game failed."),
             ] {
                 if matches!(part["state"].as_str(), Some("failed" | "cancelled")) {
                     let detail = part["detail"].as_str().unwrap_or_default();
@@ -564,11 +564,11 @@ impl App {
             if build["state"] == "candidate" && !working && !self.setup.running() {
                 if dlc.is_some() && status["dlc"]["installed"] != true {
                     return Err(
-                        "A importação da DLC não terminou. Consulte dlc.log na pasta de dados."
+                        "DLC import did not finish. Check dlc.log in the data folder."
                             .into(),
                     );
                 }
-                report(1.0, "Jogo preparado.");
+                report(1.0, "The game is prepared.");
                 return Ok(());
             }
             let (fraction, text) = if setup["state"] == "running" {
@@ -576,16 +576,16 @@ impl App {
                 let done = setup["completed"].as_f64().unwrap_or(0.0);
                 let step = setup["steps"][done as usize]["name"]
                     .as_str()
-                    .unwrap_or("Ferramentas");
+                    .unwrap_or("Tools");
                 (0.25 * done / total, step.to_string())
             } else if import["state"] == "running" || self.prepare_dlc_running {
-                (0.97, "Importando a DLC.".to_string())
+                (0.97, "Importing the DLC.".to_string())
             } else if build["state"] == "running" {
                 let percent = build["percent"].as_f64().unwrap_or(0.0);
                 let phase = build["phase"]
                     .as_str()
                     .filter(|p| !p.is_empty())
-                    .unwrap_or("Preparando o jogo.");
+                    .unwrap_or("Preparing the game.");
                 (0.25 + 0.7 * percent / 100.0, phase.to_string())
             } else {
                 (last.0.max(0.0), last.1.clone())
@@ -607,49 +607,49 @@ impl App {
         skip_romfs_mods: bool,
     ) -> Result<u32> {
         if self.mod_diagnosis.is_some() {
-            return Err("Aguarde o diagnóstico de mods RomFS.".into());
+            return Err("Wait for the RomFS mod check to finish.".into());
         }
         if (online || nextendo) && mk8_installer::ctgp::enabled(&self.local)? {
             return Err(
-                "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.".into(),
+                "CTGP Deluxe plays offline. Disable it before joining a room.".into(),
             );
         }
         let pilot = self.mii_name()?;
         if nextendo && (!mk8_installer::nextendo_trusted(&self.local) || online || play.is_some()) {
-            return Err("Nextendo indisponível nesta sessão.".into());
+            return Err("Nextendo is unavailable in this session.".into());
         }
         if nextendo && self.nextendo_session.busy() {
-            return Err("Aguarde a consulta ao Nextendo.".into());
+            return Err("Wait for the Nextendo request to finish.".into());
         }
         self.dlc_import.poll();
         self.ctgp_import.poll();
         self.mod_import.poll();
         if self.mod_import.running() {
-            return Err("Aguarde a instalação do mod RomFS.".into());
+            return Err("Wait for the RomFS mod to finish installing.".into());
         }
         if self.imports_running() {
-            return Err("Aguarde a importação do DLC ou do CTGP.".into());
+            return Err("Wait for the DLC or CTGP import to finish.".into());
         }
         self.poll_native();
         self.poll_resources();
         self.poll_fsr();
         if self.native_job.is_some() || self.resources_job.is_some() {
-            return Err("Aguarde a conversão Mii terminar.".into());
+            return Err("Wait for Mii conversion to finish.".into());
         }
         if self.fsr_job.is_some() {
-            return Err("Aguarde a instalação do FSR terminar.".into());
+            return Err("Wait for the FSR installation to finish.".into());
         }
         if self.game.is_some() {
-            return Err("O jogo já está aberto.".into());
+            return Err("The game is already running.".into());
         }
         if self.setup.running() || self.imports_running() || self.build.poll().state == "running" {
-            return Err("Aguarde a preparação.".into());
+            return Err("Wait for preparation to finish.".into());
         }
         let install = self.installation();
         let net = if online {
-            let gateway = self.gateway.as_ref().ok_or("Crie ou entre em uma sala")?;
+            let gateway = self.gateway.as_ref().ok_or("Create or join a room")?;
             if !gateway.connected() {
-                return Err("Anfitrião ainda não confirmou a conexão".into());
+                return Err("The host has not confirmed the connection yet".into());
             }
             gateway.reset_game();
             Some((gateway.local_addr.to_string(), gateway.slot))
@@ -743,7 +743,7 @@ impl App {
             Ok(()) => {
                 self.resources_state = "done";
                 self.resources_detail =
-                    "Recursos Mii gerados e ativados para a próxima abertura do jogo.".into();
+                    "Mii resources were generated and enabled for the next game launch.".into();
             }
             Err(error) => {
                 self.resources_state = "failed";
@@ -787,12 +787,12 @@ impl App {
                 .rev()
                 .collect::<Vec<_>>()
                 .join("\n");
-            Err(format!("Falha na conversão Mii ({exit}). {tail}"))
+            Err(format!("Mii conversion failed ({exit}). {tail}"))
         };
         match result {
             Ok(()) => {
                 self.native_state = "done";
-                self.native_detail = "Modelo preparado para a próxima abertura do jogo.".into();
+                self.native_detail = "Model prepared for the next game launch.".into();
             }
             Err(error) => {
                 self.native_state = "failed";
@@ -818,7 +818,7 @@ impl App {
             Ok(Some(exit)) => {
                 if !exit.success() {
                     job.record_interruption(&format!(
-                        "A instalação do FSR terminou com erro ({exit}). Consulte o log."
+                        "FSR installation failed ({exit}). Check the log."
                     ));
                 }
                 self.fsr_job = None;
@@ -826,7 +826,7 @@ impl App {
             Err(error) => {
                 let _ = job.cancel();
                 job.record_interruption(&format!(
-                    "Não foi possível consultar a instalação do FSR: {error}"
+                    "Could not query the FSR installation: {error}"
                 ));
                 self.fsr_job = None;
             }
@@ -843,7 +843,7 @@ impl App {
             || self.build.poll().state == "running"
             || self.imports_running()
         {
-            return Err("Aguarde a preparação para alterar os caminhos.".into());
+            return Err("Wait for setup to finish before changing paths.".into());
         }
         let _guards = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
         save(&self.local.join("config.json"), &config)?;
@@ -861,7 +861,7 @@ impl App {
             self.prepare_dlc_running = false;
             if self.dlc_import.status()["state"] != "done" {
                 self.build.record_start(Err(
-                    "Falha na importação opcional de DLC. Confira o log de DLC em Instalar.".into(),
+                    "Optional DLC import failed. Check the DLC log under Install.".into(),
                 ));
             }
         }
@@ -877,7 +877,7 @@ impl App {
         let result = (|| {
             let keys = dlc_keys(
                 &self.config,
-                package.to_str().ok_or("Caminho do DLC inválido.")?,
+                package.to_str().ok_or("Invalid DLC path.")?,
                 "",
             )
             .filter(|p| p.is_file())
@@ -897,7 +897,7 @@ impl App {
             return Err("Instale as ferramentas antes de iniciar a build.".into());
         }
         if self.imports_running() {
-            return Err("Aguarde a importação do DLC ou do CTGP.".into());
+            return Err("Wait for DLC or CTGP import to finish.".into());
         }
         {
             let _guards = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
@@ -1293,7 +1293,7 @@ impl App {
                 "/api/language" | "/api/browse" | "/api/dlc/files" | "/api/community/link"
             )
         {
-            return Err("Aguarde a importação do DLC ou do CTGP.".into());
+            return Err("Wait for DLC or CTGP import to finish.".into());
         }
         match (method.as_str(), path) {
             ("POST", "/api/dlc/files") => {
@@ -1340,7 +1340,7 @@ impl App {
                     || self.imports_running()
                     || self.build.poll().state == "running"
                 {
-                    return Err("Feche o jogo ou aguarde a operação atual.".into());
+                    return Err("Close the game or wait for the current operation to finish.".into());
                 }
                 let guards = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
                 let pipeline = fs::OpenOptions::new()
@@ -1352,7 +1352,7 @@ impl App {
                     .map_err(|e| e.to_string())?;
                 pipeline
                     .try_lock()
-                    .map_err(|_| "Já existe uma preparação usando esta pasta de dados.")?;
+                    .map_err(|_| "A preparation is already using this data folder.")?;
                 if path == "/api/save/import" {
                     #[derive(serde::Deserialize)]
                     struct SaveImport {
@@ -1360,7 +1360,7 @@ impl App {
                         target: mk8_installer::save_import::Target,
                     }
                     let request: SaveImport = serde_json::from_str(body)
-                        .map_err(|_| "Selecione uma pasta de save e um destino válidos.")?;
+                        .map_err(|_| "Select a valid save folder and destination.")?;
                     let backup = mk8_installer::save_import::import(
                         &self.local,
                         &request.source,
@@ -1376,12 +1376,12 @@ impl App {
                         .legacy_native
                         .is_some_and(|value| value != previous.unwrap_or(false))
                     {
-                        return Err("Selecione o tema do menu em Configurações → Vídeo.".into());
+                        return Err("Select the menu theme under Settings → Video.".into());
                     }
                     options.legacy_native = previous;
                     crate::debug_options::write(&self.local, &options)?;
                     return Ok(
-                        json!({"message":"Preferência salva. A alteração vale ao iniciar o jogo."}),
+                        json!({"message":"Preference saved. The change takes effect when the game starts."}),
                     );
                 }
                 if path == "/api/fonts" {
@@ -1393,11 +1393,11 @@ impl App {
                             &self.local,
                             value["enabled"]
                                 .as_bool()
-                                .ok_or("Preferência de fontes inválida.")?,
+                                .ok_or("Invalid font preference.")?,
                         )?
                     };
                     return Ok(
-                        json!({"fonts":result,"message":"Fontes salvas. As alterações valem ao iniciar o jogo."}),
+                        json!({"fonts":result,"message":"Fonts saved. Changes take effect when the game starts."}),
                     );
                 }
                 if path == "/api/settings" {
@@ -1408,9 +1408,9 @@ impl App {
                     let build_options = [
                         ("bloom", Self::bloom_supported as fn(&Self) -> bool, "Atualize o runtime do jogo para ajustar o bloom."),
                         ("split_screen_60fps", Self::split_screen_60fps_supported, "Atualize a build usada para jogar para ajustar os 60 FPS em tela dividida."),
-                        ("rumble_intensity", Self::rumble_intensity_supported, "Atualize a build do jogo para ajustar a intensidade da vibração."),
-                        ("course_music", Self::course_music_supported, "Atualize a build do jogo para desligar a música das pistas."),
-                        ("stick_deadzone", Self::stick_deadzone_supported, "Atualize a build do jogo para ajustar a zona morta dos analógicos."),
+                        ("rumble_intensity", Self::rumble_intensity_supported, "Update the game build to adjust vibration intensity."),
+                        ("course_music", Self::course_music_supported, "Update the game build to turn off course music."),
+                        ("stick_deadzone", Self::stick_deadzone_supported, "Update the game build to adjust the stick deadzone."),
                     ];
                     for (key, supported, update_message) in build_options {
                         if value.get(key).is_some() && !supported(self) {
@@ -1427,16 +1427,16 @@ impl App {
                     }
                     crate::game_settings::write(&self.local, &value, self.menu_build())?;
                     return Ok(
-                        json!({"message":"Configurações salvas. As alterações valem ao iniciar o jogo."}),
+                        json!({"message":"Settings saved. Changes take effect when the game starts."}),
                     );
                 }
                 if path == "/api/fsr/settings" {
                     let settings: crate::fsr::Settings =
-                        serde_json::from_str(body).map_err(|_| "Preferências FSR inválidas.")?;
+                        serde_json::from_str(body).map_err(|_| "Invalid FSR preferences.")?;
                     crate::fsr::write_settings(&self.local, &settings)?;
                     return Ok(json!({
                         "settings": settings,
-                        "message": "Preferências FSR salvas. Valem ao iniciar o jogo.",
+                        "message": "FSR preferences saved. They take effect when the game starts.",
                     }));
                 }
                 let install = self.installation().or_else(|| self.candidate()).ok_or(
@@ -1450,9 +1450,9 @@ impl App {
                 if path == "/api/ctgp/toggle" {
                     let enabled = value["enabled"]
                         .as_bool()
-                        .ok_or("Preferência do CTGP inválida.")?;
+                        .ok_or("Invalid CTGP preference.")?;
                     mk8_installer::ctgp::set_enabled(&self.local, &install, enabled)?;
-                    return Ok(json!({"message": "Preferência do CTGP salva."}));
+                    return Ok(json!({"message": "CTGP preference saved."}));
                 }
                 if path == "/api/ctgp/import" {
                     if !install.pack_supported {
@@ -1463,14 +1463,14 @@ impl App {
                         .filter(|s| !s.is_empty())
                         .map(PathBuf::from)
                         .filter(|p| p.is_dir())
-                        .ok_or("Selecione a pasta extraída do CTGP Deluxe.")?;
+                        .ok_or("Select the extracted CTGP Deluxe folder.")?;
                     let romfs = install.data_root.join("extracted/romfs");
                     if !romfs.join("Course").is_dir() {
                         return Err("Prepare o jogo antes de importar o CTGP.".into());
                     }
                     let reinstall = value
                         .get("reinstall")
-                        .map(|value| value.as_bool().ok_or("Opção de reinstalação inválida."))
+                        .map(|value| value.as_bool().ok_or("Invalid reinstall option."))
                         .transpose()?
                         .unwrap_or(false);
                     let layout = match value.get("layout") {
@@ -1485,7 +1485,7 @@ impl App {
                         }
                     };
                     if !matches!(layout.as_str(), "added" | "base" | "dlc" | "dlc-late") {
-                        return Err("Disposição das copas do CTGP inválida.".into());
+                        return Err("Invalid CTGP cup layout.".into());
                     }
                     drop(guards);
                     drop(pipeline);
@@ -1497,14 +1497,14 @@ impl App {
                         reinstall,
                         &layout,
                     )?;
-                    return Ok(json!({"message": "Importação do CTGP iniciada."}));
+                    return Ok(json!({"message": "CTGP import started."}));
                 }
                 if path == "/api/dlc/toggle" {
                     let enabled = value["enabled"]
                         .as_bool()
-                        .ok_or("Preferência de DLC inválida.")?;
+                        .ok_or("Invalid DLC preference.")?;
                     mk8_installer::dlc::set_enabled(&self.local, &install, enabled)?;
-                    return Ok(json!({"message": "Preferência de DLC salva."}));
+                    return Ok(json!({"message": "DLC preference saved."}));
                 }
                 let package = value["package"]
                     .as_str()
@@ -1519,21 +1519,21 @@ impl App {
                 }
                 let keys = dlc_keys(
                     &self.config,
-                    package.to_str().ok_or("Caminho do DLC inválido.")?,
+                    package.to_str().ok_or("Invalid DLC path.")?,
                     value["keys"].as_str().unwrap_or(""),
                 )
                 .filter(|p| p.is_file())
                 .ok_or("Selecione as chaves do seu console para importar o DLC.")?;
                 let reinstall = value
                     .get("reinstall")
-                    .map(|value| value.as_bool().ok_or("Opção de reinstalação inválida."))
+                    .map(|value| value.as_bool().ok_or("Invalid reinstall option."))
                     .transpose()?
                     .unwrap_or(false);
                 drop(guards);
                 drop(pipeline);
                 self.dlc_import
                     .start_dlc(&self.root, &self.local, package, &keys, reinstall)?;
-                Ok(json!({"message": "Importação do DLC iniciada."}))
+                Ok(json!({"message": "DLC import started."}))
             }
             ("GET", "/api/dlc/log") => Ok(json!({"text":self.log_tail("dlc.log")?})),
             ("GET", "/api/ctgp/log") => Ok(json!({"text":self.log_tail("ctgp.log")?})),
@@ -1544,7 +1544,7 @@ impl App {
                 Ok(json!({
                     "text": text,
                     "license": crate::fsr::license_status(&dir),
-                    "message": "Licença da AMD carregada da fonte oficial (SDK v2.4.0).",
+                    "message": "AMD license loaded from the official source (SDK v2.4.0).",
                 }))
             }
             ("POST", "/api/fsr/accept") => {
@@ -1552,13 +1552,13 @@ impl App {
                 crate::fsr::install::accept_terms(&dir)?;
                 Ok(json!({
                     "license": crate::fsr::license_status(&dir),
-                    "message": "Termos da AMD aceitos. O download só começa quando você pedir.",
+                    "message": "AMD terms accepted. The download will only start when you request it.",
                 }))
             }
             ("POST", "/api/fsr/install") => {
                 self.poll_fsr();
                 if self.fsr_job.is_some() {
-                    return Err("A instalação do FSR já está em andamento.".into());
+                    return Err("FSR installation is already in progress.".into());
                 }
                 self.status();
                 if self.session_busy()
@@ -1567,7 +1567,7 @@ impl App {
                     || self.build.poll().state == "running"
                 {
                     return Err(
-                        "Feche o jogo e aguarde a operação atual antes de instalar o FSR.".into(),
+                        "Close the game and wait for the current operation to finish before installing FSR.".into(),
                     );
                 }
                 let settings = crate::fsr::read_settings(&self.local)?;
@@ -1588,7 +1588,7 @@ impl App {
                     );
                 }
                 if !crate::fsr::terms_accepted(&crate::fsr::data_dir()) {
-                    return Err("Leia e aceite a licença da AMD antes de baixar o SDK.".into());
+                    return Err("Read and accept the AMD license before downloading the SDK.".into());
                 }
                 self.fsr_job = Some(crate::fsr::install::Job::start(
                     &self.root,
@@ -1601,7 +1601,7 @@ impl App {
                 if let Some(mut job) = self.fsr_job.take() {
                     job.cancel()?;
                 }
-                Ok(json!({"message":"Instalação do FSR cancelada."}))
+                Ok(json!({"message":"FSR installation cancelled."}))
             }
             ("GET", "/api/fsr/log") => Ok(json!({
                 "text": crate::fsr::install::log_tail(&crate::fsr::data_dir(), 200),
@@ -1631,7 +1631,7 @@ impl App {
                     return Ok(json!({}));
                 }
                 if self.setup.running() || self.build.poll().state == "running" {
-                    return Err("Aguarde a preparação.".into());
+                    return Err("Wait for setup to finish.".into());
                 }
                 let install = self
                     .installation()
@@ -1664,7 +1664,7 @@ impl App {
                     || self.build.poll().state == "running"
                 {
                     return Err(
-                        "Feche o jogo e aguarde a operação atual antes de preparar o Mii.".into(),
+                        "Close the game and wait for the current operation to finish before preparing the Mii.".into(),
                     );
                 }
                 let (command, pending) =
@@ -1677,7 +1677,7 @@ impl App {
                 )?;
                 self.native_job = Some((child, pending));
                 self.native_state = "running";
-                self.native_detail = "Convertendo a cabeça para o jogo…".into();
+                self.native_detail = "Converting the head for the game…".into();
                 self.native_status()
             }
             ("POST", "/api/mii/native/enabled") => {
@@ -1686,11 +1686,11 @@ impl App {
                     .map_err(|_| "Reabra o editor Mii antes de ativar.")?;
                 mk8_installer::mii_native::check_profile(&self.local, &expected)?;
                 if self.native_job.is_some() {
-                    return Err("Aguarde a conversão Mii terminar.".into());
+                    return Err("Wait for Mii conversion to finish.".into());
                 }
                 mk8_installer::mii_native::set_enabled(
                     &self.local,
-                    value["enabled"].as_bool().ok_or("Opção inválida")?,
+                    value["enabled"].as_bool().ok_or("Invalid option")?,
                 )?;
                 self.native_state = "idle";
                 self.native_detail.clear();
@@ -1740,7 +1740,7 @@ impl App {
                     || self.build.poll().state == "running"
                 {
                     return Err(
-                        "Feche o jogo e aguarde a operação atual antes de gerar os recursos Mii."
+                        "Close the game and wait for the current operation to finish before generating Mii resources."
                             .into(),
                     );
                 }
@@ -1777,7 +1777,7 @@ impl App {
                     mk8_installer::mii::store(&self.local, appearance)?
                 };
                 Ok(
-                    json!({"profile":profile,"message":"Perfil salvo. Alterações serão usadas na próxima abertura do jogo."}),
+                    json!({"profile":profile,"message":"Profile saved. Changes will be used the next time the game starts."}),
                 )
             }
             ("POST", "/api/mii/select") => {
@@ -1791,11 +1791,11 @@ impl App {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 let id = value["id"]
                     .as_str()
-                    .ok_or("Identidade de perfil inválida.")?;
+                    .ok_or("Invalid profile identity.")?;
                 self.poll_game();
                 self.poll_native();
                 if self.session_busy() || self.native_job.is_some() {
-                    return Err("Feche o jogo ou aguarde a operação atual.".into());
+                    return Err("Close the game or wait for the current operation to finish.".into());
                 }
                 let _guard = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
                 let removed =
@@ -1814,7 +1814,7 @@ impl App {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 let name = value["name"].as_str().unwrap_or("").trim();
                 if !valid_username(name) {
-                    return Err("Informe um nome de até 24 caracteres e 32 bytes.".into());
+                    return Err("Enter a name of up to 24 characters and 32 bytes.".into());
                 }
                 if self.host.is_some() {
                     return Err("Encerre sua sala antes de alterar o nome.".into());
@@ -1865,11 +1865,11 @@ impl App {
                     || self.native_job.is_some()
                     || self.resources_job.is_some()
                 {
-                    return Err("Feche o jogo ou aguarde a operação atual.".into());
+                    return Err("Close the game or wait for the current operation to finish.".into());
                 }
                 if self.config.base_package.is_empty() && self.config.update_package.is_empty() {
                     if self.config.exefs.is_empty() {
-                        return Err("Selecione os pacotes do jogo ou uma pasta já extraída.".into());
+                        return Err("Select the game packages or an already extracted folder.".into());
                     }
                     if let Some(check) = mk8_installer::extracted_game_checks(&self.config)
                         .into_iter()
@@ -1882,7 +1882,7 @@ impl App {
                     let patch = Path::new(&self.config.update_package);
                     if !base.is_file() || !patch.is_file() || base == patch {
                         return Err(
-                            "Selecione dois arquivos: jogo base e atualização 4.0.1.".into()
+                            "Select two files: the base game and the 4.0.1 update.".into()
                         );
                     }
                     if self.config.prod_keys.is_empty() {
@@ -1891,7 +1891,7 @@ impl App {
                         }
                     }
                     if !Path::new(&self.config.prod_keys).is_file() {
-                        return Err("prod.keys não encontrado. Selecione as chaves do seu console no campo da importação.".into());
+                        return Err("prod.keys was not found. Select your console keys in the import field.".into());
                     }
                 }
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
@@ -1901,7 +1901,7 @@ impl App {
                 } else {
                     if !is_dlc_package(Path::new(package)) {
                         return Err(
-                            "Selecione um NSP/NSZ válido para a DLC opcional ou deixe o campo vazio."
+                            "Select a valid NSP/NSZ for optional DLC or leave the field blank."
                                 .into(),
                         );
                     }
@@ -1919,7 +1919,7 @@ impl App {
                     self.setup.start_guarded(&self.root, &self.local)?;
                     self.prepare_dlc = dlc;
                     self.prepare_after_setup = Some(prefer_runtime_update);
-                    Ok(json!({"message":"Instalando ferramentas. A preparação começa em seguida."}))
+                    Ok(json!({"message":"Installing tools. Setup will begin next."}))
                 }
             }
             ("POST", "/api/setup") => {
@@ -1929,22 +1929,22 @@ impl App {
                 }
                 if self.build.poll().state == "running" || self.imports_running() {
                     return Err(
-                        "Aguarde ou cancele a preparação antes de instalar ferramentas.".into(),
+                        "Wait for or cancel setup before installing tools.".into(),
                     );
                 }
                 self.setup.start_guarded(&self.root, &self.local)?;
-                Ok(json!({"message":"Instalação de ferramentas iniciada. Acompanhe o progresso."}))
+                Ok(json!({"message":"Tool installation started. Follow its progress."}))
             }
             ("POST", "/api/setup/cancel") => {
                 self.setup.cancel()?;
                 self.prepare_after_setup = None;
                 self.prepare_dlc = None;
                 self.tools = setup::tool_checks(&self.root);
-                Ok(json!({"message":"Instalação de ferramentas cancelada."}))
+                Ok(json!({"message":"Tool installation cancelled."}))
             }
             ("POST", "/api/setup/check") => {
                 if self.setup.running() || self.imports_running() {
-                    return Err("Aguarde a operação atual terminar.".into());
+                    return Err("Wait for the current operation to finish.".into());
                 }
                 self.tools = setup::tool_checks(&self.root);
                 let missing = self.tools.iter().filter(|c| c["ok"] != true).count();
@@ -1957,18 +1957,18 @@ impl App {
             ("GET", "/api/setup/log") => Ok(json!({"text":self.log_tail("setup.log")?})),
             ("POST", "/api/build") => {
                 if self.game.is_some() {
-                    return Err("Feche o jogo antes de preparar uma instalação.".into());
+                    return Err("Close the game before preparing an installation.".into());
                 }
                 if self.setup.running() || self.imports_running() {
-                    return Err("Aguarde a operação atual terminar.".into());
+                    return Err("Wait for the current operation to finish.".into());
                 }
                 self.start_build(false)?;
-                Ok(json!({"message":"Preparação iniciada. Acompanhe o diagnóstico."}))
+                Ok(json!({"message":"Setup started. Follow the diagnostics."}))
             }
             ("POST", "/api/build/cancel") => {
                 console::ensure_hidden();
                 self.build.cancel()?;
-                Ok(json!({"message":"Preparação cancelada."}))
+                Ok(json!({"message":"Setup cancelled."}))
             }
             ("GET", "/api/log") | ("GET", "/api/game/log") => {
                 let text = self.log_tail(if path == "/api/game/log" {
@@ -1981,7 +1981,7 @@ impl App {
             ("POST", "/api/session/discover") => Ok(json!(discover(&self.identity())?)),
             ("POST", "/api/session/host") => {
                 if self.gateway.is_some() || self.host.is_some() || self.game.is_some() {
-                    return Err("Encerre a sessão atual antes de criar outra.".into());
+                    return Err("End the current session before creating another.".into());
                 }
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 let explicit = value["bind"].as_str();
@@ -2006,7 +2006,7 @@ impl App {
                 self.gateway = Some(gateway);
                 self.host = Some(host);
                 Ok(
-                    json!({"message":"Sala de transporte criada. Isso ainda não confirma uma corrida."}),
+                    json!({"message":"Transport room created. This does not confirm a race yet."}),
                 )
             }
             ("POST", "/api/session/host-internet") => {
@@ -2016,7 +2016,7 @@ impl App {
                     || self.steam_room.is_some()
                     || self.game.is_some()
                 {
-                    return Err("Encerre o jogo e a sessão atual antes de criar uma sala.".into());
+                    return Err("Close the game and end the current session before creating a room.".into());
                 }
                 if relay::url().is_some() {
                     let (room, invite) = InternetRoom::create(&self.identity())?;
@@ -2031,7 +2031,7 @@ impl App {
                     self.gateway = Some(gateway);
                     self.internet_room = Some(room);
                     return Ok(
-                        json!({"code":code,"message":"Sala criada no relay. Aguarde a confirmação da conexão."}),
+                        json!({"code":code,"message":"Room created on the relay. Wait for connection confirmation."}),
                     );
                 }
                 let default = format!("0.0.0.0:{DISCOVERY_PORT}");
@@ -2051,7 +2051,7 @@ impl App {
                 self.gateway = Some(gateway);
                 self.host = Some(host);
                 Ok(
-                    json!({"code":code,"message":"Sala P2P criada! Código único copiado — envie aos seus amigos."}),
+                    json!({"code":code,"message":"P2P room created! Unique code copied — send it to your friends."}),
                 )
             }
             ("POST", "/api/session/host-steam" | "/api/steam/host") => {
@@ -2061,16 +2061,16 @@ impl App {
             ("GET", "/api/steam/navigation") => Ok(json!({"automatic":self.steam_auto_join})),
             ("POST", "/api/steam/navigation") => {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
-                let automatic = value["automatic"].as_bool().ok_or("Opção inválida.")?;
+                let automatic = value["automatic"].as_bool().ok_or("Invalid option.")?;
                 save(&self.local.join("steam-navigation.json"), &automatic)?;
                 self.steam_auto_join = automatic;
                 Ok(
-                    json!({"automatic":automatic,"message":"Preferência de convites salva neste computador."}),
+                    json!({"automatic":automatic,"message":"Invite preference saved on this computer."}),
                 )
             }
             ("GET", "/api/steam/friends") => {
                 if self.offline_play {
-                    return Err("A Steam está desativada durante esta partida offline.".into());
+                    return Err("Steam is disabled during this offline game session.".into());
                 }
                 let friends = steam::friends(&self.local)?;
                 let _ = fs::write(self.local.join("steam-enabled"), b"1");
@@ -2102,7 +2102,7 @@ impl App {
                 let friend = value["friend"]
                     .as_str()
                     .and_then(|v| v.parse::<u64>().ok())
-                    .ok_or("Amigo inválido.")?;
+                    .ok_or("Invalid friend.")?;
                 steam::invite(&self.local, room.lobby_id, friend)?;
                 Ok(json!({"message":"Convite enviado pela Steam."}))
             }
@@ -2114,9 +2114,9 @@ impl App {
             }
             ("POST", "/api/steam/join") => {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
-                let lobby = value["lobby"].as_str().ok_or("Sala inválida.")?.to_owned();
+                let lobby = value["lobby"].as_str().ok_or("Invalid room.")?.to_owned();
                 if lobby.is_empty() || !lobby.chars().all(|c| c.is_ascii_digit()) {
-                    return Err("Sala inválida.".into());
+                    return Err("Invalid room.".into());
                 }
                 let two_player_guest = match value.get("players").map(Value::as_u64) {
                     None | Some(Some(1)) => false,
@@ -2126,7 +2126,7 @@ impl App {
                 self.steam_join(&lobby, two_player_guest)?;
                 Ok(
                     json!({"message": if self.pending_play.is_some_and(|play| play.automatic) {
-                        "Conectado pela Steam. Escolha a sala do anfitrião na lista LAN."
+                        "Connected through Steam. Select the host's room from the LAN list."
                     } else {
                         "Conectado pela Steam. No jogo, escolha seu Mii e abra LAN Play → Lobby para entrar na sala do amigo."
                     }}),
@@ -2152,13 +2152,13 @@ impl App {
                 let endpoint = match value["endpoint"].as_str().filter(|s| !s.is_empty()) {
                     Some(value) => value.parse::<SocketAddr>().map_err(|e| e.to_string())?,
                     None => host.invite_endpoint().ok_or(
-                        "Sem endereço automático. Confira a rede ou use Endereço alternativo.",
+                        "No automatic address is available. Check the network or use Alternate Address.",
                     )?,
                 };
                 let invite = host.invite(endpoint)?;
                 let code = host.room_ticket(Some(endpoint)).ok().map(|t| t.encode());
                 Ok(
-                    json!({"invite":invite.encode(),"code":code,"message":"Convite individual criado. Válido por quatro horas; não publique."}),
+                    json!({"invite":invite.encode(),"code":code,"message":"Individual invite created. Valid for four hours; do not publish it."}),
                 )
             }
             ("POST", "/api/session/join") => {
@@ -2167,12 +2167,12 @@ impl App {
                     || self.steam_room.is_some()
                     || self.game.is_some()
                 {
-                    return Err("Encerre a sessão atual antes de entrar em outra.".into());
+                    return Err("End the current session before joining another.".into());
                 }
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 let text = value["invite"]
                     .as_str()
-                    .ok_or("Convite ou código ausente")?
+                    .ok_or("Invite or code is missing")?
                     .trim();
                 let identity = self.identity();
                 if text.starts_with("MK8S-") || text.starts_with("steam://") {
@@ -2194,7 +2194,7 @@ impl App {
                     let gateway = p2p::join_with_ticket(&ticket, &identity)?;
                     self.gateway = Some(gateway);
                     return Ok(
-                        json!({"message":"Conectando pelo código único da sala. Aguarde confirmação do transporte."}),
+                        json!({"message":"Connecting with the room's unique code. Wait for transport confirmation."}),
                     );
                 }
                 let invite = if text.starts_with("MK8-") {
@@ -2203,7 +2203,7 @@ impl App {
                     Invite::decode(text, &identity)?
                 };
                 self.gateway = Some(Gateway::start(invite)?);
-                Ok(json!({"message":"Conectando ao anfitrião. Aguarde confirmação do transporte."}))
+                Ok(json!({"message":"Connecting to the host. Wait for transport confirmation."}))
             }
             ("POST", "/api/session/stop") => {
                 if self.game.is_some() {
@@ -2215,10 +2215,10 @@ impl App {
                 self.pending_play = None;
                 if let Some(room) = self.internet_room.take() {
                     room.close().map_err(|_| {
-                        "Sessão local encerrada. O relay não confirmou o fechamento da sala."
+                        "Local session ended. The relay did not confirm that the room was closed."
                     })?;
                 }
-                Ok(json!({"message":"Sessão encerrada."}))
+                Ok(json!({"message":"Session ended."}))
             }
             ("POST", "/api/nextendo/trust") => {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
@@ -2240,11 +2240,11 @@ impl App {
                     || self.mod_import.running()
                     || self.build.poll().state == "running"
                 {
-                    return Err("Feche o jogo ou aguarde a operação atual.".into());
+                    return Err("Close the game or wait for the current operation to finish.".into());
                 }
                 let guards = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
                 let value: Value = serde_json::from_str(body).map_err(|error| error.to_string())?;
-                let name = || value["name"].as_str().ok_or("Nome de mod inválido.");
+                let name = || value["name"].as_str().ok_or("Invalid mod name.");
                 if path == "/api/mods/import" {
                     let archive = value["path"]
                         .as_str()
@@ -2257,20 +2257,20 @@ impl App {
                         .start_mod_import(&self.root, &self.local, &archive, &target)?;
                     return Ok(self.mod_import.status());
                 }
-                let id = || value["id"].as_str().ok_or("Mod RomFS não encontrado.");
+                let id = || value["id"].as_str().ok_or("RomFS mod not found.");
                 let edit = match value["action"].as_str() {
                     None | Some("toggle") => Edit::Toggle(
                         id()?,
                         value["enabled"]
                             .as_bool()
-                            .ok_or("Estado do mod inválido.")?,
+                            .ok_or("Invalid mod state.")?,
                     ),
                     Some("up") => Edit::Move(id()?, true),
                     Some("down") => Edit::Move(id()?, false),
                     Some("rename") => Edit::Rename(id()?, name()?),
                     Some("delete") => Edit::Delete(id()?),
                     Some("recover") => Edit::Recover,
-                    _ => return Err("Ação de mod inválida.".into()),
+                    _ => return Err("Invalid mod action.".into()),
                 };
                 romfs_mods::edit(&self.local, edit)?;
                 Ok(json!(
@@ -2286,7 +2286,7 @@ impl App {
                 let color = value["color"]
                     .as_str()
                     .filter(|color| valid_launcher_color(color))
-                    .ok_or("Esquema de cores inválido.")?;
+                    .ok_or("Invalid color scheme.")?;
                 mk8_manifest::save(&self.local.join("launcher-color.json"), &color)?;
                 Ok(json!({}))
             }
@@ -2294,7 +2294,7 @@ impl App {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 let rounded = value["rounded"]
                     .as_bool()
-                    .ok_or("Preferência de cantos inválida.")?;
+                    .ok_or("Invalid corner preference.")?;
                 mk8_manifest::save(&self.local.join("launcher-corners.json"), &rounded)?;
                 Ok(json!({}))
             }
@@ -2303,11 +2303,11 @@ impl App {
                 self.poll_game();
                 if let Some(game) = &self.game {
                     if Some(u64::from(game.id())) != value["pid"].as_u64() {
-                        return Err("O jogo ativo mudou. Tente novamente.".into());
+                        return Err("The active game changed. Try again.".into());
                     }
                     let runtime_pid = self
                         .game_runtime_pid
-                        .ok_or("O jogo ainda está iniciando.")?;
+                        .ok_or("The game is still starting.")?;
                     crate::game_session::request_close(runtime_pid)?;
                 }
                 Ok(json!({}))
@@ -2338,7 +2338,7 @@ impl App {
                         value["online"].as_bool().unwrap_or(false),
                         value["nextendo"].as_bool().unwrap_or(false),
                     ),
-                    Some(_) => return Err("Modo de início inválido.".into()),
+                    Some(_) => return Err("Invalid launch mode.".into()),
                 };
                 let mut nextendo_romfs_mods = false;
                 if nextendo && startup == Some("auto") {
@@ -2393,7 +2393,7 @@ impl App {
                 let path = report::create(&self.local, runtime, "manual", summary)?;
                 self.last_report = Some(path.display().to_string());
                 Ok(
-                    json!({"path":path,"message":"Relatório de logs criado. Envie o arquivo .zip junto com a descrição do problema."}),
+                    json!({"path":path,"message":"Log report created. Attach the .zip file to your issue description."}),
                 )
             }
             ("POST", "/api/open") => {
@@ -2409,15 +2409,15 @@ impl App {
                         .portable_home
                         .as_deref()
                         .and_then(Path::parent)
-                        .ok_or("Esta instalação não está em modo portátil.")?
+                        .ok_or("This installation is not in portable mode.")?
                         .to_path_buf(),
                     Some("updates") if update::portable_zip(self.portable_home.is_some()) => {
                         self.local.join("updates")
                     }
-                    _ => return Err("Pasta desconhecida.".into()),
+                    _ => return Err("Unknown folder.".into()),
                 };
                 if self.window.is_none() {
-                    return Err("Disponível apenas na janela do Launcher.".into());
+                    return Err("Only available in the launcher window.".into());
                 }
                 fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
                 // Explorer can open Documents instead when the argument contains slash-separated joins.
@@ -2437,7 +2437,7 @@ impl App {
             }
             ("POST", "/api/support/github" | "/api/nextendo/account" | "/api/community/link") => {
                 if self.window.is_none() {
-                    return Err("Na prévia web, use o link diretamente.".into());
+                    return Err("In the web preview, use the link directly.".into());
                 }
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 let url = if path == "/api/community/link" {
@@ -2447,7 +2447,7 @@ impl App {
                         "https://github.com/Vnnc1/MK8-online" | "https://discord.gg/Ge6uuhhd7s"
                     ) && !CREDIT_PROFILES.contains(&link)
                     {
-                        return Err("Link da comunidade inválido.".into());
+                        return Err("Invalid community link.".into());
                     }
                     tauri::Url::parse(link).map_err(|e| e.to_string())?
                 } else if path == "/api/nextendo/account" {
@@ -2483,7 +2483,7 @@ impl App {
                     let executable = std::env::var_os("SystemRoot")
                         .map(|root| PathBuf::from(root).join("System32/rundll32.exe"))
                         .filter(|path| path.is_file())
-                        .ok_or("Não foi possível localizar o abridor de links do Windows.")?;
+                        .ok_or("Could not find the Windows link opener.")?;
                     let mut command = std::process::Command::new(executable);
                     command.args(["url.dll,FileProtocolHandler", url.as_str()]);
                     #[cfg(windows)]
@@ -2507,26 +2507,26 @@ impl App {
                     || self.imports_running()
                     || self.build.poll().state == "running"
                 {
-                    return Err("Feche o jogo e aguarde a preparação antes de atualizar.".into());
+                    return Err("Close the game and wait for setup to finish before updating.".into());
                 }
                 if self.host.is_some() || self.gateway.is_some() {
-                    return Err("Encerre a sessão multijogador antes de atualizar.".into());
+                    return Err("End the multiplayer session before updating.".into());
                 }
                 let _guards = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
                 let portable = self.portable_home.is_some();
                 if path == "/api/update/portable" {
                     let archive = update::download_portable(&self.local, portable)?;
                     return Ok(
-                        json!({"path":archive,"message":"ZIP portátil baixado e verificado."}),
+                        json!({"path":archive,"message":"Portable ZIP downloaded and verified."}),
                     );
                 }
                 let setup = update::download_and_start(&self.local, portable)?;
                 self.exit_requested = true;
                 Ok(
-                    json!({"path":setup,"message":"Instalando a atualização. O Launcher vai reabrir sozinho."}),
+                    json!({"path":setup,"message":"Installing the update. The launcher will reopen automatically."}),
                 )
             }
-            _ => Err("Rota não encontrada".into()),
+            _ => Err("Route not found".into()),
         }
     }
 }
@@ -2562,7 +2562,7 @@ fn browse(req: Request, body: &str, parent: &DialogParent) {
         Some("dlc") => Some((
             crate::language::pick(
                 &language,
-                "NSP/NSZ do DLC",
+                "DLC NSP/NSZ",
                 "DLC NSP/NSZ",
                 "NSP/NSZ del DLC",
             ),
@@ -2593,7 +2593,7 @@ fn browse(req: Request, body: &str, parent: &DialogParent) {
         Some("afl") => Some((
             crate::language::pick(
                 &language,
-                "Biblioteca de peças Mii",
+                "Mii parts library",
                 "Mii parts library",
                 "Biblioteca de partes Mii",
             ),
@@ -2610,9 +2610,9 @@ fn browse(req: Request, body: &str, parent: &DialogParent) {
         Some("dxc") => Some((
             crate::language::pick(
                 &language,
-                "Compilador DXC",
                 "DXC compiler",
-                "Compilador DXC",
+                "DXC compiler",
+                "DXC compiler",
             ),
             &["*"][..],
         )),
@@ -2725,7 +2725,7 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
             .find(|h| h.field.equiv("Host"))
             .map(|h| h.value.as_str());
         if host != Some(authority.as_str()) {
-            response(req, 403, "Host inválido".into(), "text/plain");
+            response(req, 403, "Invalid host".into(), "text/plain");
             continue;
         }
         let path = req.url().to_string();
@@ -3030,7 +3030,7 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
             response(
                 req,
                 403,
-                "{\"ok\":false,\"error\":\"Sessão local inválida\"}".into(),
+                "{\"ok\":false,\"error\":\"Invalid local session\"}".into(),
                 "application/json",
             );
             continue;
@@ -3136,7 +3136,7 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
                 None => response(
                     req,
                     400,
-                    json!({"ok":false,"error":"Seletor de pastas disponível apenas na janela do Launcher."}).to_string(),
+                    json!({"ok":false,"error":"Folder picker is only available in the launcher window."}).to_string(),
                     "application/json; charset=utf-8",
                 ),
             }
@@ -3166,7 +3166,7 @@ mod tests {
     fn romfs_mods_update_the_runtime_ini_and_respect_the_game_lock() {
         let root = std::env::temp_dir().join(format!("mk8-romfs-list-{}", std::process::id()));
         let mods = crate::romfs_mods::folder(&root);
-        for dir in ["Água/romfs", "Paint/romfs", "New/romfs", "Code/exefs"] {
+        for dir in ["Water/romfs", "Paint/romfs", "New/romfs", "Code/exefs"] {
             fs::create_dir_all(mods.join(dir)).unwrap();
         }
         let before = b"# order\r\nPaint=1\r\nMissing=1\r\n\xff=0\r\n";
@@ -3175,7 +3175,7 @@ mod tests {
         let expected = json!([
             {"id":"Paint", "enabled":true},
             {"id":"New", "enabled":false},
-            {"id":"Água", "enabled":false},
+            {"id":"Water", "enabled":false},
         ]);
         assert_eq!(
             app.handle(&Method::Get, "/api/mods", "").unwrap()["mods"],
@@ -3183,15 +3183,15 @@ mod tests {
         );
         assert!(crate::romfs_mods::any_enabled(&root));
 
-        let toggle = r#"{"id":"Água","enabled":true}"#;
+        let toggle = r#"{"id":"Water","enabled":true}"#;
         let guards = mk8_build_manager::acquire_game(&root, &root).unwrap();
         assert!(app.handle(&Method::Post, "/api/mods", toggle).is_err());
         drop(guards);
         let changed = app.handle(&Method::Post, "/api/mods", toggle).unwrap();
-        assert_eq!(changed["mods"][2], json!({"id":"Água", "enabled":true}));
+        assert_eq!(changed["mods"][2], json!({"id":"Water", "enabled":true}));
         assert_eq!(
             fs::read(mods.join("mods.ini")).unwrap(),
-            [before.as_slice(), "New=0\nÁgua=1\n".as_bytes()].concat(),
+            [before.as_slice(), "New=0\nWater=1\n".as_bytes()].concat(),
         );
         assert!(app
             .handle(
@@ -3200,20 +3200,20 @@ mod tests {
                 r#"{"id":"../Code","enabled":true}"#
             )
             .is_err());
-        app.handle(&Method::Post, "/api/mods", r#"{"action":"up","id":"Água"}"#)
+        app.handle(&Method::Post, "/api/mods", r#"{"action":"up","id":"Water"}"#)
             .unwrap();
-        fs::write(mods.join(".crashed"), "Água\nPaint\n").unwrap();
+        fs::write(mods.join(".crashed"), "Water\nPaint\n").unwrap();
         let renamed = app
             .handle(
                 &Method::Post,
                 "/api/mods",
-                r#"{"action":"rename","id":"Água","name":"Water"}"#,
+                r#"{"action":"rename","id":"Water","name":"Water"}"#,
             )
             .unwrap();
         assert_eq!(renamed["mods"][1], json!({"id":"Water","enabled":true}));
         assert_eq!(renamed["crashed"], json!(["Paint", "Water"]));
         assert!(mods.join("Water/romfs").is_dir());
-        assert!(!mods.join("Água").exists());
+        assert!(!mods.join("Water").exists());
         assert!(app
             .handle(
                 &Method::Post,
@@ -3309,7 +3309,7 @@ mod tests {
         let package = root.join("dlc.nsp");
         let keys = root.join("prod.keys");
         fs::write(&package, b"pacote autoral").unwrap();
-        fs::write(&keys, b"chaves autorais").unwrap();
+        fs::write(&keys, b"user-provided keys").unwrap();
         let config = Config {
             prod_keys: keys.to_string_lossy().into_owned(),
             ..Config::default()
@@ -3383,16 +3383,16 @@ mod tests {
         let error = app
             .handle(&Method::Post, "/api/dlc/toggle", r#"{"enabled":true}"#)
             .unwrap_err();
-        assert!(error.contains("Outra instância"), "{error}");
+        assert!(error.contains("Another instance"), "{error}");
         let error = app
             .handle(&Method::Post, "/api/fonts", r#"{"enabled":false}"#)
             .unwrap_err();
-        assert!(error.contains("Outra instância"), "{error}");
+        assert!(error.contains("Another instance"), "{error}");
         assert!(!root.join("font-library.json").exists());
         let error = app
             .handle(&Method::Post, "/api/settings", r#"{"volume":"0.5"}"#)
             .unwrap_err();
-        assert!(error.contains("Outra instância"), "{error}");
+        assert!(error.contains("Another instance"), "{error}");
         assert!(!root.join("user-no-mii/mk8d.ini").exists());
         let error = app
             .handle(
@@ -3401,7 +3401,7 @@ mod tests {
                 r#"{"package":"fixture.nsp"}"#,
             )
             .unwrap_err();
-        assert!(error.contains("Outra instância"), "{error}");
+        assert!(error.contains("Another instance"), "{error}");
         assert!(!root.join("dlc.json").exists());
         drop(guards);
         let pipeline = fs::OpenOptions::new()
@@ -3413,7 +3413,7 @@ mod tests {
         let error = app
             .handle(&Method::Post, "/api/dlc/toggle", r#"{"enabled":true}"#)
             .unwrap_err();
-        assert!(error.contains("Já existe uma preparação"), "{error}");
+        assert!(error.contains("A preparation is already in progress"), "{error}");
         drop(pipeline);
         drop(app);
         fs::remove_dir_all(root).unwrap();
@@ -3584,7 +3584,7 @@ mod tests {
             assert_eq!(
                 app.handle(&Method::Post, "/api/steam/join", &body)
                     .unwrap_err(),
-                "Escolha 1 ou 2 jogadores neste PC."
+                "Choose 1 or 2 players on this PC."
             );
         }
         app.handle(
@@ -3708,7 +3708,7 @@ mod tests {
         let error = app
             .prepare_headless(HeadlessPrepare::default(), &mut out)
             .unwrap_err();
-        assert!(error.contains("jogo base, a atualização 4.0.1"), "{error}");
+        assert!(error.contains("base game and 4.0.1 update"), "{error}");
         assert!(String::from_utf8(out)
             .unwrap()
             .lines()
