@@ -46,9 +46,30 @@ TOOL_ERRORS = {
 }
 
 
+MACOS_SYSTEM_ALIASES = {
+    Path("/var"): Path("/private/var"),
+    Path("/tmp"): Path("/private/tmp"),
+    Path("/etc"): Path("/private/etc"),
+}
+
+
+def _is_macos_system_alias(path):
+    """Allow only Apple's fixed top-level aliases; never allow links in the user's DLC tree."""
+    if sys.platform != "darwin":
+        return False
+    expected = MACOS_SYSTEM_ALIASES.get(Path(path))
+    if expected is None or not is_link(path):
+        return False
+    try:
+        return Path(path).resolve(strict=False) == expected
+    except OSError:
+        return False
+
+
 def regular_path(path):
+    path = Path(path)
     for parent in (path, *path.parents):
-        if is_link(parent):
+        if is_link(parent) and not _is_macos_system_alias(parent):
             raise ValueError(f"DLC: caminho com link recusado: {parent}")
 
 

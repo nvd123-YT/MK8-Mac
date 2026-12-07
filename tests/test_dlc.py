@@ -86,6 +86,25 @@ int main(int argc, char **argv) {
 
 
 class DlcImportTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "darwin", "macOS top-level system aliases")
+    def test_regular_path_accepts_only_the_real_macos_var_alias(self):
+        alias = Path("/var")
+        if not alias.is_symlink():
+            self.skipTest("/var is not a symlink on this macOS runner")
+        self.assertEqual(alias.resolve(strict=False), Path("/private/var"))
+        import_dlc.regular_path(alias / "folders/fixture/tmp/dlc")
+
+    @unittest.skipIf(os.name == "nt", "POSIX symlink fixture")
+    def test_regular_path_still_rejects_links_inside_the_dlc_tree(self):
+        with tempfile.TemporaryDirectory(prefix="mk8-dlc-link-") as temporary:
+            root = Path(temporary)
+            outside = root / "outside"
+            outside.mkdir()
+            link = root / "dlc-link"
+            link.symlink_to(outside, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "link"):
+                import_dlc.regular_path(link / "contents.dat")
+
     def test_files_and_manifest_reject_changes(self):
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary) / "romfs"
@@ -474,7 +493,8 @@ class DlcImportTests(unittest.TestCase):
                     import_dlc.attach(new, local)
 
 
-@unittest.skipUnless(DEFAULT_COMPILER.is_file(), "Compilador nativo necessário")
+@unittest.skipUnless(os.name == "nt" and DEFAULT_COMPILER.is_file(),
+                     "Harness de runtime Win32 requer o compilador Zig no Windows")
 class DlcRuntimeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
