@@ -396,7 +396,10 @@ mod tests {
 
     #[test]
     fn live_report_waits_for_the_matching_snapshot_and_removes_its_request() {
-        let local = std::env::temp_dir().canonicalize().unwrap().join(format!("mk8-hang-report-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-hang-report-{}", std::process::id()));
         fs::create_dir_all(&local).unwrap();
         let log = local.join("game.log");
         let signal = local.join("hang-request");
@@ -429,7 +432,10 @@ mod tests {
 
     #[test]
     fn report_contains_logs_and_summary_but_no_saves() {
-        let local = std::env::temp_dir().canonicalize().unwrap().join(format!("mk8-report-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-report-{}", std::process::id()));
         fs::create_dir_all(local.join("user-no-mii/save")).unwrap();
         fs::write(local.join("game.log"), "FATAL: test crash\n").unwrap();
         let profile = std::env::var(HOME.0).unwrap();
@@ -518,7 +524,10 @@ mod tests {
 
     #[test]
     fn report_download_rejects_oversized_files() {
-        let local = std::env::temp_dir().canonicalize().unwrap().join(format!("mk8-report-limit-{}", std::process::id()));
+        let local = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("mk8-report-limit-{}", std::process::id()));
         fs::create_dir_all(folder(&local)).unwrap();
         let path = folder(&local).join("mk8-report-1.zip");
         let file = fs::File::create(&path).unwrap();
